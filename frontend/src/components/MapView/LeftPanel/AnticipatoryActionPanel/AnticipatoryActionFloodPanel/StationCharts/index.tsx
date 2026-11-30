@@ -300,7 +300,7 @@ function drawThresholdCallout(chart: any) {
     return;
   }
   const y = yScale.getPixelForValue(callout.value);
-  if (y < area.top + 4 || y > area.bottom - 2) {
+  if (y < area.top - 2 || y > area.bottom - 2) {
     return;
   }
   const { ctx } = chart;
@@ -315,10 +315,10 @@ function drawThresholdCallout(chart: any) {
     return;
   }
   const x = area.right - boxW - 4;
-  const top = Math.max(
-    Math.min(y - boxH - 3, area.bottom - boxH - 2),
-    area.top + 2,
-  );
+  // Above the line when it fits, otherwise below it (threshold near the top).
+  const above = y - boxH - 3;
+  const top =
+    above >= area.top + 2 ? above : Math.min(y + 3, area.bottom - boxH - 2);
   ctx.fillStyle = 'rgba(255,255,255,0.92)';
   ctx.fillRect(x, top, boxW, boxH);
   ctx.fillStyle = callout.color;
@@ -811,7 +811,16 @@ function StationCharts({ station, onClose }: StationChartsProps) {
   );
   const severityForPhase = (phase: AAFloodPhase): AAFloodSeverityKey => {
     const focus = focusCombination(stationSummary?.combinations, phase);
-    return focus?.exceeded ? focus.severity : 'bankfull';
+    if (focus?.exceeded) {
+      return focus.severity;
+    }
+    // Nothing exceeded: lowest severity this station monitors in the phase.
+    const monitored = SEVERITY_ORDER.find(severity =>
+      stationSummary?.combinations?.some(
+        combo => combo.phase === phase && combo.severity === severity,
+      ),
+    );
+    return monitored ?? 'bankfull';
   };
   const visibleSeverities = selectionReady
     ? phaseSelection.severities
@@ -877,6 +886,10 @@ function StationCharts({ station, onClose }: StationChartsProps) {
           const combo = phaseCombinations.find(
             item => item.severity === severity,
           );
+          // Not monitored in this phase: no threshold line.
+          if (!combo) {
+            return false;
+          }
           const value =
             combo?.dischargeThreshold != null
               ? combo.dischargeThreshold
@@ -1431,11 +1444,20 @@ function StationCharts({ station, onClose }: StationChartsProps) {
             moderate: undefined,
             severe: undefined,
           };
-    const thresholdValue =
-      highlighted?.dischargeThreshold ??
-      (selectedSeverity ? dischargeFallback[selectedSeverity] : undefined);
+    // Same rule as the threshold line: only for a severity monitored in this phase.
+    const monitoredSeverity =
+      selectedSeverity &&
+      phaseCombinations.some(combo => combo.severity === selectedSeverity)
+        ? selectedSeverity
+        : undefined;
+    const thresholdValue = monitoredSeverity
+      ? (phaseCombinations.find(combo => combo.severity === monitoredSeverity)
+          ?.dischargeThreshold ?? dischargeFallback[monitoredSeverity])
+      : undefined;
     const thresholdCallout =
-      selectedSeverity && thresholdValue != null
+      selectedSeverity &&
+      thresholdValue != null &&
+      Number.isFinite(thresholdValue)
         ? {
             value: thresholdValue,
             color:
@@ -1472,6 +1494,10 @@ function StationCharts({ station, onClose }: StationChartsProps) {
             display: true,
             ticks: {
               beginAtZero: true,
+              // Headroom so the threshold line and its label are not on the edge.
+              ...(thresholdValue != null
+                ? { suggestedMax: thresholdValue * 1.15 }
+                : {}),
               fontFamily: CHART_FONT,
               fontSize: 12,
             },
@@ -1494,6 +1520,7 @@ function StationCharts({ station, onClose }: StationChartsProps) {
     dailyValues,
     forecastSeries,
     probs,
+    phaseCombinations,
     t,
   ]);
 
