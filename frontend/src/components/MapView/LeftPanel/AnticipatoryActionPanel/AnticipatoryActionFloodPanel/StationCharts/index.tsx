@@ -29,7 +29,7 @@ import {
 import {
   combinationRank,
   defaultChartPhase,
-  focusCombination,
+  defaultSeverity,
   phaseStatusLevel,
 } from 'context/anticipatoryAction/AAFloodStateSlice/floodStatus';
 import {
@@ -413,6 +413,18 @@ const SEVERITY_NAME: Record<AAFloodSeverityKey, string> = {
   moderate: 'Moderate',
   severe: 'Severe',
 };
+
+/** Discharge for a severity this phase monitors. Undefined when it does not. */
+function monitoredDischarge(
+  combo: FloodTriggerCombination | undefined,
+  fallback: number | undefined,
+): number | undefined {
+  if (!combo) {
+    return undefined;
+  }
+  const value = combo.dischargeThreshold ?? fallback;
+  return value != null && Number.isFinite(value) ? value : undefined;
+}
 
 function statusChipStyle(level: AAFloodRiskLevelType, selected: boolean) {
   const color = getFloodRiskColor(level);
@@ -805,26 +817,13 @@ function StationCharts({ station, onClose }: StationChartsProps) {
   const selectionReady = phaseSelection.statusKey === statusKey;
   const viewPhase = selectionReady
     ? phaseSelection.phase
-    : defaultChartPhase(parsedStatus);
+    : defaultChartPhase(parsedStatus, stationSummary?.combinations);
   const phaseCombinations = (stationSummary?.combinations ?? []).filter(
     combo => combo.phase === viewPhase,
   );
-  const severityForPhase = (phase: AAFloodPhase): AAFloodSeverityKey => {
-    const focus = focusCombination(stationSummary?.combinations, phase);
-    if (focus?.exceeded) {
-      return focus.severity;
-    }
-    // Nothing exceeded: lowest severity this station monitors in the phase.
-    const monitored = SEVERITY_ORDER.find(severity =>
-      stationSummary?.combinations?.some(
-        combo => combo.phase === phase && combo.severity === severity,
-      ),
-    );
-    return monitored ?? 'bankfull';
-  };
   const visibleSeverities = selectionReady
     ? phaseSelection.severities
-    : [severityForPhase(viewPhase)];
+    : [defaultSeverity(stationSummary?.combinations, viewPhase)];
   const visibleCombinations = SEVERITY_ORDER.map(severity =>
     phaseCombinations.find(combo => combo.severity === severity),
   ).filter(
@@ -843,7 +842,7 @@ function StationCharts({ station, onClose }: StationChartsProps) {
     setPhaseSelection({
       statusKey,
       phase,
-      severities: [severityForPhase(phase)],
+      severities: [defaultSeverity(stationSummary?.combinations, phase)],
     });
   };
   const selectSeverity = (severity: AAFloodSeverityKey) => {
@@ -879,23 +878,14 @@ function StationCharts({ station, onClose }: StationChartsProps) {
       severe: thresholdSevere,
     };
     const shownSeverities = usesCombinationWindows
-      ? SEVERITY_ORDER.filter(severity => {
-          if (!visibleSeverities.includes(severity)) {
-            return false;
-          }
-          const combo = phaseCombinations.find(
-            item => item.severity === severity,
-          );
-          // Not monitored in this phase: no threshold line.
-          if (!combo) {
-            return false;
-          }
-          const value =
-            combo?.dischargeThreshold != null
-              ? combo.dischargeThreshold
-              : dischargeFallback[severity];
-          return value != null && Number.isFinite(value);
-        })
+      ? SEVERITY_ORDER.filter(
+          severity =>
+            visibleSeverities.includes(severity) &&
+            monitoredDischarge(
+              phaseCombinations.find(item => item.severity === severity),
+              dischargeFallback[severity],
+            ) != null,
+        )
       : SEVERITY_ORDER;
     const thresholdLabel: Record<AAFloodSeverityKey, string> = {
       bankfull: t('Bankfull threshold'),
@@ -943,9 +933,8 @@ function StationCharts({ station, onClose }: StationChartsProps) {
     const thresholdDatasets = shownSeverities.map(severity => {
       const combo = phaseCombinations.find(item => item.severity === severity);
       const value =
-        combo?.dischargeThreshold != null
-          ? combo.dischargeThreshold
-          : dischargeFallback[severity];
+        monitoredDischarge(combo, dischargeFallback[severity]) ??
+        dischargeFallback[severity];
       return {
         label: thresholdLabel[severity],
         severity,
@@ -1444,27 +1433,18 @@ function StationCharts({ station, onClose }: StationChartsProps) {
             moderate: undefined,
             severe: undefined,
           };
-    // Same rule as the threshold line: only for a severity monitored in this phase.
-    const monitoredSeverity =
-      selectedSeverity &&
-      phaseCombinations.some(combo => combo.severity === selectedSeverity)
-        ? selectedSeverity
-        : undefined;
-    const thresholdValue = monitoredSeverity
-      ? (phaseCombinations.find(combo => combo.severity === monitoredSeverity)
-          ?.dischargeThreshold ?? dischargeFallback[monitoredSeverity])
+    const thresholdValue = highlighted
+      ? monitoredDischarge(highlighted, dischargeFallback[highlighted.severity])
       : undefined;
     const thresholdCallout =
-      selectedSeverity &&
-      thresholdValue != null &&
-      Number.isFinite(thresholdValue)
+      highlighted && thresholdValue != null
         ? {
             value: thresholdValue,
             color:
-              selectedSeverity === 'bankfull'
+              highlighted.severity === 'bankfull'
                 ? BANKFULL_RADIO
-                : AAFloodColors.chart[selectedSeverity].solid,
-            text: `${t(`${SEVERITY_NAME[selectedSeverity]} threshold`)} ${Math.round(thresholdValue).toLocaleString('en-US')}`,
+                : AAFloodColors.chart[highlighted.severity].solid,
+            text: `${t(`${SEVERITY_NAME[highlighted.severity]} threshold`)} ${Math.round(thresholdValue).toLocaleString('en-US')}`,
           }
         : undefined;
 
@@ -1520,7 +1500,6 @@ function StationCharts({ station, onClose }: StationChartsProps) {
     dailyValues,
     forecastSeries,
     probs,
-    phaseCombinations,
     t,
   ]);
 
