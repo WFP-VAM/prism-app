@@ -14,11 +14,13 @@ from prism_app.alert_workers.aa_flood import DEFAULT_EMAIL_STATUSES
 from prism_app.alert_workers.aa_flood import _format_date as flood_format_date
 from prism_app.alert_workers.aa_flood import (
     build_flood_payload,
+    display_country_name,
     email_status_allow_list,
     fetch_station_summary,
     flood_prism_url,
     group_station_alerts,
     latest_flood_date,
+    resolve_flood_email_copy,
     should_send_flood_email,
     station_lead_days,
     station_summary_url,
@@ -820,6 +822,21 @@ def test_group_station_alerts_by_status_and_lead() -> None:
         ("readiness moderate", ["Other"], (3, 5)),
         ("readiness moderate", ["Goonda", "Buzi"], (4, 8)),
     ]
+
+
+def test_display_country_name_title_cases_each_word() -> None:
+    assert display_country_name("mozambique") == "Mozambique"
+    assert display_country_name("sri lanka") == "Sri Lanka"
+    assert display_country_name("guinea-bissau") == "Guinea-Bissau"
+    assert display_country_name("") == "Mozambique"
+    copy = resolve_flood_email_copy(country="mozambique", metadata=None)
+    assert copy["country_display_name"] == "Mozambique"
+    assert copy["map_alt_country"] == "Mozambique"
+    custom = resolve_flood_email_copy(
+        country="mozambique",
+        metadata={"countryDisplayName": "Republic of Mozambique"},
+    )
+    assert custom["country_display_name"] == "Republic of Mozambique"
 
 
 def test_status_phase_and_severity() -> None:
