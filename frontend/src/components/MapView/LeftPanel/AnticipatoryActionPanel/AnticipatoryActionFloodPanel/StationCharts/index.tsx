@@ -29,7 +29,7 @@ import {
 import {
   combinationRank,
   defaultChartPhase,
-  focusCombination,
+  defaultSeverity,
   phaseStatusLevel,
 } from 'context/anticipatoryAction/AAFloodStateSlice/floodStatus';
 import {
@@ -300,7 +300,7 @@ function drawThresholdCallout(chart: any) {
     return;
   }
   const y = yScale.getPixelForValue(callout.value);
-  if (y < area.top + 4 || y > area.bottom - 2) {
+  if (y < area.top - 2 || y > area.bottom - 2) {
     return;
   }
   const { ctx } = chart;
@@ -315,10 +315,10 @@ function drawThresholdCallout(chart: any) {
     return;
   }
   const x = area.right - boxW - 4;
-  const top = Math.max(
-    Math.min(y - boxH - 3, area.bottom - boxH - 2),
-    area.top + 2,
-  );
+  // Above the line when it fits, otherwise below it (threshold near the top).
+  const above = y - boxH - 3;
+  const top =
+    above >= area.top + 2 ? above : Math.min(y + 3, area.bottom - boxH - 2);
   ctx.fillStyle = 'rgba(255,255,255,0.92)';
   ctx.fillRect(x, top, boxW, boxH);
   ctx.fillStyle = callout.color;
@@ -413,6 +413,18 @@ const SEVERITY_NAME: Record<AAFloodSeverityKey, string> = {
   moderate: 'Moderate',
   severe: 'Severe',
 };
+
+/** Discharge for a severity this phase monitors. Undefined when it does not. */
+function monitoredDischarge(
+  combo: FloodTriggerCombination | undefined,
+  fallback: number | undefined,
+): number | undefined {
+  if (!combo) {
+    return undefined;
+  }
+  const value = combo.dischargeThreshold ?? fallback;
+  return value != null && Number.isFinite(value) ? value : undefined;
+}
 
 function statusChipStyle(level: AAFloodRiskLevelType, selected: boolean) {
   const color = getFloodRiskColor(level);
@@ -805,17 +817,13 @@ function StationCharts({ station, onClose }: StationChartsProps) {
   const selectionReady = phaseSelection.statusKey === statusKey;
   const viewPhase = selectionReady
     ? phaseSelection.phase
-    : defaultChartPhase(parsedStatus);
+    : defaultChartPhase(parsedStatus, stationSummary?.combinations);
   const phaseCombinations = (stationSummary?.combinations ?? []).filter(
     combo => combo.phase === viewPhase,
   );
-  const severityForPhase = (phase: AAFloodPhase): AAFloodSeverityKey => {
-    const focus = focusCombination(stationSummary?.combinations, phase);
-    return focus?.exceeded ? focus.severity : 'bankfull';
-  };
   const visibleSeverities = selectionReady
     ? phaseSelection.severities
-    : [severityForPhase(viewPhase)];
+    : [defaultSeverity(stationSummary?.combinations, viewPhase)];
   const visibleCombinations = SEVERITY_ORDER.map(severity =>
     phaseCombinations.find(combo => combo.severity === severity),
   ).filter(
@@ -834,7 +842,7 @@ function StationCharts({ station, onClose }: StationChartsProps) {
     setPhaseSelection({
       statusKey,
       phase,
-      severities: [severityForPhase(phase)],
+      severities: [defaultSeverity(stationSummary?.combinations, phase)],
     });
   };
   const selectSeverity = (severity: AAFloodSeverityKey) => {
@@ -870,19 +878,14 @@ function StationCharts({ station, onClose }: StationChartsProps) {
       severe: thresholdSevere,
     };
     const shownSeverities = usesCombinationWindows
-      ? SEVERITY_ORDER.filter(severity => {
-          if (!visibleSeverities.includes(severity)) {
-            return false;
-          }
-          const combo = phaseCombinations.find(
-            item => item.severity === severity,
-          );
-          const value =
-            combo?.dischargeThreshold != null
-              ? combo.dischargeThreshold
-              : dischargeFallback[severity];
-          return value != null && Number.isFinite(value);
-        })
+      ? SEVERITY_ORDER.filter(
+          severity =>
+            visibleSeverities.includes(severity) &&
+            monitoredDischarge(
+              phaseCombinations.find(item => item.severity === severity),
+              dischargeFallback[severity],
+            ) != null,
+        )
       : SEVERITY_ORDER;
     const thresholdLabel: Record<AAFloodSeverityKey, string> = {
       bankfull: t('Bankfull threshold'),
@@ -930,9 +933,8 @@ function StationCharts({ station, onClose }: StationChartsProps) {
     const thresholdDatasets = shownSeverities.map(severity => {
       const combo = phaseCombinations.find(item => item.severity === severity);
       const value =
-        combo?.dischargeThreshold != null
-          ? combo.dischargeThreshold
-          : dischargeFallback[severity];
+        monitoredDischarge(combo, dischargeFallback[severity]) ??
+        dischargeFallback[severity];
       return {
         label: thresholdLabel[severity],
         severity,
@@ -1431,18 +1433,18 @@ function StationCharts({ station, onClose }: StationChartsProps) {
             moderate: undefined,
             severe: undefined,
           };
-    const thresholdValue =
-      highlighted?.dischargeThreshold ??
-      (selectedSeverity ? dischargeFallback[selectedSeverity] : undefined);
+    const thresholdValue = highlighted
+      ? monitoredDischarge(highlighted, dischargeFallback[highlighted.severity])
+      : undefined;
     const thresholdCallout =
-      selectedSeverity && thresholdValue != null
+      highlighted && thresholdValue != null
         ? {
             value: thresholdValue,
             color:
-              selectedSeverity === 'bankfull'
+              highlighted.severity === 'bankfull'
                 ? BANKFULL_RADIO
-                : AAFloodColors.chart[selectedSeverity].solid,
-            text: `${t(`${SEVERITY_NAME[selectedSeverity]} threshold`)} ${Math.round(thresholdValue).toLocaleString('en-US')}`,
+                : AAFloodColors.chart[highlighted.severity].solid,
+            text: `${t(`${SEVERITY_NAME[highlighted.severity]} threshold`)} ${Math.round(thresholdValue).toLocaleString('en-US')}`,
           }
         : undefined;
 
@@ -1472,6 +1474,10 @@ function StationCharts({ station, onClose }: StationChartsProps) {
             display: true,
             ticks: {
               beginAtZero: true,
+              // Headroom so the threshold line and its label are not on the edge.
+              ...(thresholdValue != null
+                ? { suggestedMax: thresholdValue * 1.15 }
+                : {}),
               fontFamily: CHART_FONT,
               fontSize: 12,
             },

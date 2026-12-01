@@ -246,13 +246,20 @@ def _strip_html_tags(html: str) -> str:
     return re.sub(r"<[^>]*>", "", html).strip()
 
 
+def display_country_name(country: str | None) -> str:
+    """Title-case a country key. ``mozambique`` and ``sri lanka`` both display properly."""
+    text = " ".join(str(country or "").split())
+    return text.title() if text else "Mozambique"
+
+
 def resolve_flood_email_copy(
     *,
     country: str,
     metadata: dict[str, Any] | None,
 ) -> dict[str, str]:
     meta = metadata or {}
-    country_display = meta.get("countryDisplayName") or country or "Mozambique"
+    # countryDisplayName is an explicit label. The country column is a key.
+    country_display = meta.get("countryDisplayName") or display_country_name(country)
     disclaimer_html = (
         meta.get("disclaimerAuthorityHtml") or DEFAULT_DISCLAIMER_AUTHORITY_HTML
     )
