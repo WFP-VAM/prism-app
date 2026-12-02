@@ -13,6 +13,7 @@ import { WindState } from 'prism-common';
 import { MouseEvent } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { getFormattedDate } from 'utils/date-utils';
+import { useDateLocale } from 'utils/dateLocale';
 import { useUrlHistory } from 'utils/url-utils';
 
 import { useWindStatesByTime } from '../hooks';
@@ -20,6 +21,7 @@ import { useWindStatesByTime } from '../hooks';
 function AAStormTooltipContent({ date }: AAStormTooltipContentProps) {
   const { updateHistory } = useUrlHistory();
   const stormData = useSelector(AADataSelector);
+  const dateLocale = useDateLocale();
   const allWindStates = useWindStatesByTime(date.value);
   const classes = useStyles();
   const dispatch = useDispatch();
@@ -116,7 +118,7 @@ function AAStormTooltipContent({ date }: AAStormTooltipContentProps) {
             ))}
         </div>
         <Typography className={classes.date}>
-          {formatInUTC(new Date(date.value), 'MM/dd/yy')}
+          {getFormattedDate(date.value, 'localeNumericUTC', dateLocale)}
         </Typography>
       </div>
     </div>
