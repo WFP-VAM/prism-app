@@ -314,6 +314,7 @@ export const getFormattedDate = (
         year: 'numeric',
         month: 'long',
         day: 'numeric',
+        timeZone: 'UTC',
       });
 
     default:

@@ -192,14 +192,8 @@ export function isEnglishLanguageSelected(lang: typeof i18n): boolean {
   return lang.resolvedLanguage === 'en';
 }
 
-export const locales = {
-  en: enUS,
-  fr,
-  km,
-  pt,
-  es,
-  ru,
-  mn,
-};
+/** date-fns locales keyed by registered name (see `toDatePickerLocale`). */
+export const locales: Record<string, (typeof datePickerLocales)['en']> =
+  datePickerLocales;
 
 export default i18n;

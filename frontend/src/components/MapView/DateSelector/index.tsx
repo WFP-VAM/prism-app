@@ -357,10 +357,8 @@ const DateSelector = memo(() => {
     // visible. Dragging the ruler updates it and must not re-run this effect.
   }, [pointerPosition.x, dateRange.length, timeLineWidth]);
 
-  const locale = useMemo(
-    () => (t('date_locale') ? t('date_locale') : 'en'),
-    [t],
-  );
+  // Registered date-fns locale name, shared by the timeline and date picker.
+  const locale = datePickerLocale;
 
   const panelTab = useSelector(leftPanelTabValueSelector);
 
@@ -406,13 +404,13 @@ const DateSelector = memo(() => {
       return {
         value: date.getTime(),
         label: dateStrToUpperCase(
-          format(date, DateFormat.MonthFirst, {
-            locale: locales[locale as keyof typeof locales],
+          format(date, 'PP', {
+            locale: locales[locale],
           }),
         ),
         month: dateStrToUpperCase(
           format(date, DateFormat.ShortMonthYear, {
-            locale: locales[locale as keyof typeof locales],
+            locale: locales[locale],
           }),
         ),
         date: getFormattedDate(date, 'default') as string,
