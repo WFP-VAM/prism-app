@@ -16,7 +16,8 @@ import {
   createDataKeyMap,
   downloadChartsToCsv,
 } from 'utils/csv-utils';
-import { formatChartDateLabel, useDateLocale } from 'utils/dateLocale';
+import { formatChartDateLabel } from 'utils/date-utils';
+import { useDateLocale } from 'utils/dateLocale';
 
 function downloadChartPng(ref: React.RefObject<Bar | Line>, filename: string) {
   const chart = ref.current;

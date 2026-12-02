@@ -2,8 +2,6 @@ import i18n, { registeredDatePickerLocales } from 'i18n';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { getFormattedDate } from './date-utils';
-
 /** URL query param carrying the resolved date locale to export pages. */
 export const EXPORT_DATE_LOCALE_PARAM = 'dateLocale';
 
@@ -60,43 +58,37 @@ export function resolveDateLocale(
   return isSupportedLocale(language) ? language : ENGLISH_FALLBACK_DATE_LOCALE;
 }
 
+function dateLocaleFromUrl(search: string): string | null {
+  const fromUrl = new URLSearchParams(search).get(EXPORT_DATE_LOCALE_PARAM);
+  return isSupportedLocale(fromUrl) ? fromUrl : null;
+}
+
+function currentSearch(): string {
+  return typeof window === 'undefined' ? '' : window.location.search;
+}
+
 /**
- * Date locale for the current view. Export pages honour `?dateLocale=` (set by
- * the user's browser when building export URLs, since the renderer's browser
- * locale may differ); otherwise it is resolved from the active language.
+ * Date locale for the current page, outside React. Export pages honour
+ * `?dateLocale=` (set by the user's browser when building export URLs, since
+ * the renderer's browser locale may differ); otherwise it is resolved from the
+ * active language. This is what `getFormattedDate` uses when no locale is given.
  */
+export function getCurrentDateLocale(): string {
+  return dateLocaleFromUrl(currentSearch()) ?? resolveDateLocale();
+}
+
+/** Hook version of `getCurrentDateLocale`; re-renders on language change. */
 export function useDateLocale(): string {
   const { i18n: i18nInstance } = useTranslation();
   // Read window.location rather than useLocation so this works in components
   // rendered outside the router (e.g. map popups).
-  const search = typeof window === 'undefined' ? '' : window.location.search;
+  const search = currentSearch();
   const language = i18nInstance.resolvedLanguage;
 
-  return useMemo(() => {
-    const fromUrl = new URLSearchParams(search).get(EXPORT_DATE_LOCALE_PARAM);
-    if (isSupportedLocale(fromUrl)) {
-      return fromUrl;
-    }
-    return resolveDateLocale(language);
-  }, [search, language]);
-}
-
-const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-
-/**
- * Format a chart axis/tooltip label for display. Plain ISO dates
- * (`YYYY-MM-DD`) are shown in the user's date locale; anything else
- * (categories, datetimes) is returned unchanged. Chart data itself keeps ISO
- * strings so sorting, past/future checks and CSV downloads are unaffected.
- */
-export function formatChartDateLabel<T>(
-  value: T,
-  dateLocale: string,
-): T | string {
-  if (typeof value !== 'string' || !ISO_DATE_RE.test(value)) {
-    return value;
-  }
-  return getFormattedDate(value, 'localeNumericUTC', dateLocale) ?? value;
+  return useMemo(
+    () => dateLocaleFromUrl(search) ?? resolveDateLocale(language),
+    [search, language],
+  );
 }
 
 /**

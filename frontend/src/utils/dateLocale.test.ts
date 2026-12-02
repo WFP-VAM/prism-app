@@ -1,5 +1,5 @@
+import { formatChartDateLabel, getFormattedDate } from './date-utils';
 import {
-  formatChartDateLabel,
   getNumericDatePlaceholder,
   resolveDateLocale,
   toDatePickerLocale,
@@ -49,5 +49,25 @@ describe('getNumericDatePlaceholder', () => {
   it('follows locale field order', () => {
     expect(getNumericDatePlaceholder('en-US')).toBe('mm/dd/yyyy');
     expect(getNumericDatePlaceholder('en-GB')).toBe('dd/mm/yyyy');
+  });
+});
+
+describe("getFormattedDate with the 'default' locale", () => {
+  const languagesSpy = jest.spyOn(window.navigator, 'languages', 'get');
+  afterAll(() => languagesSpy.mockRestore());
+
+  it('uses the shared date locale, not a fixed en-US', () => {
+    languagesSpy.mockReturnValue(['en-GB']);
+    const date = Date.UTC(1999, 5, 30);
+    expect(getFormattedDate(date, 'localeNumericUTC')).toBe('30-06-1999');
+    expect(getFormattedDate(date, 'localeShortUTC')).toBe('30 Jun 1999');
+    expect(getFormattedDate(date, 'monthDay')).toBe('30 Jun');
+  });
+
+  it('formats monthDay in UTC', () => {
+    languagesSpy.mockReturnValue(['en-US']);
+    expect(getFormattedDate(Date.UTC(1999, 5, 30, 0, 30), 'monthDay')).toBe(
+      'Jun 30',
+    );
   });
 });
