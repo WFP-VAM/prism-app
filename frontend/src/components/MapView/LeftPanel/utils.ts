@@ -212,13 +212,13 @@ export const formatLocationString = (
  *
  * @param startDate - Start date in milliseconds
  * @param endDate - End date in milliseconds
- * @param t - Translation function
+ * @param dateLocale - Locale used to format dates (see `useDateLocale`)
  * @returns Formatted date range string
  */
 export const formatTimePeriodString = (
   startDate: number | null,
   endDate: number | null,
-  t: (key: string) => string,
+  dateLocale: string,
 ): string => {
   if (startDate === null || endDate === null) {
     return '';
@@ -232,7 +232,7 @@ export const formatTimePeriodString = (
   };
   const formatDate = (d: number) => {
     const dd = new Date(d);
-    return dd.toLocaleDateString(t('date_locale'), options as any);
+    return dd.toLocaleDateString(dateLocale, options as any);
   };
 
   return `${formatDate(startDate)} - ${formatDate(endDate)}`;

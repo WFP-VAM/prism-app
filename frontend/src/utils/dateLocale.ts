@@ -1,7 +1,8 @@
 import i18n from 'i18n';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useLocation } from 'react-router-dom';
+
+import { getFormattedDate } from './date-utils';
 
 /** URL query param carrying the resolved date locale to export pages. */
 export const EXPORT_DATE_LOCALE_PARAM = 'dateLocale';
@@ -66,7 +67,9 @@ export function resolveDateLocale(
  */
 export function useDateLocale(): string {
   const { i18n: i18nInstance } = useTranslation();
-  const { search } = useLocation();
+  // Read window.location rather than useLocation so this works in components
+  // rendered outside the router (e.g. map popups).
+  const search = typeof window === 'undefined' ? '' : window.location.search;
   const language = i18nInstance.resolvedLanguage;
 
   return useMemo(() => {
@@ -76,4 +79,22 @@ export function useDateLocale(): string {
     }
     return resolveDateLocale(language);
   }, [search, language]);
+}
+
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Format a chart axis/tooltip label for display. Plain ISO dates
+ * (`YYYY-MM-DD`) are shown in the user's date locale; anything else
+ * (categories, datetimes) is returned unchanged. Chart data itself keeps ISO
+ * strings so sorting, past/future checks and CSV downloads are unaffected.
+ */
+export function formatChartDateLabel<T>(
+  value: T,
+  dateLocale: string,
+): T | string {
+  if (typeof value !== 'string' || !ISO_DATE_RE.test(value)) {
+    return value;
+  }
+  return getFormattedDate(value, 'localeNumericUTC', dateLocale) ?? value;
 }

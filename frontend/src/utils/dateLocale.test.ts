@@ -1,4 +1,4 @@
-import { resolveDateLocale } from './dateLocale';
+import { formatChartDateLabel, resolveDateLocale } from './dateLocale';
 
 describe('resolveDateLocale', () => {
   it('follows the browser English variant when English is selected', () => {
@@ -14,5 +14,20 @@ describe('resolveDateLocale', () => {
 
   it('uses the translation date_locale for other languages', () => {
     expect(resolveDateLocale('fr', ['en-US'])).toBe('fr');
+  });
+});
+
+describe('formatChartDateLabel', () => {
+  it('formats ISO dates in the given locale', () => {
+    expect(formatChartDateLabel('1999-06-30', 'en-US')).toBe('06-30-1999');
+    expect(formatChartDateLabel('1999-06-30', 'en-GB')).toBe('30-06-1999');
+  });
+
+  it('leaves non-date labels unchanged', () => {
+    expect(formatChartDateLabel('Rainfall', 'en-GB')).toBe('Rainfall');
+    expect(formatChartDateLabel('1999-06-30 12:00', 'en-GB')).toBe(
+      '1999-06-30 12:00',
+    );
+    expect(formatChartDateLabel(42, 'en-GB')).toBe(42);
   });
 });
