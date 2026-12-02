@@ -1,4 +1,9 @@
-import { formatChartDateLabel, resolveDateLocale } from './dateLocale';
+import {
+  formatChartDateLabel,
+  getNumericDatePlaceholder,
+  resolveDateLocale,
+  toDatePickerLocale,
+} from './dateLocale';
 
 describe('resolveDateLocale', () => {
   it('follows the browser English variant when English is selected', () => {
@@ -29,5 +34,20 @@ describe('formatChartDateLabel', () => {
       '1999-06-30 12:00',
     );
     expect(formatChartDateLabel(42, 'en-GB')).toBe(42);
+  });
+});
+
+describe('toDatePickerLocale', () => {
+  it('uses exact, then base-language, then en', () => {
+    expect(toDatePickerLocale('en-GB')).toBe('en-GB');
+    expect(toDatePickerLocale('fr-CA')).toBe('fr');
+    expect(toDatePickerLocale('so')).toBe('en');
+  });
+});
+
+describe('getNumericDatePlaceholder', () => {
+  it('follows locale field order', () => {
+    expect(getNumericDatePlaceholder('en-US')).toBe('mm/dd/yyyy');
+    expect(getNumericDatePlaceholder('en-GB')).toBe('dd/mm/yyyy');
   });
 });

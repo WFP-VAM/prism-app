@@ -8,6 +8,7 @@ import { DateRangeRounded } from '@material-ui/icons';
 import { useSafeTranslation } from 'i18n';
 import DatePicker from 'react-datepicker';
 import { latestSelectableDate } from 'utils/date-utils';
+import { useDatePickerLocale } from 'utils/dateLocale';
 
 interface DateSelectorProps {
   selectedDate: number | null;
@@ -26,6 +27,7 @@ function DateSelector({
 }: DateSelectorProps) {
   const classes = useStyles();
   const { t } = useSafeTranslation();
+  const datePickerLocale = useDatePickerLocale();
 
   const maxDate = latestSelectableDate(availableDates);
 
@@ -39,7 +41,7 @@ function DateSelector({
         {`${label || t('Date')}: `}
       </Typography>
       <DatePicker
-        locale={t('date_locale')}
+        locale={datePickerLocale}
         dateFormat="PP"
         selected={selectedDate ? new Date(selectedDate) : null}
         onChange={handleDateChange}

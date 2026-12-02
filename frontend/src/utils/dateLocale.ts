@@ -1,4 +1,4 @@
-import i18n from 'i18n';
+import i18n, { registeredDatePickerLocales } from 'i18n';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -97,4 +97,42 @@ export function formatChartDateLabel<T>(
     return value;
   }
   return getFormattedDate(value, 'localeNumericUTC', dateLocale) ?? value;
+}
+
+/**
+ * Map a date locale to a locale registered with react-datepicker: exact match
+ * (e.g. `en-GB`), then the base language (e.g. `fr-CA` -> `fr`), else `en`.
+ */
+export function toDatePickerLocale(dateLocale: string): string {
+  if (registeredDatePickerLocales.has(dateLocale)) {
+    return dateLocale;
+  }
+  const base = dateLocale.split('-')[0];
+  return registeredDatePickerLocales.has(base) ? base : 'en';
+}
+
+/** react-datepicker `locale` prop for the current view. */
+export function useDatePickerLocale(): string {
+  return toDatePickerLocale(useDateLocale());
+}
+
+/**
+ * Placeholder for a numeric date input in the given locale, e.g.
+ * `mm/dd/yyyy` (en-US) or `dd/mm/yyyy` (en-GB).
+ */
+export function getNumericDatePlaceholder(dateLocale: string): string {
+  const tokens: Partial<Record<Intl.DateTimeFormatPartTypes, string>> = {
+    day: 'dd',
+    month: 'mm',
+    year: 'yyyy',
+  };
+  return new Intl.DateTimeFormat(dateLocale, {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    timeZone: 'UTC',
+  })
+    .formatToParts(Date.UTC(1999, 5, 30))
+    .map(part => tokens[part.type] ?? part.value)
+    .join('');
 }

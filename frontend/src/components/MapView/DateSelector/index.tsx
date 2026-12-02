@@ -48,6 +48,7 @@ import {
   getFormattedDate,
   latestSelectableDate,
 } from 'utils/date-utils';
+import { useDatePickerLocale } from 'utils/dateLocale';
 import useLayers from 'utils/layers-utils';
 import { DateFormat } from 'utils/name-utils';
 import { getRequestDate } from 'utils/server-utils';
@@ -163,6 +164,8 @@ const DateSelector = memo(() => {
   const [timeLineWidth, setTimeLineWidth] = useState(0);
 
   const { t } = useSafeTranslation();
+
+  const datePickerLocale = useDatePickerLocale();
   const { updateHistory } = useUrlHistory();
   const theme = useTheme();
   const smUp = useMediaQuery(theme.breakpoints.up('sm'));
@@ -794,7 +797,7 @@ const DateSelector = memo(() => {
           )}
 
           <DatePicker
-            locale={t('date_locale')}
+            locale={datePickerLocale}
             dateFormat="PP"
             className={classes.datePickerInput}
             selected={selectedPickerDate}
