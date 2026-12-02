@@ -49,6 +49,7 @@ import {
   setClipErrorHandler,
 } from 'utils/clipRasterProtocol';
 import { formatCoverageText, getFormattedDate } from 'utils/date-utils';
+import { useDateLocale } from 'utils/dateLocale';
 import {
   getFirstBoundaryLayerMapId,
   getLayerBeforeId,
@@ -239,6 +240,7 @@ function MapExportLayout({
   const scalePercent = useAAMarkerScalePercent(baseMapRef.current?.getMap());
 
   const { t } = useTranslation();
+  const dateLocale = useDateLocale();
 
   // Surface clip:// tile fetch/CORS failures to the user as a notification.
   useEffect(() => {
@@ -268,36 +270,42 @@ function MapExportLayout({
     if (layerDate && result.includes('{date}')) {
       result = result.replace(
         /\{date\}/g,
-        getFormattedDate(layerDate, 'localeNumericUTC') ?? '',
+        getFormattedDate(layerDate, 'localeNumericUTC', dateLocale) ?? '',
       );
     }
 
     // Replace {coverage} with formatted coverage ranges (using localized numeric date)
     if (layersCoverage && result.includes('{date_coverage}')) {
       const coverageText =
-        formatCoverageText(layersCoverage, t, 'localeNumericUTC') ?? '';
+        formatCoverageText(layersCoverage, t, 'localeNumericUTC', dateLocale) ??
+        '';
       result = result.replace(/\{date_coverage\}/g, coverageText);
     }
 
     return result;
-  }, [titleText, layerDate, layersCoverage, t]);
+  }, [titleText, layerDate, layersCoverage, t, dateLocale]);
 
   // Compute footer date text from layerDate
   const footerDateText = useMemo(() => {
-    const pubDate = `${t('Publication date')}: ${getFormattedDate(Date.now(), 'localeNumericUTC', t('date_locale'))}`;
+    const pubDate = `${t('Publication date')}: ${getFormattedDate(Date.now(), 'localeNumericUTC', dateLocale)}`;
     if (layerDate) {
-      return `${pubDate}. ${t('Layer selection date')}: ${getFormattedDate(layerDate, 'localeNumericUTC', t('date_locale'))}.`;
+      return `${pubDate}. ${t('Layer selection date')}: ${getFormattedDate(layerDate, 'localeNumericUTC', dateLocale)}.`;
     }
     return `${pubDate}.`;
-  }, [layerDate, t]);
+  }, [layerDate, t, dateLocale]);
 
   const footerCoverageText = useMemo(() => {
-    const coverageText = formatCoverageText(layersCoverage, t);
+    const coverageText = formatCoverageText(
+      layersCoverage,
+      t,
+      undefined,
+      dateLocale,
+    );
     if (!coverageText) {
       return null;
     }
     return `${t('Data coverage')}: ${coverageText}`;
-  }, [layersCoverage, t]);
+  }, [layersCoverage, t, dateLocale]);
 
   const updateScaleBarAndNorthArrow = useCallback(() => {
     const elem = document.querySelector(

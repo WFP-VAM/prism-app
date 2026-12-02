@@ -376,9 +376,10 @@ export function formatCoverageText(
   }>,
   t?: (key: string) => string,
   format?: Parameters<typeof getFormattedDate>[1],
+  dateLocaleOverride?: string,
 ): string | null {
   const translate = t ?? ((s: string) => s);
-  const dateLocale = t?.('date_locale') ?? 'default';
+  const dateLocale = dateLocaleOverride ?? t?.('date_locale') ?? 'default';
 
   const layersWithCoverage = layersCoverage
     .map(coverage => ({
