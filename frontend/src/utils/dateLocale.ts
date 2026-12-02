@@ -1,0 +1,79 @@
+import i18n from 'i18n';
+import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useLocation } from 'react-router-dom';
+
+/** URL query param carrying the resolved date locale to export pages. */
+export const EXPORT_DATE_LOCALE_PARAM = 'dateLocale';
+
+/** Used when English is selected but the browser locale is not an English variant. */
+const ENGLISH_FALLBACK_DATE_LOCALE = 'en-GB';
+
+function isSupportedLocale(
+  locale: string | null | undefined,
+): locale is string {
+  if (!locale) {
+    return false;
+  }
+  try {
+    return Intl.DateTimeFormat.supportedLocalesOf([locale]).length > 0;
+  } catch {
+    return false;
+  }
+}
+
+function browserLocales(): readonly string[] {
+  if (typeof navigator === 'undefined') {
+    return [];
+  }
+  return navigator.languages?.length
+    ? navigator.languages
+    : [navigator.language].filter(Boolean);
+}
+
+/**
+ * Resolve the locale used to format dates.
+ *
+ * - English: follow the browser's English variant (en-US, en-GB, en-AU, ...)
+ *   so numeric date order matches the user's region; fall back to en-GB when
+ *   the browser prefers a non-English language (keeps English month names).
+ * - Other languages: use the translation file's `date_locale`.
+ */
+export function resolveDateLocale(
+  language: string | undefined = i18n.resolvedLanguage,
+  locales: readonly string[] = browserLocales(),
+): string {
+  if (!language || language === 'en' || language.startsWith('en-')) {
+    const englishVariant = locales.find(
+      l => /^en(-|$)/i.test(l) && isSupportedLocale(l),
+    );
+    return englishVariant ?? ENGLISH_FALLBACK_DATE_LOCALE;
+  }
+
+  // Languages without their own `date_locale` inherit English's via fallback
+  // (or via copied English keys for sidecar-only locales); ignore that.
+  const translated = i18n.t('date_locale', { lng: language });
+  if (isSupportedLocale(translated) && !/^en(-|$)/i.test(translated)) {
+    return translated;
+  }
+  return isSupportedLocale(language) ? language : ENGLISH_FALLBACK_DATE_LOCALE;
+}
+
+/**
+ * Date locale for the current view. Export pages honour `?dateLocale=` (set by
+ * the user's browser when building export URLs, since the renderer's browser
+ * locale may differ); otherwise it is resolved from the active language.
+ */
+export function useDateLocale(): string {
+  const { i18n: i18nInstance } = useTranslation();
+  const { search } = useLocation();
+  const language = i18nInstance.resolvedLanguage;
+
+  return useMemo(() => {
+    const fromUrl = new URLSearchParams(search).get(EXPORT_DATE_LOCALE_PARAM);
+    if (isSupportedLocale(fromUrl)) {
+      return fromUrl;
+    }
+    return resolveDateLocale(language);
+  }, [search, language]);
+}
