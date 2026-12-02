@@ -43,7 +43,7 @@ import {
   useAnalysisTableColumns,
 } from 'utils/analysis-utils';
 import { formatCoverageRange, getFormattedDate } from 'utils/date-utils';
-import { DateFormat } from 'utils/name-utils';
+import { useDateLocale } from 'utils/dateLocale';
 import { getCoverageForLayerAndDate } from 'utils/server-utils';
 
 import {
@@ -83,6 +83,7 @@ function TableBlock({
 }: TableBlockProps) {
   const classes = useStyles();
   const { t } = useSafeTranslation();
+  const dateLocale = useDateLocale();
   const dispatch = useDispatch();
   const mode = useSelector(dashboardModeSelector);
   const selectedDashboardIndex = useSelector(selectedDashboardIndexSelector);
@@ -472,14 +473,7 @@ function TableBlock({
       return '';
     }
 
-    // Use a locale-aware format so the month name follows the selected language.
-    return (
-      getFormattedDate(
-        date,
-        DateFormat.DayFirstHyphenMonthName,
-        t('date_locale'),
-      ) || ''
-    );
+    return getFormattedDate(date, 'localeNumericUTC', dateLocale) || '';
   };
 
   // Coverage period configured on the hazard layer, shown instead of the plain
@@ -500,8 +494,8 @@ function TableBlock({
       formatCoverageRange(
         coverage.startDate,
         coverage.endDate,
-        DateFormat.DayFirstHyphenMonthName,
-        t('date_locale'),
+        'localeNumericUTC',
+        dateLocale,
       ) || ''
     );
   }, [
@@ -509,14 +503,14 @@ function TableBlock({
     formState.selectedDate,
     formState.startDate,
     serverAvailableDates,
-    t,
+    dateLocale,
   ]);
 
   // Prefer the configured coverage period over the plain selected date.
-  // Depends on `t` so the subtitle re-renders (and re-localizes) on language switch.
+  // Depends on `dateLocale` so the subtitle re-localizes on language switch.
   const previewSubtitle = useMemo(
     () => coverageText || formatPreviewDate(),
-    [coverageText, formState.selectedDate, formState.startDate, t],
+    [coverageText, formState.selectedDate, formState.startDate, dateLocale],
   );
 
   if (mode === DashboardMode.VIEW) {
