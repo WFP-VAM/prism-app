@@ -1,5 +1,6 @@
 import { formatChartDateLabel, getFormattedDate } from './date-utils';
 import {
+  getCurrentDateLocale,
   getNumericDatePlaceholder,
   resolveDateLocale,
   toDatePickerLocale,
@@ -52,9 +53,26 @@ describe('getNumericDatePlaceholder', () => {
   });
 });
 
-describe("getFormattedDate with the 'default' locale", () => {
+describe('date locale resolution', () => {
   const languagesSpy = jest.spyOn(window.navigator, 'languages', 'get');
+
+  afterEach(() => {
+    window.history.pushState({}, '', '/');
+  });
+
   afterAll(() => languagesSpy.mockRestore());
+
+  it('getCurrentDateLocale honours a supported ?dateLocale= value', () => {
+    languagesSpy.mockReturnValue(['en-GB']);
+    window.history.pushState({}, '', '/?dateLocale=en-US');
+    expect(getCurrentDateLocale()).toBe('en-US');
+  });
+
+  it('getCurrentDateLocale ignores an invalid ?dateLocale=', () => {
+    languagesSpy.mockReturnValue(['en-GB']);
+    window.history.pushState({}, '', '/?dateLocale=not-a-locale');
+    expect(getCurrentDateLocale()).toBe('en-GB');
+  });
 
   it('uses the shared date locale, not a fixed en-US', () => {
     languagesSpy.mockReturnValue(['en-GB']);

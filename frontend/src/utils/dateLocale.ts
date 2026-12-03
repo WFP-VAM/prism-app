@@ -2,6 +2,8 @@ import i18n, { registeredDatePickerLocales } from 'i18n';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { setDefaultDateLocaleResolver } from './date-utils';
+
 /** URL query param carrying the resolved date locale to export pages. */
 export const EXPORT_DATE_LOCALE_PARAM = 'dateLocale';
 
@@ -67,6 +69,15 @@ function currentSearch(): string {
   return typeof window === 'undefined' ? '' : window.location.search;
 }
 
+let cachedCurrentDateLocale:
+  | {
+      search: string;
+      language: string | undefined;
+      browser: string;
+      locale: string;
+    }
+  | undefined;
+
 /**
  * Date locale for the current page, outside React. Export pages honour
  * `?dateLocale=` (set by the user's browser when building export URLs, since
@@ -74,8 +85,22 @@ function currentSearch(): string {
  * active language. This is what `getFormattedDate` uses when no locale is given.
  */
 export function getCurrentDateLocale(): string {
-  return dateLocaleFromUrl(currentSearch()) ?? resolveDateLocale();
+  const search = currentSearch();
+  const language = i18n.resolvedLanguage;
+  const browser = browserLocales().join('\0');
+  if (
+    cachedCurrentDateLocale?.search === search &&
+    cachedCurrentDateLocale.language === language &&
+    cachedCurrentDateLocale.browser === browser
+  ) {
+    return cachedCurrentDateLocale.locale;
+  }
+  const locale = dateLocaleFromUrl(search) ?? resolveDateLocale(language);
+  cachedCurrentDateLocale = { search, language, browser, locale };
+  return locale;
 }
+
+setDefaultDateLocaleResolver(getCurrentDateLocale);
 
 /** Hook version of `getCurrentDateLocale`; re-renders on language change. */
 export function useDateLocale(): string {

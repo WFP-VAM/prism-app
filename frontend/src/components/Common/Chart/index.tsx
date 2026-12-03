@@ -429,7 +429,7 @@ const Chart = memo(
               callbacks: {
                 title: tooltipItems => {
                   const label =
-                    tooltipItems[0]?.xLabel ?? tooltipItems[0]?.label;
+                    tooltipItems[0]?.label || tooltipItems[0]?.xLabel;
                   return label === undefined
                     ? ''
                     : String(formatChartDateLabel(label, dateLocale));

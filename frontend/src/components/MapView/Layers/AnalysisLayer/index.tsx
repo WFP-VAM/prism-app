@@ -29,7 +29,7 @@ import {
 } from 'utils/analysis-utils';
 import { getRoundedData } from 'utils/data-utils';
 import { getFormattedDate } from 'utils/date-utils';
-import { resolveDateLocale } from 'utils/dateLocale';
+import { getCurrentDateLocale } from 'utils/dateLocale';
 import {
   findFeature,
   getEvtCoords,
@@ -84,7 +84,7 @@ const onClick =
                 data: getFormattedDate(
                   analysisData.analysisDate,
                   'locale',
-                  resolveDateLocale(),
+                  getCurrentDateLocale(),
                 ) as string,
                 coordinates,
               },

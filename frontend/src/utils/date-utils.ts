@@ -8,8 +8,36 @@ import {
   SeasonBounds,
   SeasonBoundsConfig,
 } from '../config/types';
-import { getCurrentDateLocale } from './dateLocale';
 import { DateFormat } from './name-utils';
+
+// App code registers the shared date locale (utils/dateLocale). Scripts that
+// import this module under plain ts-node leave it unset and keep the runtime
+// default locale, without loading i18n.
+let resolveDefaultDateLocale: () => string | undefined = () => undefined;
+
+export const setDefaultDateLocaleResolver = (fn: () => string): void => {
+  resolveDefaultDateLocale = fn;
+};
+
+const localeNumericUtcFormatters = new Map<string, Intl.DateTimeFormat>();
+
+function localeNumericUtcFormatter(
+  locale: string | undefined,
+): Intl.DateTimeFormat {
+  const key = locale ?? '';
+  const cached = localeNumericUtcFormatters.get(key);
+  if (cached) {
+    return cached;
+  }
+  const formatter = new Intl.DateTimeFormat(locale, {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    timeZone: 'UTC',
+  });
+  localeNumericUtcFormatters.set(key, formatter);
+  return formatter;
+}
 
 export interface StartEndDate {
   startDate?: number;
@@ -183,9 +211,9 @@ export const getFormattedDate = (
   // 'default' means the app's shared date locale (language + browser region),
   // not the browser locale. See utils/dateLocale.
   // Resolved lazily: only locale-aware formats need it, and ISO formatting
-  // runs in hot loops.
+  // runs in hot loops. Unset in scripts → runtime default locale.
   const getLocale = () =>
-    dateLocale === 'default' ? getCurrentDateLocale() : dateLocale;
+    dateLocale === 'default' ? resolveDefaultDateLocale() : dateLocale;
 
   const jsDate = new Date(date);
   const year = jsDate.getUTCFullYear();
@@ -289,12 +317,9 @@ export const getFormattedDate = (
     // Example: "06-30-1999" (US) or "30-06-1999" (Europe)
     case 'localeNumericUTC':
     case DateFormat.LocaleNumeric: {
-      const parts = new Intl.DateTimeFormat(getLocale(), {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        timeZone: 'UTC',
-      }).formatToParts(new Date(date));
+      const parts = localeNumericUtcFormatter(getLocale()).formatToParts(
+        new Date(date),
+      );
       return parts
         .filter(p => p.type !== 'literal')
         .map(p => p.value)
@@ -310,7 +335,10 @@ export const getFormattedDate = (
         timeZone: 'UTC',
       });
 
-    // Example: "June 30, 1999" (US) or "30 June 1999" (Europe, etc)
+    // Example: "June 30, 1999" (US) or "30 June 1999" (Europe, etc).
+    // UTC so date-only ISO strings do not shift a day. formatFeatureInfo uses
+    // this for DataType.Date; no layer config sets that type today. A
+    // timezone-less datetime (2023-06-30T00:00:00) still parses as local time.
     case 'locale':
       return new Date(date).toLocaleString(getLocale(), {
         year: 'numeric',

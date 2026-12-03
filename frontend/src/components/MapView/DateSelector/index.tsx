@@ -165,7 +165,7 @@ const DateSelector = memo(() => {
 
   const { t } = useSafeTranslation();
 
-  const datePickerLocale = useDatePickerLocale();
+  const locale = useDatePickerLocale();
   const { updateHistory } = useUrlHistory();
   const theme = useTheme();
   const smUp = useMediaQuery(theme.breakpoints.up('sm'));
@@ -356,9 +356,6 @@ const DateSelector = memo(() => {
     // timelinePosition is read only to skip a shift when the cursor is already
     // visible. Dragging the ruler updates it and must not re-run this effect.
   }, [pointerPosition.x, dateRange.length, timeLineWidth]);
-
-  // Registered date-fns locale name, shared by the timeline and date picker.
-  const locale = datePickerLocale;
 
   const panelTab = useSelector(leftPanelTabValueSelector);
 
@@ -795,7 +792,7 @@ const DateSelector = memo(() => {
           )}
 
           <DatePicker
-            locale={datePickerLocale}
+            locale={locale}
             dateFormat="PP"
             className={classes.datePickerInput}
             selected={selectedPickerDate}
