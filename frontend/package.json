@@ -160,7 +160,8 @@
     "@developmentseed/geotiff": "0.6.1",
     "browserslist": "^4.28.7",
     "fflate": "0.8.3",
-    "image-size": "2.1.0"
+    "image-size": "2.1.0",
+    "fast-xml-parser": "^5.12.1"
   },
   "_resolutionsNotes": {
     "@developmentseed/geotiff": "Align with @developmentseed/deck.gl-geotiff@0.6.1 — duplicate 0.6/0.7 copies break tsc (DecoderPool private fields).",
@@ -186,6 +187,7 @@
     "browserslist": "CVE-2026-73088 / CVE-2026-73089 — prototype pollution + unbounded cache; >=4.28.7.",
     "fflate": "CVE-2026-45820 / GHSA-px8p-9vwx-vf98 — unzipSync Zip64 infinite loop. Flatten 0.4/0.7/0.8 lines to 0.8.3 (Yarn v1 cannot keep patched 0.4.9 + 0.7.5 beside 0.8.3).",
     "image-size": "CVE-2025-71330 / GHSA-w3rx-r6r6-pgpr and CVE-2025-71329 / GHSA-5p2g-fcmc-qvqq — texture-compressor pins ^0.7.4. Force 2.1.0 (patched >=2.0.3). Declared dep, not imported by the published CLI.",
+    "fast-xml-parser": "CVE-2026-141469 / GHSA-7cfw-w2rf-f3jc — quadratic attribute scan. @loaders.gl/xml pins ^5.3.6 (resolved 5.10.1). Force >=5.12.1.",
     "_picomatch": "CVE-2026-33671 / CVE-2026-33672 — lock-only: 2.x at 2.3.2+, 4.x separate (flat resolution cannot merge majors).",
     "_yaml": "CVE-2026-33532 — lock-only: yaml 1.x (husky>cosmiconfig) + 2.x (lint-staged); cannot flatten."
   },
