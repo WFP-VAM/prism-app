@@ -10,6 +10,35 @@ import {
 } from '../config/types';
 import { DateFormat } from './name-utils';
 
+// App code registers the shared date locale (utils/dateLocale). Scripts that
+// import this module under plain ts-node leave it unset and keep the runtime
+// default locale, without loading i18n.
+let resolveDefaultDateLocale: () => string | undefined = () => undefined;
+
+export const setDefaultDateLocaleResolver = (fn: () => string): void => {
+  resolveDefaultDateLocale = fn;
+};
+
+const localeNumericUtcFormatters = new Map<string, Intl.DateTimeFormat>();
+
+function localeNumericUtcFormatter(
+  locale: string | undefined,
+): Intl.DateTimeFormat {
+  const key = locale ?? '';
+  const cached = localeNumericUtcFormatters.get(key);
+  if (cached) {
+    return cached;
+  }
+  const formatter = new Intl.DateTimeFormat(locale, {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    timeZone: 'UTC',
+  });
+  localeNumericUtcFormatters.set(key, formatter);
+  return formatter;
+}
+
 export interface StartEndDate {
   startDate?: number;
   endDate?: number;
@@ -179,6 +208,13 @@ export const getFormattedDate = (
     return undefined;
   }
 
+  // 'default' means the app's shared date locale (language + browser region),
+  // not the browser locale. See utils/dateLocale.
+  // Resolved lazily: only locale-aware formats need it, and ISO formatting
+  // runs in hot loops. Unset in scripts → runtime default locale.
+  const getLocale = () =>
+    dateLocale === 'default' ? resolveDefaultDateLocale() : dateLocale;
+
   const jsDate = new Date(date);
   const year = jsDate.getUTCFullYear();
   const month = String(jsDate.getUTCMonth() + 1).padStart(2, '0');
@@ -214,13 +250,10 @@ export const getFormattedDate = (
 
     // Example: "30-Jun-1999" (month name follows dateLocale)
     case DateFormat.DayFirstHyphenMonthName: {
-      const localizedMonthName = jsDate.toLocaleString(
-        dateLocale === 'default' ? 'en-US' : dateLocale,
-        {
-          month: 'short',
-          timeZone: 'UTC',
-        },
-      );
+      const localizedMonthName = jsDate.toLocaleString(getLocale(), {
+        month: 'short',
+        timeZone: 'UTC',
+      });
       return `${day}-${localizedMonthName}-${year}`;
     }
 
@@ -252,15 +285,15 @@ export const getFormattedDate = (
 
     // Example: "Jun 30"
     case 'monthDay':
-      return new Date(date).toLocaleString('default', {
-        year: undefined,
+      return new Date(date).toLocaleString(getLocale(), {
         month: 'short',
         day: 'numeric',
+        timeZone: 'UTC',
       });
 
     // Example: "Jun 30, 1999"
     case 'localeShortUTC':
-      return new Date(date).toLocaleDateString('en-US', {
+      return new Date(date).toLocaleDateString(getLocale(), {
         month: 'short',
         day: 'numeric',
         year: 'numeric',
@@ -269,7 +302,7 @@ export const getFormattedDate = (
 
     // Example: "Jun 1999"
     case 'monthYearUTC':
-      return new Date(date).toLocaleDateString('en-US', {
+      return new Date(date).toLocaleDateString(getLocale(), {
         month: 'short',
         year: 'numeric',
         timeZone: 'UTC',
@@ -284,15 +317,9 @@ export const getFormattedDate = (
     // Example: "06-30-1999" (US) or "30-06-1999" (Europe)
     case 'localeNumericUTC':
     case DateFormat.LocaleNumeric: {
-      const parts = new Intl.DateTimeFormat(
-        dateLocale === 'default' ? undefined : dateLocale,
-        {
-          year: 'numeric',
-          month: '2-digit',
-          day: '2-digit',
-          timeZone: 'UTC',
-        },
-      ).formatToParts(new Date(date));
+      const parts = localeNumericUtcFormatter(getLocale()).formatToParts(
+        new Date(date),
+      );
       return parts
         .filter(p => p.type !== 'literal')
         .map(p => p.value)
@@ -301,19 +328,23 @@ export const getFormattedDate = (
 
     // Example: "June 30, 1999" (US) or "30 June 1999" (Europe, etc)
     case 'localeUTC':
-      return new Date(date).toLocaleDateString(dateLocale, {
+      return new Date(date).toLocaleDateString(getLocale(), {
         year: 'numeric',
         month: 'long',
         day: 'numeric',
         timeZone: 'UTC',
       });
 
-    // Example: "June 30, 1999" (US) or "30 June 1999" (Europe, etc)
+    // Example: "June 30, 1999" (US) or "30 June 1999" (Europe, etc).
+    // UTC so date-only ISO strings do not shift a day. formatFeatureInfo uses
+    // this for DataType.Date; no layer config sets that type today. A
+    // timezone-less datetime (2023-06-30T00:00:00) still parses as local time.
     case 'locale':
-      return new Date(date).toLocaleString(dateLocale, {
+      return new Date(date).toLocaleString(getLocale(), {
         year: 'numeric',
         month: 'long',
         day: 'numeric',
+        timeZone: 'UTC',
       });
 
     default:
@@ -376,9 +407,11 @@ export function formatCoverageText(
   }>,
   t?: (key: string) => string,
   format?: Parameters<typeof getFormattedDate>[1],
+  dateLocaleOverride?: string,
 ): string | null {
   const translate = t ?? ((s: string) => s);
-  const dateLocale = t?.('date_locale') ?? 'default';
+  // 'default' resolves to the shared date locale in getFormattedDate.
+  const dateLocale = dateLocaleOverride ?? 'default';
 
   const layersWithCoverage = layersCoverage
     .map(coverage => ({
@@ -518,4 +551,22 @@ export function getLatestPeriodRange(
     start = Date.UTC(y, m - 1, day, 12);
   }
   return { startDate: start, endDate: latestDate };
+}
+
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Format a chart axis/tooltip label for display. Plain ISO dates
+ * (`YYYY-MM-DD`) are shown in the user's date locale; anything else
+ * (categories, datetimes) is returned unchanged. Chart data itself keeps ISO
+ * strings so sorting, past/future checks and CSV downloads are unaffected.
+ */
+export function formatChartDateLabel<T>(
+  value: T,
+  dateLocale: string,
+): T | string {
+  if (typeof value !== 'string' || !ISO_DATE_RE.test(value)) {
+    return value;
+  }
+  return getFormattedDate(value, 'localeNumericUTC', dateLocale) ?? value;
 }

@@ -44,7 +44,7 @@ import {
   downloadChartsToCsv,
 } from 'utils/csv-utils';
 import { getFormattedDate } from 'utils/date-utils';
-import { DateFormat } from 'utils/name-utils';
+import { useDateLocale } from 'utils/dateLocale';
 
 import {
   dashboardModeSelector,
@@ -82,6 +82,7 @@ function ChartBlock({
 }: ChartBlockProps) {
   const classes = useStyles();
   const { t } = useSafeTranslation();
+  const dateLocale = useDateLocale();
   const dispatch = useDispatch();
   const mode = useSelector(dashboardModeSelector);
   const selectedDashboardIndex = useSelector(selectedDashboardIndexSelector);
@@ -269,18 +270,8 @@ function ChartBlock({
       return '';
     }
 
-    // Use a locale-aware format so the month name follows the selected language.
-    const dateLocale = t('date_locale');
-    const startStr = getFormattedDate(
-      start,
-      DateFormat.DayFirstHyphenMonthName,
-      dateLocale,
-    );
-    const endStr = getFormattedDate(
-      end,
-      DateFormat.DayFirstHyphenMonthName,
-      dateLocale,
-    );
+    const startStr = getFormattedDate(start, 'localeNumericUTC', dateLocale);
+    const endStr = getFormattedDate(end, 'localeNumericUTC', dateLocale);
 
     return `${startStr} - ${endStr}`;
   };

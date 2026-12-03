@@ -6,6 +6,7 @@ import {
   formatAdminAreaRefsForDisplay,
 } from 'utils/adminAreaSelection';
 import { getMapExportPageOrigin } from 'utils/constants';
+import { EXPORT_DATE_LOCALE_PARAM, resolveDateLocale } from 'utils/dateLocale';
 import {
   EXPORT_LANGUAGE_PARAM,
   toExportLanguageParam,
@@ -156,6 +157,7 @@ export function buildBatchExportUrls(
           toExportLanguageParam(input.language),
         );
       }
+      params.set(EXPORT_DATE_LOCALE_PARAM, resolveDateLocale(input.language));
       return `${input.origin}${input.exportPath}?${params.toString()}`;
     });
 }
@@ -194,6 +196,7 @@ function scheduleQueryParamsFromTemplate(
   if (language) {
     queryParams.language = toExportLanguageParam(language);
   }
+  queryParams.dateLocale = resolveDateLocale(language);
 
   return queryParams;
 }
@@ -229,6 +232,7 @@ export function buildScheduleExportUrl(
   if (input.language) {
     params.set(EXPORT_LANGUAGE_PARAM, toExportLanguageParam(input.language));
   }
+  params.set(EXPORT_DATE_LOCALE_PARAM, resolveDateLocale(input.language));
   const query = params.toString();
   // Append without URLSearchParams so cron/backend see literal ``{date}`` / ``{layer_id}``.
   const queryWithPlaceholders = query

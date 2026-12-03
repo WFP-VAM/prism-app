@@ -16,6 +16,8 @@ import {
   createDataKeyMap,
   downloadChartsToCsv,
 } from 'utils/csv-utils';
+import { formatChartDateLabel } from 'utils/date-utils';
+import { useDateLocale } from 'utils/dateLocale';
 
 function downloadChartPng(ref: React.RefObject<Bar | Line>, filename: string) {
   const chart = ref.current;
@@ -88,6 +90,7 @@ const Chart = memo(
       forwardedRef,
     ) => {
       const { t } = useSafeTranslation();
+      const dateLocale = useDateLocale();
       const classes = useStyles();
       const localChartRef = React.useRef<Bar | Line>(null);
       const chartRef = (forwardedRef || localChartRef) as React.RefObject<
@@ -370,7 +373,9 @@ const Chart = memo(
                   ticks: {
                     callback: value =>
                       // for EWS charts, we only want to display the time
-                      isEWSChart ? String(value).split(' ')[1] : value,
+                      isEWSChart
+                        ? String(value).split(' ')[1]
+                        : formatChartDateLabel(value, dateLocale),
                     fontColor: '#CCC',
                   },
                   ...(xAxisLabel
@@ -422,6 +427,13 @@ const Chart = memo(
             tooltips: {
               mode: 'index',
               callbacks: {
+                title: tooltipItems => {
+                  const label =
+                    tooltipItems[0]?.label || tooltipItems[0]?.xLabel;
+                  return label === undefined
+                    ? ''
+                    : String(formatChartDateLabel(label, dateLocale));
+                },
                 label: (tooltipItem, labelData) => {
                   const datasetLabel =
                     labelData.datasets?.[tooltipItem.datasetIndex as number]
@@ -513,6 +525,7 @@ const Chart = memo(
           isEWSChart,
           units,
           yAxisLabel,
+          dateLocale,
         ],
       );
 

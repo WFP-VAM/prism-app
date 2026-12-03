@@ -13,6 +13,11 @@ import DatePicker from 'react-datepicker';
 import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 import { dateWithoutTime } from 'utils/date-utils';
+import {
+  getNumericDatePlaceholder,
+  useDateLocale,
+  useDatePickerLocale,
+} from 'utils/dateLocale';
 import { getPossibleDatesForLayer } from 'utils/server-utils';
 
 import PrintConfigContext from './printConfig.context';
@@ -20,6 +25,8 @@ import PrintConfigContext from './printConfig.context';
 function DateRangePicker() {
   const classes = useStyles();
   const { t } = useTranslation();
+  const datePickerLocale = useDatePickerLocale();
+  const dateLocale = useDateLocale();
   const { printConfig } = useContext(PrintConfigContext);
   const availableDates = useSelector(availableDatesSelector);
 
@@ -82,8 +89,8 @@ function DateRangePicker() {
             {t('Start date')}
           </Typography>
           <DatePicker
-            locale={t('date_locale')}
-            dateFormat="dd/MM/yyyy"
+            locale={datePickerLocale}
+            dateFormat="P"
             selected={startDate ? new Date(startDate) : null}
             onChange={handleStartDateChange}
             maxDate={endDate ? new Date(endDate) : maxDate}
@@ -94,7 +101,7 @@ function DateRangePicker() {
             showMonthDropdown
             showYearDropdown
             dropdownMode="select"
-            placeholderText="dd/mm/yyyy"
+            placeholderText={getNumericDatePlaceholder(dateLocale)}
             showPopperArrow={false}
           />
         </Box>
@@ -104,8 +111,8 @@ function DateRangePicker() {
             {t('End date')}
           </Typography>
           <DatePicker
-            locale={t('date_locale')}
-            dateFormat="dd/MM/yyyy"
+            locale={datePickerLocale}
+            dateFormat="P"
             selected={endDate ? new Date(endDate) : null}
             onChange={handleEndDateChange}
             minDate={startDate ? new Date(startDate) : minDate}
@@ -116,7 +123,7 @@ function DateRangePicker() {
             showMonthDropdown
             showYearDropdown
             dropdownMode="select"
-            placeholderText="dd/mm/yyyy"
+            placeholderText={getNumericDatePlaceholder(dateLocale)}
             showPopperArrow={false}
           />
         </Box>

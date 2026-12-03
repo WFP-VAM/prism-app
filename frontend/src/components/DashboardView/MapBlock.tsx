@@ -44,8 +44,8 @@ import { useDispatch, useSelector } from 'react-redux';
 import { boundaryCache } from 'utils/boundary-cache';
 import { getNonBoundaryLayers } from 'utils/boundary-layers-utils';
 import { formatCoverageText, getFormattedDate } from 'utils/date-utils';
+import { useDateLocale } from 'utils/dateLocale';
 import useLayers from 'utils/layers-utils';
-import { DateFormat } from 'utils/name-utils';
 import { getLayersCoverage } from 'utils/server-utils';
 import { useDashboardMapSync } from 'utils/useDashboardMapSync';
 import { useMapState } from 'utils/useMapState';
@@ -90,6 +90,7 @@ interface MapBlockProps {
 const MapBlockContent = memo(({ exportConfig, elementId }: MapBlockProps) => {
   const classes = useStyles();
   const { t } = useSafeTranslation();
+  const dateLocale = useDateLocale();
   const { selectedLayersWithDateSupport } = useLayers();
   const { actions, maplibreMap, layers, dateRange, mapTitle } = useMapState();
   const datesLoading = useSelector(areDatesLoading);
@@ -126,18 +127,16 @@ const MapBlockContent = memo(({ exportConfig, elementId }: MapBlockProps) => {
       return '';
     }
 
-    // Use a locale-aware format so the month name follows the selected language.
-    const dateLocale = t('date_locale');
     const startDateStr = getFormattedDate(
       startDate,
-      DateFormat.DayFirstHyphenMonthName,
+      'localeNumericUTC',
       dateLocale,
     );
 
     if (endDate) {
       const endDateStr = getFormattedDate(
         endDate,
-        DateFormat.DayFirstHyphenMonthName,
+        'localeNumericUTC',
         dateLocale,
       );
       return `${startDateStr} - ${endDateStr}`;
@@ -155,9 +154,10 @@ const MapBlockContent = memo(({ exportConfig, elementId }: MapBlockProps) => {
           dateRange.startDate as SelectedDateTimestamp,
         ),
         t,
-        DateFormat.DayFirstHyphenMonthName,
+        'localeNumericUTC',
+        dateLocale,
       ),
-    [selectedLayersWithDateSupport, dateRange.startDate, t],
+    [selectedLayersWithDateSupport, dateRange.startDate, t, dateLocale],
   );
 
   // Only show a date/coverage subtitle when the map actually has a layer with
