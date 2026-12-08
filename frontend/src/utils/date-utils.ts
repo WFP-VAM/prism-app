@@ -39,6 +39,24 @@ function localeNumericUtcFormatter(
   return formatter;
 }
 
+/**
+ * Short month name for hyphenated dates. Drops the abbreviation dot some
+ * locales add (fr `nov.`, ru `нояб.`) so dates read `07-nov-1992`, not
+ * `07-nov.-1992`.
+ */
+export function shortMonthName(
+  date: Date,
+  locale: string | undefined,
+  timeZone?: string,
+): string {
+  return date
+    .toLocaleString(locale, { month: 'short', timeZone })
+    .replace(/\.$/, '');
+}
+
+const shortMonthNameUTC = (date: Date, locale: string | undefined) =>
+  shortMonthName(date, locale, 'UTC');
+
 export interface StartEndDate {
   startDate?: number;
   endDate?: number;
@@ -252,19 +270,11 @@ export const getFormattedDate = (
     // Example: "30-Jun-1999" (month name follows dateLocale)
     // Example: "30-Jun" (month name follows dateLocale)
     case 'dayMonthNameUTC': {
-      const shortMonthName = jsDate.toLocaleString(getLocale(), {
-        month: 'short',
-        timeZone: 'UTC',
-      });
-      return `${day}-${shortMonthName}`;
+      return `${day}-${shortMonthNameUTC(jsDate, getLocale())}`;
     }
 
     case DateFormat.DayFirstHyphenMonthName: {
-      const localizedMonthName = jsDate.toLocaleString(getLocale(), {
-        month: 'short',
-        timeZone: 'UTC',
-      });
-      return `${day}-${localizedMonthName}-${year}`;
+      return `${day}-${shortMonthNameUTC(jsDate, getLocale())}-${year}`;
     }
 
     // Example: "06/30/1999"

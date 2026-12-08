@@ -18,6 +18,7 @@ import {
 } from 'config/utils';
 import { GeoJsonProperties } from 'geojson';
 import { camelCase, get, map, mapKeys, startCase } from 'lodash';
+import { shortMonthName } from 'utils/date-utils';
 import { getEffectiveMultiCountry } from 'utils/universal-country-admin';
 import {
   isUniversalDeployment,
@@ -229,7 +230,7 @@ export const formatTimePeriodString = (
   const formatDate = (d: number) => {
     const dd = new Date(d);
     const day = String(dd.getDate()).padStart(2, '0');
-    const month = dd.toLocaleString(dateLocale, { month: 'short' });
+    const month = shortMonthName(dd, dateLocale);
     return `${day}-${month}-${dd.getFullYear()}`;
   };
 
