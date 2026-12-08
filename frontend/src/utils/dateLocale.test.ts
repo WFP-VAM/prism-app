@@ -35,7 +35,7 @@ describe('formatChartDateLabel', () => {
     expect(formatChartDateLabel('1999-06-30', 'en-US', true)).toBe('30-Jun');
     // Abbreviation dots are dropped: '07-nov-1992', not '07-nov.-1992'.
     expect(formatChartDateLabel('1992-11-07', 'fr')).toBe('07-nov-1992');
-    expect(formatChartDateLabel('1992-11-07', 'ru', true)).toBe('07-нояб');
+    expect(formatChartDateLabel('1992-11-07', 'ru')).toBe('07-нояб-1992');
   });
 
   it('leaves non-date labels unchanged', () => {
