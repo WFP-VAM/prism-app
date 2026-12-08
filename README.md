@@ -694,6 +694,25 @@ To write more end to end tests (e2e tests):
 
 The redux state tree is accesssible in cypress test via `window.store.getState()`.
 
+### Dates and locales
+
+Dates must look the same across the app, the dashboards and the printed/exported maps. Follow these rules:
+
+| Where the date appears | Format | How |
+| --- | --- | --- |
+| Display text: titles, footers, legends, subtitles, tooltips, panels | `07-Nov-1992` | `getFormattedDate(date, DateFormat.DayFirstHyphenMonthName, dateLocale)` |
+| Chart axis ticks | `07-Nov` (single-year charts) or `07-Nov-1992` | `formatChartDateLabel` + `chartLabelsShareYear` |
+| Date picker inputs (typed) | Numeric, in locale order (`dd/MM/yyyy`, `MM/dd/yyyy`, …) | `getNumericDateInputFormat` / `getNumericDatePlaceholder` |
+| Data, URLs, API params, filenames | ISO `1992-11-07` | `getFormattedDate(date, 'default')` / `'snake'` |
+
+Avoid numeric display dates (`11/07/1992` is 7 November in en-US but 11 July in en-GB).
+
+- **Locale:** get the date locale from `useDateLocale()` in components or `getCurrentDateLocale()` elsewhere (`frontend/src/utils/dateLocale.ts`). Don't use `t('date_locale')`, the browser default (`'default'`, `undefined`, `navigator.language`) or a hard-coded `'en-US'`. Calling `getFormattedDate` without a locale also uses the shared date locale.
+- **How the locale is chosen:** for English, the browser's English variant (e.g. `en-GB`, `en-US`), or `en-GB` if the browser has none; for other languages, `date_locale` from the translation file.
+- **Timezone:** layer dates are UTC timestamps. Format with `timeZone: 'UTC'` (the `getFormattedDate` formats already do) or the date can shift by a day for users west of UTC.
+- **Date pickers:** pass `useDatePickerLocale()` as `react-datepicker`'s `locale`. For typed numeric input, take `dateFormat` and `placeholderText` from the same locale via `getNumericDateInputFormat` / `getNumericDatePlaceholder` so they can't disagree.
+- **Exports:** export pages may render in a different browser (e.g. headless). Export URLs carry `?dateLocale=` (`EXPORT_DATE_LOCALE_PARAM`) alongside `?language=`; keep both when building new export URLs.
+
 ### Available Scripts
 
 In the project directory, you can run:

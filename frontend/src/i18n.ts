@@ -1,5 +1,20 @@
 import { extractTranslationItems } from 'config/config.test.utils';
-import { enUS, es, fr, km, mn, pt, ru } from 'date-fns/locale';
+import {
+  enAU,
+  enCA,
+  enGB,
+  enIE,
+  enIN,
+  enNZ,
+  enUS,
+  enZA,
+  es,
+  fr,
+  km,
+  mn,
+  pt,
+  ru,
+} from 'date-fns/locale';
 import i18n from 'i18next';
 import { get, merge } from 'lodash';
 import { registerLocale } from 'react-datepicker';
@@ -12,13 +27,30 @@ const layers = getRawLayers(safeCountry, true);
 // Register other date locales to be used by our DatePicker
 // TODO - extract registerLocale  imports and loading into a separate file for clarity.
 // Test for missing locales
-registerLocale('en', enUS);
-registerLocale('fr', fr);
-registerLocale('km', km);
-registerLocale('pt', pt);
-registerLocale('es', es);
-registerLocale('ru', ru);
-registerLocale('mn', mn);
+const datePickerLocales = {
+  en: enUS,
+  'en-US': enUS,
+  'en-GB': enGB,
+  'en-AU': enAU,
+  'en-CA': enCA,
+  'en-IE': enIE,
+  'en-IN': enIN,
+  'en-NZ': enNZ,
+  'en-ZA': enZA,
+  fr,
+  km,
+  pt,
+  es,
+  ru,
+  mn,
+};
+Object.entries(datePickerLocales).forEach(([name, locale]) =>
+  registerLocale(name, locale),
+);
+/** Locale names registered with react-datepicker. */
+export const registeredDatePickerLocales: ReadonlySet<string> = new Set(
+  Object.keys(datePickerLocales),
+);
 
 export type i18nTranslator = (typeof i18n)['t'];
 
@@ -160,14 +192,8 @@ export function isEnglishLanguageSelected(lang: typeof i18n): boolean {
   return lang.resolvedLanguage === 'en';
 }
 
-export const locales = {
-  en: enUS,
-  fr,
-  km,
-  pt,
-  es,
-  ru,
-  mn,
-};
+/** date-fns locales keyed by registered name (see `toDatePickerLocale`). */
+export const locales: Record<string, (typeof datePickerLocales)['en']> =
+  datePickerLocales;
 
 export default i18n;

@@ -48,6 +48,7 @@ import {
   getFormattedDate,
   latestSelectableDate,
 } from 'utils/date-utils';
+import { useDatePickerLocale } from 'utils/dateLocale';
 import useLayers from 'utils/layers-utils';
 import { DateFormat } from 'utils/name-utils';
 import { getRequestDate } from 'utils/server-utils';
@@ -163,6 +164,8 @@ const DateSelector = memo(() => {
   const [timeLineWidth, setTimeLineWidth] = useState(0);
 
   const { t } = useSafeTranslation();
+
+  const locale = useDatePickerLocale();
   const { updateHistory } = useUrlHistory();
   const theme = useTheme();
   const smUp = useMediaQuery(theme.breakpoints.up('sm'));
@@ -354,11 +357,6 @@ const DateSelector = memo(() => {
     // visible. Dragging the ruler updates it and must not re-run this effect.
   }, [pointerPosition.x, dateRange.length, timeLineWidth]);
 
-  const locale = useMemo(
-    () => (t('date_locale') ? t('date_locale') : 'en'),
-    [t],
-  );
-
   const panelTab = useSelector(leftPanelTabValueSelector);
 
   const effectiveSelectedDate = useMemo(
@@ -403,13 +401,13 @@ const DateSelector = memo(() => {
       return {
         value: date.getTime(),
         label: dateStrToUpperCase(
-          format(date, DateFormat.MonthFirst, {
-            locale: locales[locale as keyof typeof locales],
+          format(date, 'PP', {
+            locale: locales[locale],
           }),
         ),
         month: dateStrToUpperCase(
           format(date, DateFormat.ShortMonthYear, {
-            locale: locales[locale as keyof typeof locales],
+            locale: locales[locale],
           }),
         ),
         date: getFormattedDate(date, 'default') as string,
@@ -794,7 +792,7 @@ const DateSelector = memo(() => {
           )}
 
           <DatePicker
-            locale={t('date_locale')}
+            locale={locale}
             dateFormat="PP"
             className={classes.datePickerInput}
             selected={selectedPickerDate}

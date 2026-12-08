@@ -2,6 +2,7 @@ import { Input, makeStyles, Typography } from '@material-ui/core';
 import { useSafeTranslation } from 'i18n';
 import { useEffect, useState } from 'react';
 import DatePicker from 'react-datepicker';
+import { useDatePickerLocale } from 'utils/dateLocale';
 
 interface ChartDateRangeSelectorProps {
   startDate: number | null;
@@ -24,6 +25,7 @@ function ChartDateRangeSelector({
 }: ChartDateRangeSelectorProps) {
   const classes = useStyles();
   const { t } = useSafeTranslation();
+  const datePickerLocale = useDatePickerLocale();
   const [dateError, setDateError] = useState<string | null>(null);
 
   // Validate date range whenever dates change
@@ -65,7 +67,7 @@ function ChartDateRangeSelector({
             {t('Start')}
           </Typography>
           <DatePicker
-            locale={t('date_locale')}
+            locale={datePickerLocale}
             dateFormat="PP"
             selected={startDate ? new Date(startDate) : null}
             onChange={handleStartDateChange}
@@ -85,7 +87,7 @@ function ChartDateRangeSelector({
             {t('End')}
           </Typography>
           <DatePicker
-            locale={t('date_locale')}
+            locale={datePickerLocale}
             dateFormat="PP"
             selected={endDate ? new Date(endDate) : null}
             onChange={handleEndDateChange}

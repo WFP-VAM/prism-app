@@ -421,6 +421,6 @@ describe('MapExportLayout', () => {
         </ThemeProvider>
       </Provider>,
     );
-    expect(getByText(/Test Title - 09-30-2024/)).toBeInTheDocument();
+    expect(getByText(/Test Title - 30-Sep-2024/)).toBeInTheDocument();
   });
 });

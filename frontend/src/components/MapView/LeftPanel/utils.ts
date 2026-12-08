@@ -18,6 +18,7 @@ import {
 } from 'config/utils';
 import { GeoJsonProperties } from 'geojson';
 import { camelCase, get, map, mapKeys, startCase } from 'lodash';
+import { shortMonthName } from 'utils/date-utils';
 import { getEffectiveMultiCountry } from 'utils/universal-country-admin';
 import {
   isUniversalDeployment,
@@ -212,27 +213,25 @@ export const formatLocationString = (
  *
  * @param startDate - Start date in milliseconds
  * @param endDate - End date in milliseconds
- * @param t - Translation function
+ * @param dateLocale - Locale used to format dates (see `useDateLocale`)
  * @returns Formatted date range string
  */
 export const formatTimePeriodString = (
   startDate: number | null,
   endDate: number | null,
-  t: (key: string) => string,
+  dateLocale: string,
 ): string => {
   if (startDate === null || endDate === null) {
     return '';
   }
 
-  const options = {
-    weekday: undefined,
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  };
+  // Same DD-MMM-YYYY style as other display dates. Picker dates are local
+  // midnight, so use local date parts (not UTC) to keep the selected day.
   const formatDate = (d: number) => {
     const dd = new Date(d);
-    return dd.toLocaleDateString(t('date_locale'), options as any);
+    const day = String(dd.getDate()).padStart(2, '0');
+    const month = shortMonthName(dd, dateLocale);
+    return `${day}-${month}-${dd.getFullYear()}`;
   };
 
   return `${formatDate(startDate)} - ${formatDate(endDate)}`;

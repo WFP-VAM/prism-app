@@ -25,6 +25,8 @@ export type ScheduleExportQueryParams = {
   selectedBoundaries?: string[];
   /** Export page locale (see ``EXPORT_LANGUAGE_PARAM`` / ExportView). */
   language?: string;
+  /** Resolved date locale for formatting export dates (see ``EXPORT_DATE_LOCALE_PARAM``). */
+  dateLocale?: string;
 };
 
 export type ScheduleAdminArea = {
