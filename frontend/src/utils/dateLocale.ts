@@ -117,15 +117,22 @@ export function useDateLocale(): string {
 }
 
 /**
- * Map a date locale to a locale registered with react-datepicker: exact match
- * (e.g. `en-GB`), then the base language (e.g. `fr-CA` -> `fr`), else `en`.
+ * Map a date locale to a locale registered with react-datepicker / date-fns:
+ * exact match (e.g. `en-GB`), then the base language (e.g. `fr-CA` -> `fr`).
+ * English variants and unregistered languages (e.g. `en-SG`, `ar`, `so`)
+ * fall back to the registered English locale with the same day/month order
+ * (`en-GB` or `en-US`), never blindly to `en` (US order).
  */
 export function toDatePickerLocale(dateLocale: string): string {
   if (registeredDatePickerLocales.has(dateLocale)) {
     return dateLocale;
   }
   const base = dateLocale.split('-')[0];
-  return registeredDatePickerLocales.has(base) ? base : 'en';
+  if (base !== 'en' && registeredDatePickerLocales.has(base)) {
+    return base;
+  }
+  const order = getNumericDateInputFormat(dateLocale);
+  return order.startsWith('MM') ? 'en-US' : 'en-GB';
 }
 
 /** react-datepicker `locale` prop for the current view. */
@@ -134,22 +141,48 @@ export function useDatePickerLocale(): string {
 }
 
 /**
- * Placeholder for a numeric date input in the given locale, e.g.
- * `mm/dd/yyyy` (en-US) or `dd/mm/yyyy` (en-GB).
+ * date-fns pattern for typing a numeric date in the given locale, e.g.
+ * `MM/dd/yyyy` (en-US), `dd/MM/yyyy` (en-GB), `dd.MM.yyyy` (ru),
+ * `yyyy.MM.dd` (mn). Field order and separators come from `Intl`, so they
+ * match the placeholder exactly and don't depend on which date-fns locales
+ * are registered (unregistered ones fall back to en-US formats).
  */
-export function getNumericDatePlaceholder(dateLocale: string): string {
+export function getNumericDateInputFormat(dateLocale: string): string {
   const tokens: Partial<Record<Intl.DateTimeFormatPartTypes, string>> = {
     day: 'dd',
-    month: 'mm',
+    month: 'MM',
     year: 'yyyy',
   };
-  return new Intl.DateTimeFormat(dateLocale, {
+  const locale = isSupportedLocale(dateLocale)
+    ? dateLocale
+    : ENGLISH_FALLBACK_DATE_LOCALE;
+  return new Intl.DateTimeFormat(locale, {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
     timeZone: 'UTC',
+    // Latin digits so typed input can be parsed.
+    numberingSystem: 'latn',
   })
     .formatToParts(Date.UTC(1999, 5, 30))
-    .map(part => tokens[part.type] ?? part.value)
+    .map(part => {
+      const token = tokens[part.type];
+      if (token) {
+        return token;
+      }
+      // Drop bidi marks (e.g. Arabic); quote any letters so date-fns
+      // treats them as literal text.
+      const literal = part.value.replace(/[\u200e\u200f\u061c]/g, '');
+      return /[a-z]/i.test(literal)
+        ? `'${literal.replace(/'/g, "''")}'`
+        : literal;
+    })
     .join('');
+}
+
+/**
+ * Placeholder matching `getNumericDateInputFormat`, e.g. `mm/dd/yyyy`.
+ */
+export function getNumericDatePlaceholder(dateLocale: string): string {
+  return getNumericDateInputFormat(dateLocale).replace(/'/g, '').toLowerCase();
 }

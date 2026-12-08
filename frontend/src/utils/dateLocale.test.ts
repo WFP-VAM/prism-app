@@ -1,6 +1,7 @@
 import { formatChartDateLabel, getFormattedDate } from './date-utils';
 import {
   getCurrentDateLocale,
+  getNumericDateInputFormat,
   getNumericDatePlaceholder,
   resolveDateLocale,
   toDatePickerLocale,
@@ -42,7 +43,14 @@ describe('toDatePickerLocale', () => {
   it('uses exact, then base-language, then en', () => {
     expect(toDatePickerLocale('en-GB')).toBe('en-GB');
     expect(toDatePickerLocale('fr-CA')).toBe('fr');
-    expect(toDatePickerLocale('so')).toBe('en');
+    expect(toDatePickerLocale('so')).toBe('en-GB');
+    expect(toDatePickerLocale('ar')).toBe('en-GB');
+  });
+
+  it('maps unregistered English variants by day/month order, not to en-US', () => {
+    expect(toDatePickerLocale('en-SG')).toBe('en-GB');
+    expect(toDatePickerLocale('en-150')).toBe('en-GB');
+    expect(toDatePickerLocale('en-PH')).toBe('en-US');
   });
 });
 
@@ -86,6 +94,31 @@ describe('date locale resolution', () => {
     languagesSpy.mockReturnValue(['en-US']);
     expect(getFormattedDate(Date.UTC(1999, 5, 30, 0, 30), 'monthDay')).toBe(
       'Jun 30',
+    );
+  });
+});
+
+describe('getNumericDateInputFormat', () => {
+  it.each([
+    ['en-US', 'MM/dd/yyyy'],
+    ['en-GB', 'dd/MM/yyyy'],
+    // Not registered with date-fns: must not fall back to en-US order.
+    ['en-SG', 'dd/MM/yyyy'],
+    ['so', 'dd/MM/yyyy'],
+    ['ar', 'dd/MM/yyyy'],
+    ['ru', 'dd.MM.yyyy'],
+    ['mn', 'yyyy.MM.dd'],
+  ])('%s -> %s', (locale, expected) => {
+    expect(getNumericDateInputFormat(locale)).toBe(expected);
+  });
+
+  it('always agrees with the placeholder', () => {
+    ['en-US', 'en-GB', 'en-SG', 'ar', 'so', 'ru', 'mn', 'km', 'fr'].forEach(
+      locale => {
+        expect(getNumericDatePlaceholder(locale)).toBe(
+          getNumericDateInputFormat(locale).replace(/'/g, '').toLowerCase(),
+        );
+      },
     );
   });
 });

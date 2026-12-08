@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 import { dateWithoutTime } from 'utils/date-utils';
 import {
+  getNumericDateInputFormat,
   getNumericDatePlaceholder,
   useDateLocale,
   useDatePickerLocale,
@@ -27,6 +28,9 @@ function DateRangePicker() {
   const { t } = useTranslation();
   const datePickerLocale = useDatePickerLocale();
   const dateLocale = useDateLocale();
+  // Input format and placeholder share one source so they can't disagree.
+  const dateInputFormat = getNumericDateInputFormat(dateLocale);
+  const datePlaceholder = getNumericDatePlaceholder(dateLocale);
   const { printConfig } = useContext(PrintConfigContext);
   const availableDates = useSelector(availableDatesSelector);
 
@@ -90,7 +94,7 @@ function DateRangePicker() {
           </Typography>
           <DatePicker
             locale={datePickerLocale}
-            dateFormat="P"
+            dateFormat={dateInputFormat}
             selected={startDate ? new Date(startDate) : null}
             onChange={handleStartDateChange}
             maxDate={endDate ? new Date(endDate) : maxDate}
@@ -101,7 +105,7 @@ function DateRangePicker() {
             showMonthDropdown
             showYearDropdown
             dropdownMode="select"
-            placeholderText={getNumericDatePlaceholder(dateLocale)}
+            placeholderText={datePlaceholder}
             showPopperArrow={false}
           />
         </Box>
@@ -112,7 +116,7 @@ function DateRangePicker() {
           </Typography>
           <DatePicker
             locale={datePickerLocale}
-            dateFormat="P"
+            dateFormat={dateInputFormat}
             selected={endDate ? new Date(endDate) : null}
             onChange={handleEndDateChange}
             minDate={startDate ? new Date(startDate) : minDate}
@@ -123,7 +127,7 @@ function DateRangePicker() {
             showMonthDropdown
             showYearDropdown
             dropdownMode="select"
-            placeholderText={getNumericDatePlaceholder(dateLocale)}
+            placeholderText={datePlaceholder}
             showPopperArrow={false}
           />
         </Box>
