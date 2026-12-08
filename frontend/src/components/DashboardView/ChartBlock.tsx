@@ -45,6 +45,7 @@ import {
 } from 'utils/csv-utils';
 import { getFormattedDate } from 'utils/date-utils';
 import { useDateLocale } from 'utils/dateLocale';
+import { DateFormat } from 'utils/name-utils';
 
 import {
   dashboardModeSelector,
@@ -270,8 +271,16 @@ function ChartBlock({
       return '';
     }
 
-    const startStr = getFormattedDate(start, 'localeNumericUTC', dateLocale);
-    const endStr = getFormattedDate(end, 'localeNumericUTC', dateLocale);
+    const startStr = getFormattedDate(
+      start,
+      DateFormat.DayFirstHyphenMonthName,
+      dateLocale,
+    );
+    const endStr = getFormattedDate(
+      end,
+      DateFormat.DayFirstHyphenMonthName,
+      dateLocale,
+    );
 
     return `${startStr} - ${endStr}`;
   };

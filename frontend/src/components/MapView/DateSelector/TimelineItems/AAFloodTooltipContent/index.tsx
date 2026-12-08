@@ -4,6 +4,7 @@ import { RootState } from 'context/store';
 import { useSelector } from 'react-redux';
 import { datesAreEqualWithoutTime, getFormattedDate } from 'utils/date-utils';
 import { useDateLocale } from 'utils/dateLocale';
+import { DateFormat } from 'utils/name-utils';
 
 interface AAFloodTooltipContentProps {
   date: DateRangeType;
@@ -16,7 +17,7 @@ function AAFloodTooltipContent({ date }: AAFloodTooltipContentProps) {
   const dateLocale = useDateLocale();
   const dateString = getFormattedDate(
     date.value,
-    'localeNumericUTC',
+    DateFormat.DayFirstHyphenMonthName,
     dateLocale,
   );
 

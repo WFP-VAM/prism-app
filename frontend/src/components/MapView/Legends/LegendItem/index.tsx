@@ -47,6 +47,7 @@ import React, {
 import { useDispatch, useSelector } from 'react-redux';
 import { formatCoverageRange } from 'utils/date-utils';
 import { useDateLocale } from 'utils/dateLocale';
+import { DateFormat } from 'utils/name-utils';
 import { getUrlKey, useUrlHistory } from 'utils/url-utils';
 import { useMapState } from 'utils/useMapState';
 import { useOpacityState } from 'utils/useOpacityState';
@@ -324,7 +325,7 @@ const LegendItem = memo(
           dateCoverage?.startDate,
           dateCoverage?.endDate,
           // Same numeric format as the export title/footer coverage text.
-          'localeNumericUTC',
+          DateFormat.DayFirstHyphenMonthName,
           dateLocale,
         ),
       [dateCoverage, dateLocale],

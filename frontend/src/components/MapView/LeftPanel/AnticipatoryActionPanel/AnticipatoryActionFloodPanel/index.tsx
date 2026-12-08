@@ -29,6 +29,7 @@ import { useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { getFormattedDate } from 'utils/date-utils';
 import { useDateLocale } from 'utils/dateLocale';
+import { DateFormat } from 'utils/name-utils';
 
 import { useAnticipatoryAction } from '../useAnticipatoryAction';
 import { TABLE_WIDTH } from './constants';
@@ -162,7 +163,7 @@ function AnticipatoryActionFloodPanel() {
     const d = new Date(value);
     // Normalize to 12:00 UTC to avoid local timezone shifting the calendar date
     d.setUTCHours(12, 0, 0, 0);
-    return getFormattedDate(d, 'localeNumericUTC', dateLocale);
+    return getFormattedDate(d, DateFormat.DayFirstHyphenMonthName, dateLocale);
   };
 
   // Filter stations by selected date

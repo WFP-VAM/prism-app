@@ -14,6 +14,7 @@ import { MouseEvent } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { getFormattedDate } from 'utils/date-utils';
 import { useDateLocale } from 'utils/dateLocale';
+import { DateFormat } from 'utils/name-utils';
 import { useUrlHistory } from 'utils/url-utils';
 
 import { useWindStatesByTime } from '../hooks';
@@ -118,7 +119,11 @@ function AAStormTooltipContent({ date }: AAStormTooltipContentProps) {
             ))}
         </div>
         <Typography className={classes.date}>
-          {getFormattedDate(date.value, 'localeNumericUTC', dateLocale)}
+          {getFormattedDate(
+            date.value,
+            DateFormat.DayFirstHyphenMonthName,
+            dateLocale,
+          )}
         </Typography>
       </div>
     </div>

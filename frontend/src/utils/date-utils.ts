@@ -190,6 +190,7 @@ export const getFormattedDate = (
     | 'monthYearUTC'
     | 'quarterYearUTC'
     | 'localeNumericUTC'
+    | 'dayMonthNameUTC'
     | 'short'
     | 'shortDayFirst'
     | DateFormat.DefaultSnakeCase
@@ -249,6 +250,15 @@ export const getFormattedDate = (
       return `${day}-${month}-${year}`;
 
     // Example: "30-Jun-1999" (month name follows dateLocale)
+    // Example: "30-Jun" (month name follows dateLocale)
+    case 'dayMonthNameUTC': {
+      const shortMonthName = jsDate.toLocaleString(getLocale(), {
+        month: 'short',
+        timeZone: 'UTC',
+      });
+      return `${day}-${shortMonthName}`;
+    }
+
     case DateFormat.DayFirstHyphenMonthName: {
       const localizedMonthName = jsDate.toLocaleString(getLocale(), {
         month: 'short',
@@ -359,13 +369,15 @@ export const getTimeInMilliseconds = (date: string | number) =>
  * Format a date coverage range for display.
  * @param startDate - Start date timestamp
  * @param endDate - End date timestamp
- * @param format - Date format to use (default: 'localeNumericUTC')
+ * @param format - Date format to use (default: DayFirstHyphenMonthName)
  * @returns Formatted range string or null if dates are missing
  */
 export function formatCoverageRange(
   startDate?: number,
   endDate?: number,
-  format: Parameters<typeof getFormattedDate>[1] = 'localeNumericUTC',
+  format: Parameters<
+    typeof getFormattedDate
+  >[1] = DateFormat.DayFirstHyphenMonthName,
   dateLocale: string = 'default',
 ): string | null {
   if (!startDate || !endDate) {
@@ -396,7 +408,7 @@ export function formatCoverageRange(
  *
  * @param layersCoverage - Array of layer coverage objects
  * @param t - Optional translation function for layer titles
- * @param format - Date format to use (default: 'localeNumericUTC')
+ * @param format - Date format to use (default: DayFirstHyphenMonthName)
  * @returns Formatted coverage string or null if no valid coverage
  */
 export function formatCoverageText(
@@ -557,16 +569,35 @@ const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * Format a chart axis/tooltip label for display. Plain ISO dates
- * (`YYYY-MM-DD`) are shown in the user's date locale; anything else
- * (categories, datetimes) is returned unchanged. Chart data itself keeps ISO
- * strings so sorting, past/future checks and CSV downloads are unaffected.
+ * (`YYYY-MM-DD`) are shown as `07-Nov-1992` (month name follows dateLocale),
+ * or `07-Nov` when `omitYear` is set (axis ticks of single-year charts).
+ * Anything else (categories, datetimes) is returned unchanged. Chart data
+ * itself keeps ISO strings so sorting, past/future checks and CSV downloads
+ * are unaffected.
  */
 export function formatChartDateLabel<T>(
   value: T,
   dateLocale: string,
+  omitYear = false,
 ): T | string {
   if (typeof value !== 'string' || !ISO_DATE_RE.test(value)) {
     return value;
   }
-  return getFormattedDate(value, 'localeNumericUTC', dateLocale) ?? value;
+  return (
+    getFormattedDate(
+      value,
+      omitYear ? 'dayMonthNameUTC' : DateFormat.DayFirstHyphenMonthName,
+      dateLocale,
+    ) ?? value
+  );
+}
+
+/** True when all ISO date labels fall in one year (so ticks can omit it). */
+export function chartLabelsShareYear(labels: readonly unknown[]): boolean {
+  const years = new Set(
+    labels
+      .filter((l): l is string => typeof l === 'string' && ISO_DATE_RE.test(l))
+      .map(l => l.slice(0, 4)),
+  );
+  return years.size <= 1;
 }

@@ -16,7 +16,7 @@ import {
   createDataKeyMap,
   downloadChartsToCsv,
 } from 'utils/csv-utils';
-import { formatChartDateLabel } from 'utils/date-utils';
+import { chartLabelsShareYear, formatChartDateLabel } from 'utils/date-utils';
 import { useDateLocale } from 'utils/dateLocale';
 
 function downloadChartPng(ref: React.RefObject<Bar | Line>, filename: string) {
@@ -165,6 +165,12 @@ const Chart = memo(
           .slice(chartRange[0], chartRange[1])
           .map(row => row[config.category]);
       }, [chartRange, config.category, header, indices, tableRows, transpose]);
+
+      // Axis ticks drop the year only when it can't be ambiguous.
+      const ticksOmitYear = useMemo(
+        () => chartLabelsShareYear(labels),
+        [labels],
+      );
 
       // The table rows data sets
       const tableRowsDataSet = useMemo(
@@ -375,7 +381,11 @@ const Chart = memo(
                       // for EWS charts, we only want to display the time
                       isEWSChart
                         ? String(value).split(' ')[1]
-                        : formatChartDateLabel(value, dateLocale),
+                        : formatChartDateLabel(
+                            value,
+                            dateLocale,
+                            ticksOmitYear,
+                          ),
                     fontColor: '#CCC',
                   },
                   ...(xAxisLabel
@@ -526,6 +536,7 @@ const Chart = memo(
           units,
           yAxisLabel,
           dateLocale,
+          ticksOmitYear,
         ],
       );
 

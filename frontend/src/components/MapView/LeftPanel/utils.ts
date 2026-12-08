@@ -224,15 +224,13 @@ export const formatTimePeriodString = (
     return '';
   }
 
-  const options = {
-    weekday: undefined,
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  };
+  // Same DD-MMM-YYYY style as other display dates. Picker dates are local
+  // midnight, so use local date parts (not UTC) to keep the selected day.
   const formatDate = (d: number) => {
     const dd = new Date(d);
-    return dd.toLocaleDateString(dateLocale, options as any);
+    const day = String(dd.getDate()).padStart(2, '0');
+    const month = dd.toLocaleString(dateLocale, { month: 'short' });
+    return `${day}-${month}-${dd.getFullYear()}`;
   };
 
   return `${formatDate(startDate)} - ${formatDate(endDate)}`;

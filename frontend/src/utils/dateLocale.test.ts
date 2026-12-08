@@ -1,4 +1,8 @@
-import { formatChartDateLabel, getFormattedDate } from './date-utils';
+import {
+  chartLabelsShareYear,
+  formatChartDateLabel,
+  getFormattedDate,
+} from './date-utils';
 import {
   getCurrentDateLocale,
   getNumericDateInputFormat,
@@ -26,8 +30,9 @@ describe('resolveDateLocale', () => {
 
 describe('formatChartDateLabel', () => {
   it('formats ISO dates in the given locale', () => {
-    expect(formatChartDateLabel('1999-06-30', 'en-US')).toBe('06-30-1999');
-    expect(formatChartDateLabel('1999-06-30', 'en-GB')).toBe('30-06-1999');
+    expect(formatChartDateLabel('1999-06-30', 'en-US')).toBe('30-Jun-1999');
+    expect(formatChartDateLabel('1999-06-30', 'fr')).toBe('30-juin-1999');
+    expect(formatChartDateLabel('1999-06-30', 'en-US', true)).toBe('30-Jun');
   });
 
   it('leaves non-date labels unchanged', () => {
@@ -120,5 +125,13 @@ describe('getNumericDateInputFormat', () => {
         );
       },
     );
+  });
+});
+
+describe('chartLabelsShareYear', () => {
+  it('is true only when all ISO date labels share a year', () => {
+    expect(chartLabelsShareYear(['2024-01-01', '2024-12-31'])).toBe(true);
+    expect(chartLabelsShareYear(['2023-12-31', '2024-01-01'])).toBe(false);
+    expect(chartLabelsShareYear(['Rainfall', 'Temp'])).toBe(true);
   });
 });

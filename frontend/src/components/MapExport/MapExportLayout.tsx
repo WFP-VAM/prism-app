@@ -57,6 +57,7 @@ import {
   stackLayersForMapPaintOrder,
 } from 'utils/map-layer-before-utils';
 import { isBasemapLabelLayer, useAAMarkerScalePercent } from 'utils/map-utils';
+import { DateFormat } from 'utils/name-utils';
 import { initPmtilesProtocol } from 'utils/pmtiles-utils';
 import { scheduleAfterNextPaint } from 'utils/scheduleAfterNextPaint';
 import useResizeObserver from 'utils/useOnResizeObserver';
@@ -270,15 +271,23 @@ function MapExportLayout({
     if (layerDate && result.includes('{date}')) {
       result = result.replace(
         /\{date\}/g,
-        getFormattedDate(layerDate, 'localeNumericUTC', dateLocale) ?? '',
+        getFormattedDate(
+          layerDate,
+          DateFormat.DayFirstHyphenMonthName,
+          dateLocale,
+        ) ?? '',
       );
     }
 
     // Replace {coverage} with formatted coverage ranges (using localized numeric date)
     if (layersCoverage && result.includes('{date_coverage}')) {
       const coverageText =
-        formatCoverageText(layersCoverage, t, 'localeNumericUTC', dateLocale) ??
-        '';
+        formatCoverageText(
+          layersCoverage,
+          t,
+          DateFormat.DayFirstHyphenMonthName,
+          dateLocale,
+        ) ?? '';
       result = result.replace(/\{date_coverage\}/g, coverageText);
     }
 
@@ -287,9 +296,9 @@ function MapExportLayout({
 
   // Compute footer date text from layerDate
   const footerDateText = useMemo(() => {
-    const pubDate = `${t('Publication date')}: ${getFormattedDate(Date.now(), 'localeNumericUTC', dateLocale)}`;
+    const pubDate = `${t('Publication date')}: ${getFormattedDate(Date.now(), DateFormat.DayFirstHyphenMonthName, dateLocale)}`;
     if (layerDate) {
-      return `${pubDate}. ${t('Layer selection date')}: ${getFormattedDate(layerDate, 'localeNumericUTC', dateLocale)}.`;
+      return `${pubDate}. ${t('Layer selection date')}: ${getFormattedDate(layerDate, DateFormat.DayFirstHyphenMonthName, dateLocale)}.`;
     }
     return `${pubDate}.`;
   }, [layerDate, t, dateLocale]);

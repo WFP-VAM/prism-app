@@ -44,6 +44,7 @@ import {
 } from 'utils/analysis-utils';
 import { formatCoverageRange, getFormattedDate } from 'utils/date-utils';
 import { useDateLocale } from 'utils/dateLocale';
+import { DateFormat } from 'utils/name-utils';
 import { getCoverageForLayerAndDate } from 'utils/server-utils';
 
 import {
@@ -473,7 +474,10 @@ function TableBlock({
       return '';
     }
 
-    return getFormattedDate(date, 'localeNumericUTC', dateLocale) || '';
+    return (
+      getFormattedDate(date, DateFormat.DayFirstHyphenMonthName, dateLocale) ||
+      ''
+    );
   };
 
   // Coverage period configured on the hazard layer, shown instead of the plain
@@ -494,7 +498,7 @@ function TableBlock({
       formatCoverageRange(
         coverage.startDate,
         coverage.endDate,
-        'localeNumericUTC',
+        DateFormat.DayFirstHyphenMonthName,
         dateLocale,
       ) || ''
     );

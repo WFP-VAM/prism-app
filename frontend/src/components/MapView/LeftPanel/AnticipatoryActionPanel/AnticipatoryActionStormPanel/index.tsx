@@ -41,7 +41,7 @@ function AnticipatoryActionStormPanel() {
 
   const date = getFormattedDate(
     reportRefTime,
-    'localeNumericUTC',
+    DateFormat.DayFirstHyphenMonthName,
     dateLocale,
   ) as string;
   const hour = getFormattedDate(reportRefTime, DateFormat.TimeOnly) as string;
@@ -108,7 +108,7 @@ function AnticipatoryActionStormPanel() {
                     dispatch(setSelectedStormName(stormName));
                   }}
                 >
-                  {`${getFormattedDate(stormDate.displayDate, 'localeNumericUTC', dateLocale)} ${stormName.toUpperCase()}`}
+                  {`${getFormattedDate(stormDate.displayDate, DateFormat.DayFirstHyphenMonthName, dateLocale)} ${stormName.toUpperCase()}`}
                 </MenuItem>
               )),
             )}

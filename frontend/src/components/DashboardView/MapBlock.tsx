@@ -46,6 +46,7 @@ import { getNonBoundaryLayers } from 'utils/boundary-layers-utils';
 import { formatCoverageText, getFormattedDate } from 'utils/date-utils';
 import { useDateLocale } from 'utils/dateLocale';
 import useLayers from 'utils/layers-utils';
+import { DateFormat } from 'utils/name-utils';
 import { getLayersCoverage } from 'utils/server-utils';
 import { useDashboardMapSync } from 'utils/useDashboardMapSync';
 import { useMapState } from 'utils/useMapState';
@@ -129,14 +130,14 @@ const MapBlockContent = memo(({ exportConfig, elementId }: MapBlockProps) => {
 
     const startDateStr = getFormattedDate(
       startDate,
-      'localeNumericUTC',
+      DateFormat.DayFirstHyphenMonthName,
       dateLocale,
     );
 
     if (endDate) {
       const endDateStr = getFormattedDate(
         endDate,
-        'localeNumericUTC',
+        DateFormat.DayFirstHyphenMonthName,
         dateLocale,
       );
       return `${startDateStr} - ${endDateStr}`;
@@ -154,7 +155,7 @@ const MapBlockContent = memo(({ exportConfig, elementId }: MapBlockProps) => {
           dateRange.startDate as SelectedDateTimestamp,
         ),
         t,
-        'localeNumericUTC',
+        DateFormat.DayFirstHyphenMonthName,
         dateLocale,
       ),
     [selectedLayersWithDateSupport, dateRange.startDate, t, dateLocale],
