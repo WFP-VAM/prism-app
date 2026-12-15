@@ -175,6 +175,7 @@ def fetch_station_summary(client: httpx.Client, url: str) -> list[dict[str, Any]
             if not status:
                 status = str(raw_status).strip().lower()
             window = _window_for_status(row, status)
+            probability = _probability_for_status(row, status)
             join_key = station_join_key(row.get("station_id"), name)
             candidate = {
                 "station_name": name,
@@ -186,6 +187,7 @@ def fetch_station_summary(client: httpx.Client, url: str) -> list[dict[str, Any]
                 "forecast_issue_date": str(
                     row.get("forecast_issue_date") or ""
                 ).strip(),
+                "probability": probability,
                 "_join_key": join_key,
             }
             prev = next((item for item in out if item["_join_key"] == join_key), None)
@@ -193,8 +195,11 @@ def fetch_station_summary(client: httpx.Client, url: str) -> list[dict[str, Any]
                 out.append(candidate)
             elif flood_status_rank(status) > flood_status_rank(prev["trigger_status"]):
                 prev.update(candidate)
-            elif window and prev.get("trigger_status") == status:
-                prev["window_begin"], prev["window_end"] = window
+            elif prev.get("trigger_status") == status:
+                if window:
+                    prev["window_begin"], prev["window_end"] = window
+                if probability is not None:
+                    prev["probability"] = probability
         for item in out:
             item.pop("_join_key", None)
         return out
@@ -307,6 +312,35 @@ def _window_for_status(row: dict[str, Any], status: str) -> tuple[str, str] | No
     return begin, end
 
 
+def _parse_fraction(value: Any) -> float | None:
+    text = str(value if value is not None else "").strip()
+    if not text:
+        return None
+    try:
+        return float(text)
+    except ValueError:
+        return None
+
+
+def _probability_for_status(row: dict[str, Any], status: str) -> float | None:
+    """Window-average probability (0-1) behind ``status`` for one CSV row.
+
+    Long files have one row per phase/severity with ``avg_probability``.
+    Only the row matching the station status counts. Wide legacy files
+    have ``avg_<severity>_percentage`` columns instead.
+    """
+    severity = status_severity(status)
+    if not severity:
+        return None
+    phase = str(row.get("phase") or "").strip().lower()
+    row_severity = str(row.get("severity") or "").strip().lower()
+    if phase or row_severity:
+        if f"{phase}_{row_severity}" != status and row_severity != status:
+            return None
+        return _parse_fraction(row.get("avg_probability"))
+    return _parse_fraction(row.get(f"avg_{severity}_percentage"))
+
+
 def _calendar_date(value: str):
     text = str(value or "").strip()
     if not text:
@@ -391,6 +425,87 @@ def group_station_alerts(
     )
 
 
+def previous_flood_date(dates: dict[str, Any], current: str) -> str | None:
+    """The latest date in ``dates.json`` before ``current``.
+
+    Days missing from the data are skipped, so this is the last forecast we
+    have, not necessarily the calendar day before.
+    """
+    current_dt = datetime.fromisoformat(current.replace("Z", "+00:00"))
+    earlier = [
+        key
+        for key in dates
+        if datetime.fromisoformat(key.replace("Z", "+00:00")) < current_dt
+    ]
+    if not earlier:
+        return None
+    return max(earlier, key=lambda k: datetime.fromisoformat(k.replace("Z", "+00:00")))
+
+
+def is_flood_risk_rising(
+    today: dict[str, Any],
+    previous: dict[str, Any] | None,
+    allowed: set[str],
+) -> bool:
+    """Whether a station alerting today should still be emailed.
+
+    A station that was not alerting on the previous forecast day is new, so
+    it sends. If it was, it sends only when its status went up or, at the
+    same status, its probability is higher than the day before. A drop or
+    an equal probability is skipped. Missing probabilities send, so bad data
+    never hides an alert.
+    """
+    if previous is None:
+        return True
+    prev_status = normalize_flood_status(previous.get("trigger_status"))
+    if not should_send_flood_email(prev_status, allowed):
+        return True
+    today_rank = flood_status_rank(today.get("trigger_status"))
+    prev_rank = flood_status_rank(prev_status)
+    if today_rank != prev_rank:
+        return today_rank > prev_rank
+    today_prob = today.get("probability")
+    prev_prob = previous.get("probability")
+    if today_prob is None or prev_prob is None:
+        return True
+    return float(today_prob) > float(prev_prob)
+
+
+def filter_rising_stations(
+    stations: list[dict[str, Any]],
+    previous_stations: list[dict[str, Any]],
+    allowed: set[str],
+) -> list[dict[str, Any]]:
+    """Drop stations whose risk is not rising since the previous forecast day."""
+    previous_by_key = {
+        station_join_key(s.get("station_id"), s.get("station_name") or ""): s
+        for s in previous_stations
+    }
+    kept: list[dict[str, Any]] = []
+    for station in stations:
+        status = normalize_flood_status(station.get("trigger_status"))
+        if not should_send_flood_email(status, allowed):
+            kept.append(station)
+            continue
+        key = station_join_key(
+            station.get("station_id"),
+            station.get("station_name") or "",
+        )
+        previous = previous_by_key.get(key)
+        if is_flood_risk_rising(station, previous, allowed):
+            kept.append(station)
+        else:
+            logger.info(
+                "Flood alert skipped for %s: %s at %s, previous day %s at %s",
+                station.get("station_name"),
+                status,
+                station.get("probability"),
+                (previous or {}).get("trigger_status"),
+                (previous or {}).get("probability"),
+            )
+    return kept
+
+
 def build_flood_payload(
     client: httpx.Client,
     *,
@@ -402,6 +517,7 @@ def build_flood_payload(
     is_test: bool = False,
     email_copy: dict[str, str] | None = None,
     allowed_statuses: set[str] | None = None,
+    previous_station_summary_url: str | None = None,
 ) -> dict[str, Any] | None:
     allowed = (
         allowed_statuses
@@ -412,8 +528,20 @@ def build_flood_payload(
     # that hides allowed stations, so prefer the highest allowed station status.
     station_groups: list[dict[str, Any]] = []
     if station_summary_url and flood_status_rank(trigger_status) > 1:
+        stations = fetch_station_summary(client, station_summary_url)
+        if previous_station_summary_url:
+            alerting_before = group_station_alerts(stations, allowed)
+            stations = filter_rising_stations(
+                stations,
+                fetch_station_summary(client, previous_station_summary_url),
+                allowed,
+            )
+            # Every alerting station is steady or decreasing: no email.
+            if alerting_before and not group_station_alerts(stations, allowed):
+                logger.info("Flood risk not rising at any station, no email")
+                return None
         station_groups = group_station_alerts(
-            fetch_station_summary(client, station_summary_url),
+            stations,
             allowed,
             issue_iso=date_iso,
         )
@@ -549,6 +677,15 @@ def _tick_one_alert(
     entry = dates[latest]
     trigger_status = str(entry.get("trigger_status") or "not exceeded")
     summary_url = station_summary_url(dates_url, entry.get("station_summary_file"))
+    previous_date = previous_flood_date(dates, latest)
+    previous_summary_url = (
+        station_summary_url(
+            dates_url,
+            (dates.get(previous_date) or {}).get("station_summary_file"),
+        )
+        if previous_date
+        else None
+    )
     email_copy = resolve_flood_email_copy(
         country=str(alert.get("country") or ""),
         metadata=meta,
@@ -564,6 +701,7 @@ def _tick_one_alert(
         is_test=bool(override_emails),
         email_copy=email_copy,
         allowed_statuses=allowed,
+        previous_station_summary_url=previous_summary_url,
     )
     updated_last_states = {
         **strip_legacy_moz_flood_key(last_states),

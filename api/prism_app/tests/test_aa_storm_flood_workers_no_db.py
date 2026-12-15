@@ -17,9 +17,12 @@ from prism_app.alert_workers.aa_flood import (
     display_country_name,
     email_status_allow_list,
     fetch_station_summary,
+    filter_rising_stations,
     flood_prism_url,
     group_station_alerts,
+    is_flood_risk_rising,
     latest_flood_date,
+    previous_flood_date,
     resolve_flood_email_copy,
     should_send_flood_email,
     station_lead_days,
@@ -699,6 +702,7 @@ def test_fetch_station_summary_parses_csv() -> None:
             "window_begin": "",
             "window_end": "",
             "forecast_issue_date": "",
+            "probability": None,
         },
     ]
 
@@ -928,3 +932,209 @@ def test_build_flood_payload_skips_when_only_filtered_stations(
         is None
     )
     mock_shot.assert_not_called()
+
+
+LONG_HEADER = (
+    "station_id,station_name,forecast_issue_date,phase,severity,"
+    "window_begin,window_end,avg_probability,status\n"
+)
+
+
+def _long_row(sid: int, name: str, phase: str, sev: str, prob: float, status: str):
+    return (
+        f"{sid},{name},2026-03-11,{phase},{sev},2026-03-14,2026-03-16,"
+        f"{prob},{status}\n"
+    )
+
+
+def _csv_client(by_url: dict[str, str]) -> MagicMock:
+    client = MagicMock(spec=httpx.Client)
+
+    def get(url: str, **_: Any) -> MagicMock:
+        response = MagicMock()
+        response.text = by_url[url]
+        response.raise_for_status = MagicMock()
+        return response
+
+    client.get.side_effect = get
+    return client
+
+
+def test_fetch_station_summary_reads_probability_of_status_row() -> None:
+    csv_text = (
+        LONG_HEADER
+        + _long_row(1, "dombe", "readiness", "severe", 0.4, "activation_moderate")
+        + _long_row(1, "dombe", "activation", "moderate", 0.72, "activation_moderate")
+        + _long_row(2, "gurue", "readiness", "moderate", 0.1, "not_exceeded")
+    )
+    rows = fetch_station_summary(_csv_client({"u": csv_text}), "u")
+    by_name = {row["station_name"]: row["probability"] for row in rows}
+    assert by_name == {"Dombe": 0.72, "Gurue": None}
+
+
+def test_fetch_station_summary_reads_wide_probability() -> None:
+    csv_text = (
+        "station_name,station_id,trigger_status,avg_moderate_percentage\n"
+        "beira_port,1,moderate,0.55\n"
+    )
+    rows = fetch_station_summary(_csv_client({"u": csv_text}), "u")
+    assert rows[0]["probability"] == 0.55
+
+
+def test_previous_flood_date_skips_gaps() -> None:
+    dates = {"2026-03-08": {}, "2026-03-11": {}, "2026-03-10": {}}
+    assert previous_flood_date(dates, "2026-03-11") == "2026-03-10"
+    assert previous_flood_date(dates, "2026-03-10") == "2026-03-08"
+    assert previous_flood_date(dates, "2026-03-08") is None
+
+
+@pytest.mark.parametrize(
+    "today,previous,expected",
+    [
+        # Not alerting the day before: new alert.
+        ({"trigger_status": "activation_moderate", "probability": 0.5}, None, True),
+        (
+            {"trigger_status": "activation_moderate", "probability": 0.5},
+            {"trigger_status": "readiness_bankfull", "probability": 0.9},
+            True,
+        ),
+        # Same status: only a higher probability sends.
+        (
+            {"trigger_status": "activation_moderate", "probability": 0.6},
+            {"trigger_status": "activation_moderate", "probability": 0.5},
+            True,
+        ),
+        (
+            {"trigger_status": "activation_moderate", "probability": 0.5},
+            {"trigger_status": "activation_moderate", "probability": 0.5},
+            False,
+        ),
+        (
+            {"trigger_status": "activation_moderate", "probability": 0.4},
+            {"trigger_status": "activation_moderate", "probability": 0.5},
+            False,
+        ),
+        # Status up or down wins over probability.
+        (
+            {"trigger_status": "activation_severe", "probability": 0.3},
+            {"trigger_status": "activation_moderate", "probability": 0.9},
+            True,
+        ),
+        (
+            {"trigger_status": "readiness_severe", "probability": 0.9},
+            {"trigger_status": "activation_moderate", "probability": 0.3},
+            False,
+        ),
+        # Missing probability never hides an alert.
+        (
+            {"trigger_status": "activation_moderate", "probability": None},
+            {"trigger_status": "activation_moderate", "probability": 0.5},
+            True,
+        ),
+    ],
+)
+def test_is_flood_risk_rising(
+    today: dict[str, Any],
+    previous: dict[str, Any] | None,
+    expected: bool,
+) -> None:
+    assert (
+        is_flood_risk_rising(today, previous, set(DEFAULT_EMAIL_STATUSES)) is expected
+    )
+
+
+def test_filter_rising_stations_joins_on_station_id() -> None:
+    today = [
+        {
+            "station_id": "1",
+            "station_name": "Dombe",
+            "trigger_status": "activation_moderate",
+            "probability": 0.4,
+        },
+        {
+            "station_id": "2",
+            "station_name": "Gurue",
+            "trigger_status": "activation_moderate",
+            "probability": 0.7,
+        },
+        {
+            "station_id": "3",
+            "station_name": "Mapai",
+            "trigger_status": "not_exceeded",
+            "probability": None,
+        },
+    ]
+    previous = [
+        {
+            "station_id": "1",
+            "station_name": "Renamed",
+            "trigger_status": "activation_moderate",
+            "probability": 0.5,
+        },
+        {
+            "station_id": "2",
+            "station_name": "Gurue",
+            "trigger_status": "activation_moderate",
+            "probability": 0.6,
+        },
+    ]
+    kept = filter_rising_stations(today, previous, set(DEFAULT_EMAIL_STATUSES))
+    assert [s["station_name"] for s in kept] == ["Gurue", "Mapai"]
+
+
+@patch(
+    "prism_app.alert_workers.aa_flood.capture_screenshot_from_url",
+    return_value="",
+)
+def test_build_flood_payload_skips_when_risk_decreasing(mock_shot: MagicMock) -> None:
+    today = LONG_HEADER + _long_row(
+        1, "dombe", "activation", "moderate", 0.6, "activation_moderate"
+    )
+    yesterday = LONG_HEADER + _long_row(
+        1, "dombe", "activation", "moderate", 0.7, "activation_moderate"
+    )
+    client = _csv_client({"today": today, "yesterday": yesterday})
+    assert (
+        build_flood_payload(
+            client,
+            date_iso="2026-03-11T00:00:00Z",
+            trigger_status="activation_moderate",
+            prism_url="https://prism.moz.wfp.org/",
+            emails=["a@x.com"],
+            station_summary_url="today",
+            previous_station_summary_url="yesterday",
+        )
+        is None
+    )
+    mock_shot.assert_not_called()
+
+
+@patch(
+    "prism_app.alert_workers.aa_flood.capture_screenshot_from_url",
+    return_value="",
+)
+def test_build_flood_payload_lists_only_rising_stations(mock_shot: MagicMock) -> None:
+    today = (
+        LONG_HEADER
+        + _long_row(1, "dombe", "activation", "severe", 0.6, "activation_severe")
+        + _long_row(2, "goonda", "activation", "moderate", 0.8, "activation_moderate")
+    )
+    yesterday = (
+        LONG_HEADER
+        + _long_row(1, "dombe", "activation", "severe", 0.7, "activation_severe")
+        + _long_row(2, "goonda", "activation", "moderate", 0.5, "activation_moderate")
+    )
+    client = _csv_client({"today": today, "yesterday": yesterday})
+    payload = build_flood_payload(
+        client,
+        date_iso="2026-03-11T00:00:00Z",
+        trigger_status="activation_severe",
+        prism_url="https://prism.moz.wfp.org/",
+        emails=["a@x.com"],
+        station_summary_url="today",
+        previous_station_summary_url="yesterday",
+    )
+    assert payload is not None
+    assert "Goonda" in payload["text"]
+    assert "Dombe" not in payload["text"]
+    assert "Activation trigger detection: moderate." in payload["text"]
