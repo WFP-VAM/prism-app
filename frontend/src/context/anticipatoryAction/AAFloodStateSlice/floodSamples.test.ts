@@ -5,7 +5,11 @@
 import Papa from 'papaparse';
 
 import { parseFloodStatus } from './floodStatus';
-import { floodStationKey, parseStationSummaryRows } from './utils';
+import {
+  floodStationKey,
+  floodStationLabel,
+  parseStationSummaryRows,
+} from './utils';
 
 const SUMMARY_HEADER =
   'station_id,station_name,river_name,latitude,longitude,forecast_issue_date,phase,severity,threshold,trigger,window_begin,window_end,avg_probability,exceeded,status';
@@ -94,5 +98,29 @@ describe('flood v2 summary fixture', () => {
     expect(stations['id:246'].floodStatus).toBe('activation_bankfull');
     expect(stations['id:456'].floodStatus).toBe('readiness_moderate');
     expect(stations['id:12']).toBeUndefined();
+  });
+});
+
+describe('floodStationLabel', () => {
+  test('title-cases legacy snake_case and single-word names', () => {
+    expect(floodStationLabel('Limpopo_em_Mapai')).toBe('Limpopo Em Mapai');
+    expect(floodStationLabel('Limpopo__Combomune')).toBe('Limpopo Combomune');
+    expect(floodStationLabel('gurue')).toBe('Gurue');
+  });
+
+  test('keeps names with spaces as written', () => {
+    expect(floodStationLabel('Limpopo em Xai-Xai')).toBe('Limpopo em Xai-Xai');
+    expect(floodStationLabel('Changane em Chibuto (Limpopo)')).toBe(
+      'Changane em Chibuto (Limpopo)',
+    );
+    expect(floodStationLabel('  Incomati em  Manhiça ')).toBe(
+      'Incomati em Manhiça',
+    );
+  });
+
+  test('renamed stations still join by station_id', () => {
+    expect(floodStationKey('38', 'Limpopo_em_XaiXai')).toBe(
+      floodStationKey('38', 'Limpopo em Xai-Xai'),
+    );
   });
 });

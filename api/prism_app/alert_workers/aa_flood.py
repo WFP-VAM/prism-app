@@ -136,7 +136,15 @@ def latest_flood_date(dates: dict[str, Any]) -> str | None:
 
 
 def transform_station_name(name: str) -> str:
-    return " ".join(w.capitalize() for w in name.split("_") if w)
+    """Title-case legacy snake_case or single-word names.
+
+    Names that already contain spaces (e.g. "Limpopo em Xai-Xai") are kept as
+    written, only collapsing extra whitespace.
+    """
+    text = (name or "").strip()
+    if "_" in text or not any(c.isspace() for c in text):
+        return " ".join(w.capitalize() for w in text.split("_") if w)
+    return " ".join(text.split())
 
 
 def station_join_key(station_id: Any, station_name: str) -> str:
