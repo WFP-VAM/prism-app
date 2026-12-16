@@ -65,8 +65,8 @@ def test_validate_mask_calc_expr_rejects_long_numeric_prefix_quickly():
 
 def _stats(**overrides):
     payload = {
-        "geotiff_url": "https://example.com/a.tif",
-        "zones_url": "https://example.com/zones.json",
+        "geotiff_url": "https://prism-wfp.s3.us-east-2.amazonaws.com/a.tif",
+        "zones_url": "https://prism-wfp.s3.us-east-2.amazonaws.com/zones.json",
     }
     payload.update(overrides)
     return StatsModel(**payload)

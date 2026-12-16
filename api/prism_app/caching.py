@@ -11,6 +11,12 @@ from typing import Any, Optional
 import rasterio  # type: ignore
 import requests
 from fastapi import HTTPException
+from prism_app.outbound import (
+    DownloadTooLargeError,
+    UnsafeURLError,
+    safe_download,
+    validate_outbound_url,
+)
 from prism_app.timer import timed
 
 from .models import FilePath, GeoJSON
@@ -70,7 +76,18 @@ def get_kobo_form_cached(form_id: str) -> Optional[dict[str, Any]]:
 
 @timed
 def cache_file(url: str, prefix: str, extension: str = "cache") -> FilePath:
-    """Locally cache files fetched from a url."""
+    """Locally cache files fetched from a caller-supplied url.
+
+    The url is checked by prism_app.outbound (host allow-list, public addresses
+    only, redirects re-checked, TLS verified, size cap) before any cache lookup
+    or network access.
+    """
+    url = str(url)
+    try:
+        validate_outbound_url(url)
+    except UnsafeURLError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
     cache_filepath = _get_cached_filepath(
         prefix=prefix,
         cache_lookup=url,
@@ -81,18 +98,19 @@ def cache_file(url: str, prefix: str, extension: str = "cache") -> FilePath:
         return cache_filepath
 
     # If the file does not exist, download and return path.
-    response = requests.get(url, verify=False)
-
     try:
-        response.raise_for_status()
-    except requests.HTTPError as e:
+        safe_download(url, cache_filepath)
+    except UnsafeURLError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except DownloadTooLargeError:
+        raise HTTPException(
+            status_code=413, detail="The file you requested is too large."
+        )
+    except requests.RequestException as e:
         logger.error(e)
         raise HTTPException(
             status_code=500, detail=f"The file you requested is not available - {url}"
         )
-
-    with open(cache_filepath, "wb") as f:
-        f.write(response.content)
 
     logger.info("Caching file for {}.".format(url))
     return cache_filepath

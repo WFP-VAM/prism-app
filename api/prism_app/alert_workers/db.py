@@ -14,9 +14,9 @@ from sqlalchemy.engine import Engine
 _ALERT_SELECT = text(
     """
     SELECT id, email, prism_url, alert_name, alert_config, min, max, zones,
-           active, created_at, updated_at, last_triggered
+           active, created_at, updated_at, last_triggered, token
     FROM alert
-    WHERE active = true
+    WHERE active = true AND confirmed_at IS NOT NULL
     """,
 )
 

@@ -35,6 +35,21 @@ logs:
 logs-staging:
 	source set_envs.sh && source scripts/staging_env.sh && staging_apply_overrides && docker compose logs --tail=500 -f --timestamps
 
+# Temporary: remove once allowed_hosts.py is confirmed complete (added with the security hardening)
+# Count refused hosts, grouped by kind, from the running containers (since the last deploy) and
+# the cron worker logs (all runs kept in the file). Each process logs a host once, so a count is
+# the number of processes or cron runs that refused it, not the number of requests.
+# stats-host and stats-private-ip are data servers; alert-worker is an alert skipped for its
+# link or its data source; the other kinds are frontends.
+.PHONY: untrusted-hosts
+untrusted-hosts:
+	@source set_envs.sh && set -o pipefail && \
+	{ docker compose -f docker-compose.yml -f docker-compose.deploy.yml logs --no-color api export_map_worker 2>&1 \
+	|| { echo "Could not read the container logs. Try: make logs" >&2; exit 1; }; \
+	cat alert_worker.log scheduled_public_maps_cron.log 2>/dev/null || true; } \
+	| sed -nE 's/.*untrusted host refused: (kind=[a-z-]+ host=[^ ]+).*/\1/p' \
+	| sort | uniq -c | sort -k2,2 -k1,1rn
+
 api-lint:
 	poetry run black --check .
 	poetry run isort --check .
