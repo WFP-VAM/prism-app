@@ -426,20 +426,19 @@ def group_station_alerts(
 
 
 def previous_flood_date(dates: dict[str, Any], current: str) -> str | None:
-    """The latest date in ``dates.json`` before ``current``.
+    """The ``dates.json`` key for the calendar day before ``current``.
 
-    Days missing from the data are skipped, so this is the last forecast we
-    have, not necessarily the calendar day before.
+    ``None`` when that day is missing from the data. With a gap we cannot
+    tell whether risk went down, so every alerting station is emailed.
     """
-    current_dt = datetime.fromisoformat(current.replace("Z", "+00:00"))
-    earlier = [
-        key
-        for key in dates
-        if datetime.fromisoformat(key.replace("Z", "+00:00")) < current_dt
-    ]
-    if not earlier:
+    target = _calendar_date(current)
+    if target is None:
         return None
-    return max(earlier, key=lambda k: datetime.fromisoformat(k.replace("Z", "+00:00")))
+    for key in dates:
+        day = _calendar_date(key)
+        if day is not None and (target - day).days == 1:
+            return key
+    return None
 
 
 def is_flood_risk_rising(

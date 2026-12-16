@@ -981,10 +981,11 @@ def test_fetch_station_summary_reads_wide_probability() -> None:
     assert rows[0]["probability"] == 0.55
 
 
-def test_previous_flood_date_skips_gaps() -> None:
-    dates = {"2026-03-08": {}, "2026-03-11": {}, "2026-03-10": {}}
-    assert previous_flood_date(dates, "2026-03-11") == "2026-03-10"
-    assert previous_flood_date(dates, "2026-03-10") == "2026-03-08"
+def test_previous_flood_date_is_the_day_before_or_none() -> None:
+    dates = {"2026-03-08": {}, "2026-03-11T00:00:00Z": {}, "2026-03-10": {}}
+    assert previous_flood_date(dates, "2026-03-11T00:00:00Z") == "2026-03-10"
+    # 2026-03-09 is missing: no comparison, so the alert sends.
+    assert previous_flood_date(dates, "2026-03-10") is None
     assert previous_flood_date(dates, "2026-03-08") is None
 
 
