@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
@@ -470,6 +470,32 @@ def is_flood_risk_rising(
     return float(today_prob) > float(last_prob)
 
 
+def alert_window_end(station: dict[str, Any], date_iso: str) -> str:
+    """Last day of the forecast window an alert covers, as ``YYYY-MM-DD``.
+
+    Wide legacy summaries have no window columns, so they use the legacy
+    lead days counted from the forecast date.
+    """
+    end = _calendar_date(str(station.get("window_end") or ""))
+    if end is None:
+        issued = _calendar_date(date_iso)
+        if issued is None:
+            return ""
+        end = issued + timedelta(days=LEGACY_LEAD_DAYS[1])
+    return end.isoformat()
+
+
+def is_flood_reminder_due(last_alert: dict[str, Any] | None, date_iso: str) -> bool:
+    """Whether the forecast window of a station's last alert has ended.
+
+    From the day after, that alert no longer covers the coming days, so a
+    station still above threshold is emailed again, even at a lower level.
+    """
+    window_end = _calendar_date(str((last_alert or {}).get("window_end") or ""))
+    today = _calendar_date(date_iso)
+    return window_end is not None and today is not None and today > window_end
+
+
 def filter_rising_stations(
     stations: list[dict[str, Any]],
     last_alerts: dict[str, dict[str, Any]],
@@ -477,6 +503,9 @@ def filter_rising_stations(
     date_iso: str,
 ) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]]]:
     """Drop alerting stations whose risk is not rising since their last alert.
+
+    A station still above threshold after the window of its last alert has
+    ended is kept as a reminder, which then counts as its last alert.
 
     Returns the stations to keep and the per-station state to save: the last
     alert sent for every station still above threshold. Stations below
@@ -494,12 +523,15 @@ def filter_rising_stations(
             station.get("station_name") or "",
         )
         last_alert = last_alerts.get(key)
-        if is_flood_risk_rising(station, last_alert):
+        if is_flood_risk_rising(station, last_alert) or is_flood_reminder_due(
+            last_alert, date_iso
+        ):
             kept.append(station)
             next_alerts[key] = {
                 "status": status,
                 "probability": station.get("probability"),
                 "date": date_iso,
+                "window_end": alert_window_end(station, date_iso),
             }
         else:
             next_alerts[key] = dict(last_alert or {})

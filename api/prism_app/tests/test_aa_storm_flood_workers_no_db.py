@@ -13,6 +13,7 @@ import pytest
 from prism_app.alert_workers.aa_flood import DEFAULT_EMAIL_STATUSES
 from prism_app.alert_workers.aa_flood import _format_date as flood_format_date
 from prism_app.alert_workers.aa_flood import (
+    alert_window_end,
     build_flood_payload,
     display_country_name,
     email_status_allow_list,
@@ -20,6 +21,7 @@ from prism_app.alert_workers.aa_flood import (
     filter_rising_stations,
     flood_prism_url,
     group_station_alerts,
+    is_flood_reminder_due,
     is_flood_risk_rising,
     is_next_forecast_day,
     latest_flood_date,
@@ -1081,7 +1083,9 @@ def test_filter_rising_stations_compares_with_last_alert_sent() -> None:
     ]
     kept, state = filter_rising_stations(day2, state, allowed, "d2")
     assert [s["station_name"] for s in kept] == ["Gurue"]
-    assert state == {"id:1": {"status": moderate, "probability": 0.6, "date": "d1"}}
+    assert list(state) == ["id:1"]
+    assert state["id:1"]["probability"] == 0.6
+    assert state["id:1"]["date"] == "d1"
     # Day 3: Dombe up from day 2 but still below its day 1 alert: skipped.
     # Gurue is back above threshold: new alert.
     day3 = [
@@ -1097,7 +1101,8 @@ def test_filter_rising_stations_compares_with_last_alert_sent() -> None:
     ]
     kept, state = filter_rising_stations(day4, state, allowed, "d4")
     assert [s["station_name"] for s in kept] == ["Dombe"]
-    assert state["id:1"] == {"status": moderate, "probability": 0.65, "date": "d4"}
+    assert state["id:1"]["probability"] == 0.65
+    assert state["id:1"]["date"] == "d4"
     assert state["id:2"]["date"] == "d3"
 
 
@@ -1233,3 +1238,47 @@ def test_tick_saves_last_alerts_and_resets_after_gap(
     state = run("2026-03-13", state)
     assert mock_send.call_count == 2
     assert state["flood_alert_4"]["stations"]["id:1"]["probability"] == 0.5
+
+
+def test_alert_window_end() -> None:
+    assert alert_window_end({"window_end": "2026-12-04"}, "2026-12-01") == "2026-12-04"
+    # Legacy files have no window: forecast date plus the legacy last lead day.
+    assert alert_window_end({}, "2026-12-01T00:00:00Z") == "2026-12-06"
+
+
+def test_is_flood_reminder_due() -> None:
+    last = {"status": "activation_moderate", "window_end": "2026-12-06"}
+    assert not is_flood_reminder_due(last, "2026-12-06")
+    assert is_flood_reminder_due(last, "2026-12-07T00:00:00Z")
+    assert not is_flood_reminder_due(None, "2026-12-07")
+    assert not is_flood_reminder_due({"status": "activation_moderate"}, "2026-12-07")
+
+
+@pytest.mark.parametrize(
+    "later_status,later_prob",
+    [
+        ("activation_severe", 1.0),  # flat
+        ("activation_severe", 0.8),  # lower probability
+        ("activation_moderate", 1.0),  # lower status, still above threshold
+    ],
+)
+def test_elevated_station_gets_reminder_after_window(
+    later_status: str, later_prob: float
+) -> None:
+    allowed = set(DEFAULT_EMAIL_STATUSES)
+    state: dict[str, Any] = {}
+    sent = []
+    for day in range(1, 14):
+        status, prob = (
+            ("activation_severe", 1.0) if day == 1 else (later_status, later_prob)
+        )
+        station = _station("1", "Chibuto", status, prob)
+        station["window_begin"] = f"2026-12-{day + 3:02d}"
+        station["window_end"] = f"2026-12-{day + 5:02d}"
+        kept, state = filter_rising_stations(
+            [station], state, allowed, f"2026-12-{day:02d}"
+        )
+        if kept:
+            sent.append(day)
+    # First alert covers 4-6 Dec: reminder on 7 Dec, which covers 10-12 Dec.
+    assert sent == [1, 7, 13]
