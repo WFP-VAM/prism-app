@@ -628,6 +628,13 @@ def test_station_summary_url_replaces_dates_json() -> None:
 def test_transform_station_name() -> None:
     assert transform_station_name("beira_port") == "Beira Port"
     assert transform_station_name("Limpopo__Combomune") == "Limpopo Combomune"
+    assert transform_station_name("gurue") == "Gurue"
+    assert transform_station_name("Buzi em Goonda") == "Buzi em Goonda"
+    assert transform_station_name("Limpopo em Xai-Xai") == "Limpopo em Xai-Xai"
+    assert (
+        transform_station_name(" Namaita em Nampula Marrupula EN 232  (Meluli) ")
+        == "Namaita em Nampula Marrupula EN 232 (Meluli)"
+    )
 
 
 def test_flood_format_date() -> None:
