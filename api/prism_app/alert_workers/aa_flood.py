@@ -288,8 +288,12 @@ def transform_last_processed_flood(
     date: str,
     trigger: str,
     last_state_key: str,
-) -> dict[str, dict[str, str]]:
-    return {last_state_key: {"status": trigger, "refTime": date}}
+    station_alerts: dict[str, dict[str, Any]] | None = None,
+) -> dict[str, dict[str, Any]]:
+    state: dict[str, Any] = {"status": trigger, "refTime": date}
+    if station_alerts:
+        state["stations"] = station_alerts
+    return {last_state_key: state}
 
 
 def station_summary_url(dates_url: str, station_file: str | None) -> str | None:
@@ -425,62 +429,53 @@ def group_station_alerts(
     )
 
 
-def previous_flood_date(dates: dict[str, Any], current: str) -> str | None:
-    """The ``dates.json`` key for the calendar day before ``current``.
-
-    ``None`` when that day is missing from the data. With a gap we cannot
-    tell whether risk went down, so every alerting station is emailed.
-    """
-    target = _calendar_date(current)
-    if target is None:
-        return None
-    for key in dates:
-        day = _calendar_date(key)
-        if day is not None and (target - day).days == 1:
-            return key
-    return None
+def is_next_forecast_day(previous_ref: str | None, current: str) -> bool:
+    """Whether ``current`` is the calendar day right after ``previous_ref``."""
+    before = _calendar_date(previous_ref or "")
+    after = _calendar_date(current)
+    return before is not None and after is not None and (after - before).days == 1
 
 
 def is_flood_risk_rising(
     today: dict[str, Any],
-    previous: dict[str, Any] | None,
-    allowed: set[str],
+    last_alert: dict[str, Any] | None,
 ) -> bool:
-    """Whether a station alerting today should still be emailed.
+    """Whether a station alerting today should be emailed again.
 
-    A station that was not alerting on the previous forecast day is new, so
-    it sends. If it was, it sends only when its status went up or, at the
-    same status, its probability is higher than the day before. A drop or
-    an equal probability is skipped. Missing probabilities send, so bad data
-    never hides an alert.
+    ``last_alert`` is the status and probability in the last email that
+    listed the station, while it has stayed above threshold. Without one,
+    the station is new and sends. Otherwise it sends only when its status
+    went up or, at the same status, its probability is higher than in that
+    email. A drop or an equal probability is skipped. A missing probability
+    sends, so bad data never hides an alert.
     """
-    if previous is None:
-        return True
-    prev_status = normalize_flood_status(previous.get("trigger_status"))
-    if not should_send_flood_email(prev_status, allowed):
+    if not last_alert:
         return True
     today_rank = flood_status_rank(today.get("trigger_status"))
-    prev_rank = flood_status_rank(prev_status)
-    if today_rank != prev_rank:
-        return today_rank > prev_rank
+    last_rank = flood_status_rank(last_alert.get("status"))
+    if today_rank != last_rank:
+        return today_rank > last_rank
     today_prob = today.get("probability")
-    prev_prob = previous.get("probability")
-    if today_prob is None or prev_prob is None:
+    last_prob = last_alert.get("probability")
+    if today_prob is None or last_prob is None:
         return True
-    return float(today_prob) > float(prev_prob)
+    return float(today_prob) > float(last_prob)
 
 
 def filter_rising_stations(
     stations: list[dict[str, Any]],
-    previous_stations: list[dict[str, Any]],
+    last_alerts: dict[str, dict[str, Any]],
     allowed: set[str],
-) -> list[dict[str, Any]]:
-    """Drop stations whose risk is not rising since the previous forecast day."""
-    previous_by_key = {
-        station_join_key(s.get("station_id"), s.get("station_name") or ""): s
-        for s in previous_stations
-    }
+    date_iso: str,
+) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]]]:
+    """Drop alerting stations whose risk is not rising since their last alert.
+
+    Returns the stations to keep and the per-station state to save: the last
+    alert sent for every station still above threshold. Stations below
+    threshold leave the state, so their next alert counts as new.
+    """
     kept: list[dict[str, Any]] = []
+    next_alerts: dict[str, dict[str, Any]] = {}
     for station in stations:
         status = normalize_flood_status(station.get("trigger_status"))
         if not should_send_flood_email(status, allowed):
@@ -490,19 +485,26 @@ def filter_rising_stations(
             station.get("station_id"),
             station.get("station_name") or "",
         )
-        previous = previous_by_key.get(key)
-        if is_flood_risk_rising(station, previous, allowed):
+        last_alert = last_alerts.get(key)
+        if is_flood_risk_rising(station, last_alert):
             kept.append(station)
+            next_alerts[key] = {
+                "status": status,
+                "probability": station.get("probability"),
+                "date": date_iso,
+            }
         else:
+            next_alerts[key] = dict(last_alert or {})
             logger.info(
-                "Flood alert skipped for %s: %s at %s, previous day %s at %s",
+                "Flood alert skipped for %s: %s at %s, last alert %s at %s on %s",
                 station.get("station_name"),
                 status,
                 station.get("probability"),
-                (previous or {}).get("trigger_status"),
-                (previous or {}).get("probability"),
+                (last_alert or {}).get("status"),
+                (last_alert or {}).get("probability"),
+                (last_alert or {}).get("date"),
             )
-    return kept
+    return kept, next_alerts
 
 
 def build_flood_payload(
@@ -516,8 +518,15 @@ def build_flood_payload(
     is_test: bool = False,
     email_copy: dict[str, str] | None = None,
     allowed_statuses: set[str] | None = None,
-    previous_station_summary_url: str | None = None,
+    last_station_alerts: dict[str, dict[str, Any]] | None = None,
+    station_alerts_out: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any] | None:
+    """Email payload, or ``None`` when nothing should be sent.
+
+    With ``last_station_alerts`` (the per-station state from the previous
+    forecast day), stations whose risk is not rising are left out, and the
+    state to save is written into ``station_alerts_out``.
+    """
     allowed = (
         allowed_statuses
         if allowed_statuses is not None
@@ -528,13 +537,16 @@ def build_flood_payload(
     station_groups: list[dict[str, Any]] = []
     if station_summary_url and flood_status_rank(trigger_status) > 1:
         stations = fetch_station_summary(client, station_summary_url)
-        if previous_station_summary_url:
+        if last_station_alerts is not None:
             alerting_before = group_station_alerts(stations, allowed)
-            stations = filter_rising_stations(
+            stations, next_alerts = filter_rising_stations(
                 stations,
-                fetch_station_summary(client, previous_station_summary_url),
+                last_station_alerts,
                 allowed,
+                date_iso,
             )
+            if station_alerts_out is not None:
+                station_alerts_out.update(next_alerts)
             # Every alerting station is steady or decreasing: no email.
             if alerting_before and not group_station_alerts(stations, allowed):
                 logger.info("Flood risk not rising at any station, no email")
@@ -676,15 +688,18 @@ def _tick_one_alert(
     entry = dates[latest]
     trigger_status = str(entry.get("trigger_status") or "not exceeded")
     summary_url = station_summary_url(dates_url, entry.get("station_summary_file"))
-    previous_date = previous_flood_date(dates, latest)
-    previous_summary_url = (
-        station_summary_url(
-            dates_url,
-            (dates.get(previous_date) or {}).get("station_summary_file"),
+    # Per-station last alerts only carry over from the day right before.
+    # After a gap (missing data or a missed run) every station alerts again.
+    stored_alerts = stored.get("stations") if isinstance(stored, dict) else None
+    last_station_alerts: dict[str, dict[str, Any]] | None = None
+    if not override_emails:
+        last_station_alerts = (
+            dict(stored_alerts)
+            if isinstance(stored_alerts, dict)
+            and is_next_forecast_day(last_ref, latest)
+            else {}
         )
-        if previous_date
-        else None
-    )
+    station_alerts: dict[str, dict[str, Any]] = {}
     email_copy = resolve_flood_email_copy(
         country=str(alert.get("country") or ""),
         metadata=meta,
@@ -700,11 +715,17 @@ def _tick_one_alert(
         is_test=bool(override_emails),
         email_copy=email_copy,
         allowed_statuses=allowed,
-        previous_station_summary_url=previous_summary_url,
+        last_station_alerts=last_station_alerts,
+        station_alerts_out=station_alerts,
     )
     updated_last_states = {
         **strip_legacy_moz_flood_key(last_states),
-        **transform_last_processed_flood(latest, trigger_status, last_state_key),
+        **transform_last_processed_flood(
+            latest,
+            trigger_status,
+            last_state_key,
+            station_alerts,
+        ),
     }
 
     if payload:

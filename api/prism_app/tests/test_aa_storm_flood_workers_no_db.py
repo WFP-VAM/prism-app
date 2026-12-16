@@ -21,8 +21,8 @@ from prism_app.alert_workers.aa_flood import (
     flood_prism_url,
     group_station_alerts,
     is_flood_risk_rising,
+    is_next_forecast_day,
     latest_flood_date,
-    previous_flood_date,
     resolve_flood_email_copy,
     should_send_flood_email,
     station_lead_days,
@@ -981,106 +981,117 @@ def test_fetch_station_summary_reads_wide_probability() -> None:
     assert rows[0]["probability"] == 0.55
 
 
-def test_previous_flood_date_is_the_day_before_or_none() -> None:
-    dates = {"2026-03-08": {}, "2026-03-11T00:00:00Z": {}, "2026-03-10": {}}
-    assert previous_flood_date(dates, "2026-03-11T00:00:00Z") == "2026-03-10"
-    # 2026-03-09 is missing: no comparison, so the alert sends.
-    assert previous_flood_date(dates, "2026-03-10") is None
-    assert previous_flood_date(dates, "2026-03-08") is None
+def test_is_next_forecast_day() -> None:
+    assert is_next_forecast_day("2026-03-10", "2026-03-11T00:00:00Z")
+    assert not is_next_forecast_day("2026-03-09", "2026-03-11")
+    assert not is_next_forecast_day(None, "2026-03-11")
+
+
+def test_transform_last_flood_keeps_station_alerts() -> None:
+    alerts = {"id:1": {"status": "activation_moderate", "probability": 0.5}}
+    assert transform_last_processed_flood(
+        "2026-03-11", "activation_moderate", "flood_alert_4", alerts
+    ) == {
+        "flood_alert_4": {
+            "status": "activation_moderate",
+            "refTime": "2026-03-11",
+            "stations": alerts,
+        },
+    }
 
 
 @pytest.mark.parametrize(
-    "today,previous,expected",
+    "today,last_alert,expected",
     [
-        # Not alerting the day before: new alert.
+        # No earlier alert while above threshold: new alert.
         ({"trigger_status": "activation_moderate", "probability": 0.5}, None, True),
-        (
-            {"trigger_status": "activation_moderate", "probability": 0.5},
-            {"trigger_status": "readiness_bankfull", "probability": 0.9},
-            True,
-        ),
-        # Same status: only a higher probability sends.
+        # Same status: only a higher probability than the last alert sends.
         (
             {"trigger_status": "activation_moderate", "probability": 0.6},
-            {"trigger_status": "activation_moderate", "probability": 0.5},
+            {"status": "activation_moderate", "probability": 0.5},
             True,
         ),
         (
             {"trigger_status": "activation_moderate", "probability": 0.5},
-            {"trigger_status": "activation_moderate", "probability": 0.5},
+            {"status": "activation_moderate", "probability": 0.5},
             False,
         ),
         (
             {"trigger_status": "activation_moderate", "probability": 0.4},
-            {"trigger_status": "activation_moderate", "probability": 0.5},
+            {"status": "activation_moderate", "probability": 0.5},
             False,
         ),
         # Status up or down wins over probability.
         (
             {"trigger_status": "activation_severe", "probability": 0.3},
-            {"trigger_status": "activation_moderate", "probability": 0.9},
+            {"status": "activation_moderate", "probability": 0.9},
             True,
         ),
         (
             {"trigger_status": "readiness_severe", "probability": 0.9},
-            {"trigger_status": "activation_moderate", "probability": 0.3},
+            {"status": "activation_moderate", "probability": 0.3},
             False,
         ),
         # Missing probability never hides an alert.
         (
             {"trigger_status": "activation_moderate", "probability": None},
-            {"trigger_status": "activation_moderate", "probability": 0.5},
+            {"status": "activation_moderate", "probability": 0.5},
             True,
         ),
     ],
 )
 def test_is_flood_risk_rising(
     today: dict[str, Any],
-    previous: dict[str, Any] | None,
+    last_alert: dict[str, Any] | None,
     expected: bool,
 ) -> None:
-    assert (
-        is_flood_risk_rising(today, previous, set(DEFAULT_EMAIL_STATUSES)) is expected
-    )
+    assert is_flood_risk_rising(today, last_alert) is expected
 
 
-def test_filter_rising_stations_joins_on_station_id() -> None:
-    today = [
-        {
-            "station_id": "1",
-            "station_name": "Dombe",
-            "trigger_status": "activation_moderate",
-            "probability": 0.4,
-        },
-        {
-            "station_id": "2",
-            "station_name": "Gurue",
-            "trigger_status": "activation_moderate",
-            "probability": 0.7,
-        },
-        {
-            "station_id": "3",
-            "station_name": "Mapai",
-            "trigger_status": "not_exceeded",
-            "probability": None,
-        },
+def _station(sid: str, name: str, status: str, prob: float | None) -> dict:
+    return {
+        "station_id": sid,
+        "station_name": name,
+        "trigger_status": status,
+        "probability": prob,
+    }
+
+
+def test_filter_rising_stations_compares_with_last_alert_sent() -> None:
+    allowed = set(DEFAULT_EMAIL_STATUSES)
+    moderate = "activation_moderate"
+    # Day 1: both stations alert.
+    day1 = [
+        _station("1", "Dombe", moderate, 0.6),
+        _station("2", "Gurue", moderate, 0.5),
     ]
-    previous = [
-        {
-            "station_id": "1",
-            "station_name": "Renamed",
-            "trigger_status": "activation_moderate",
-            "probability": 0.5,
-        },
-        {
-            "station_id": "2",
-            "station_name": "Gurue",
-            "trigger_status": "activation_moderate",
-            "probability": 0.6,
-        },
+    kept, state = filter_rising_stations(day1, {}, allowed, "d1")
+    assert [s["station_name"] for s in kept] == ["Dombe", "Gurue"]
+    # Day 2: Dombe drops (skipped), Gurue falls below threshold (leaves state).
+    day2 = [
+        _station("1", "Dombe", moderate, 0.55),
+        _station("2", "Gurue", "not_exceeded", None),
     ]
-    kept = filter_rising_stations(today, previous, set(DEFAULT_EMAIL_STATUSES))
-    assert [s["station_name"] for s in kept] == ["Gurue", "Mapai"]
+    kept, state = filter_rising_stations(day2, state, allowed, "d2")
+    assert [s["station_name"] for s in kept] == ["Gurue"]
+    assert state == {"id:1": {"status": moderate, "probability": 0.6, "date": "d1"}}
+    # Day 3: Dombe up from day 2 but still below its day 1 alert: skipped.
+    # Gurue is back above threshold: new alert.
+    day3 = [
+        _station("1", "Dombe", moderate, 0.58),
+        _station("2", "Gurue", moderate, 0.4),
+    ]
+    kept, state = filter_rising_stations(day3, state, allowed, "d3")
+    assert [s["station_name"] for s in kept] == ["Gurue"]
+    # Day 4: Dombe above its last alert: alerts again, state moves on.
+    day4 = [
+        _station("1", "Dombe", moderate, 0.65),
+        _station("2", "Gurue", moderate, 0.4),
+    ]
+    kept, state = filter_rising_stations(day4, state, allowed, "d4")
+    assert [s["station_name"] for s in kept] == ["Dombe"]
+    assert state["id:1"] == {"status": moderate, "probability": 0.65, "date": "d4"}
+    assert state["id:2"]["date"] == "d3"
 
 
 @patch(
@@ -1091,22 +1102,22 @@ def test_build_flood_payload_skips_when_risk_decreasing(mock_shot: MagicMock) ->
     today = LONG_HEADER + _long_row(
         1, "dombe", "activation", "moderate", 0.6, "activation_moderate"
     )
-    yesterday = LONG_HEADER + _long_row(
-        1, "dombe", "activation", "moderate", 0.7, "activation_moderate"
-    )
-    client = _csv_client({"today": today, "yesterday": yesterday})
+    last = {"id:1": {"status": "activation_moderate", "probability": 0.7, "date": "d"}}
+    out: dict[str, Any] = {}
     assert (
         build_flood_payload(
-            client,
+            _csv_client({"today": today}),
             date_iso="2026-03-11T00:00:00Z",
             trigger_status="activation_moderate",
             prism_url="https://prism.moz.wfp.org/",
             emails=["a@x.com"],
             station_summary_url="today",
-            previous_station_summary_url="yesterday",
+            last_station_alerts=last,
+            station_alerts_out=out,
         )
         is None
     )
+    assert out == last
     mock_shot.assert_not_called()
 
 
@@ -1120,22 +1131,98 @@ def test_build_flood_payload_lists_only_rising_stations(mock_shot: MagicMock) ->
         + _long_row(1, "dombe", "activation", "severe", 0.6, "activation_severe")
         + _long_row(2, "goonda", "activation", "moderate", 0.8, "activation_moderate")
     )
-    yesterday = (
-        LONG_HEADER
-        + _long_row(1, "dombe", "activation", "severe", 0.7, "activation_severe")
-        + _long_row(2, "goonda", "activation", "moderate", 0.5, "activation_moderate")
-    )
-    client = _csv_client({"today": today, "yesterday": yesterday})
+    last = {
+        "id:1": {"status": "activation_severe", "probability": 0.7, "date": "d"},
+        "id:2": {"status": "activation_moderate", "probability": 0.5, "date": "d"},
+    }
+    out: dict[str, Any] = {}
     payload = build_flood_payload(
-        client,
+        _csv_client({"today": today}),
         date_iso="2026-03-11T00:00:00Z",
         trigger_status="activation_severe",
         prism_url="https://prism.moz.wfp.org/",
         emails=["a@x.com"],
         station_summary_url="today",
-        previous_station_summary_url="yesterday",
+        last_station_alerts=last,
+        station_alerts_out=out,
     )
     assert payload is not None
     assert "Goonda" in payload["text"]
     assert "Dombe" not in payload["text"]
     assert "Activation trigger detection: moderate." in payload["text"]
+    assert out["id:1"] == last["id:1"]
+    assert out["id:2"]["probability"] == 0.8
+
+
+@patch("prism_app.alert_workers.aa_flood.smtp_mailer.send_email")
+@patch("prism_app.alert_workers.aa_flood.db.update_aa_alert")
+@patch(
+    "prism_app.alert_workers.aa_flood.capture_screenshot_from_url",
+    return_value="",
+)
+def test_tick_saves_last_alerts_and_resets_after_gap(
+    mock_shot: MagicMock,
+    mock_update: MagicMock,
+    mock_send: MagicMock,
+) -> None:
+    from datetime import datetime, timezone
+
+    from prism_app.alert_workers.aa_flood import _tick_one_alert
+
+    base = "https://data.example/aa/flood/moz/"
+    files = {
+        "2026-03-10": 0.7,
+        "2026-03-11": 0.6,
+        "2026-03-13": 0.5,
+    }
+    by_url = {
+        f"{base}{day}.csv": LONG_HEADER
+        + _long_row(1, "dombe", "activation", "moderate", p, "activation_moderate")
+        for day, p in files.items()
+    }
+
+    def run(day: str, last_states: dict) -> dict:
+        dates = {
+            d: {
+                "trigger_status": "activation_moderate",
+                "station_summary_file": f"{d}.csv",
+            }
+            for d in files
+            if d <= day
+        }
+        client = _csv_client(by_url)
+        dates_response = MagicMock()
+        dates_response.json.return_value = dates
+        dates_response.raise_for_status = MagicMock()
+        csv_get = client.get.side_effect
+        client.get.side_effect = lambda url, **kw: (
+            dates_response if url.endswith("dates.json") else csv_get(url, **kw)
+        )
+        mock_update.reset_mock()
+        _tick_one_alert(
+            client,
+            MagicMock(),
+            {
+                "id": 4,
+                "country": "mozambique",
+                "emails": ["a@x.com"],
+                "prism_url": "https://prism.moz.wfp.org/",
+                "last_states": last_states,
+                "metadata": {"floodDatesUrl": f"{base}dates.json"},
+            },
+            override_emails=None,
+            now=datetime.now(timezone.utc),
+        )
+        return mock_update.call_args.kwargs["last_states"]
+
+    state = run("2026-03-10", {})
+    assert mock_send.call_count == 1
+    assert state["flood_alert_4"]["stations"]["id:1"]["probability"] == 0.7
+    # Next day, lower probability: skipped, last alert kept.
+    state = run("2026-03-11", state)
+    assert mock_send.call_count == 1
+    assert state["flood_alert_4"]["stations"]["id:1"]["probability"] == 0.7
+    # 2026-03-12 is missing: alert again even though probability is lower.
+    state = run("2026-03-13", state)
+    assert mock_send.call_count == 2
+    assert state["flood_alert_4"]["stations"]["id:1"]["probability"] == 0.5
