@@ -10,6 +10,7 @@ import {
   resolveDateLocale,
   toDatePickerLocale,
 } from './dateLocale';
+import { DateFormat } from './name-utils';
 
 describe('resolveDateLocale', () => {
   it('follows the browser English variant when English is selected', () => {
@@ -28,14 +29,32 @@ describe('resolveDateLocale', () => {
   });
 });
 
+/** Hyphenated display dates are wrapped so RTL text cannot reorder them. */
+const ltr = (text: string) => `\u2066${text}\u2069`;
+
 describe('formatChartDateLabel', () => {
   it('formats ISO dates in the given locale', () => {
-    expect(formatChartDateLabel('1999-06-30', 'en-US')).toBe('30-Jun-1999');
-    expect(formatChartDateLabel('1999-06-30', 'fr')).toBe('30-juin-1999');
-    expect(formatChartDateLabel('1999-06-30', 'en-US', true)).toBe('30-Jun');
+    expect(formatChartDateLabel('1999-06-30', 'en-US')).toBe(
+      ltr('30-Jun-1999'),
+    );
+    expect(formatChartDateLabel('1999-06-30', 'fr')).toBe(ltr('30-juin-1999'));
+    expect(formatChartDateLabel('1999-06-30', 'en-US', true)).toBe(
+      ltr('30-Jun'),
+    );
     // Abbreviation dots are dropped: '07-nov-1992', not '07-nov.-1992'.
-    expect(formatChartDateLabel('1992-11-07', 'fr')).toBe('07-nov-1992');
-    expect(formatChartDateLabel('1992-11-07', 'ru')).toBe('07-нояб-1992');
+    expect(formatChartDateLabel('1992-11-07', 'fr')).toBe(ltr('07-nov-1992'));
+    expect(formatChartDateLabel('1992-11-07', 'ru')).toBe(ltr('07-нояб-1992'));
+  });
+
+  it('keeps an Arabic hyphenated date in logical day-month-year order', () => {
+    const formatted = getFormattedDate(
+      Date.UTC(2026, 10, 21),
+      DateFormat.DayFirstHyphenMonthName,
+      'ar',
+    );
+    expect(formatted?.startsWith('\u2066')).toBe(true);
+    expect(formatted?.endsWith('\u2069')).toBe(true);
+    expect(formatted?.replace(/[\u2066\u2069]/g, '')).toMatch(/^21-.+-2026$/);
   });
 
   it('leaves non-date labels unchanged', () => {

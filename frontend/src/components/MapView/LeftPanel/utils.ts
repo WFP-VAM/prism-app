@@ -18,7 +18,8 @@ import {
 } from 'config/utils';
 import { GeoJsonProperties } from 'geojson';
 import { camelCase, get, map, mapKeys, startCase } from 'lodash';
-import { shortMonthName } from 'utils/date-utils';
+import { getFormattedDate } from 'utils/date-utils';
+import { DateFormat } from 'utils/name-utils';
 import { getEffectiveMultiCountry } from 'utils/universal-country-admin';
 import {
   isUniversalDeployment,
@@ -225,13 +226,19 @@ export const formatTimePeriodString = (
     return '';
   }
 
-  // Same DD-MMM-YYYY style as other display dates. Picker dates are local
-  // midnight, so use local date parts (not UTC) to keep the selected day.
+  // Same DD-MMM-YYYY style as other display dates, including the LTR isolate.
+  // Picker dates are local midnight, so take the local calendar day and format
+  // that instant at UTC noon. UTC parts would show the previous day east of UTC.
   const formatDate = (d: number) => {
     const dd = new Date(d);
-    const day = String(dd.getDate()).padStart(2, '0');
-    const month = shortMonthName(dd, dateLocale);
-    return `${day}-${month}-${dd.getFullYear()}`;
+    const utcNoon = Date.UTC(dd.getFullYear(), dd.getMonth(), dd.getDate(), 12);
+    return (
+      getFormattedDate(
+        utcNoon,
+        DateFormat.DayFirstHyphenMonthName,
+        dateLocale,
+      ) ?? ''
+    );
   };
 
   return `${formatDate(startDate)} - ${formatDate(endDate)}`;

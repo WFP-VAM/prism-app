@@ -57,6 +57,14 @@ export function shortMonthName(
 const shortMonthNameUTC = (date: Date, locale: string | undefined) =>
   shortMonthName(date, locale, 'UTC');
 
+/**
+ * Keep a hyphenated date left-to-right inside RTL text. Arabic month names
+ * otherwise reorder `21-نوفمبر-2026`. Marks are invisible in LTR UI.
+ */
+export function isolateLtr(text: string): string {
+  return `\u2066${text}\u2069`;
+}
+
 export interface StartEndDate {
   startDate?: number;
   endDate?: number;
@@ -270,11 +278,13 @@ export const getFormattedDate = (
     // Example: "30-Jun-1999" (month name follows dateLocale)
     // Example: "30-Jun" (month name follows dateLocale)
     case 'dayMonthNameUTC': {
-      return `${day}-${shortMonthNameUTC(jsDate, getLocale())}`;
+      return isolateLtr(`${day}-${shortMonthNameUTC(jsDate, getLocale())}`);
     }
 
     case DateFormat.DayFirstHyphenMonthName: {
-      return `${day}-${shortMonthNameUTC(jsDate, getLocale())}-${year}`;
+      return isolateLtr(
+        `${day}-${shortMonthNameUTC(jsDate, getLocale())}-${year}`,
+      );
     }
 
     // Example: "06/30/1999"
