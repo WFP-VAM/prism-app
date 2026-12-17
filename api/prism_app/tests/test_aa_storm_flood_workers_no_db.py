@@ -23,7 +23,6 @@ from prism_app.alert_workers.aa_flood import (
     group_station_alerts,
     is_flood_reminder_due,
     is_flood_risk_rising,
-    is_next_forecast_day,
     latest_flood_date,
     resolve_flood_email_copy,
     should_send_flood_email,
@@ -990,12 +989,6 @@ def test_fetch_station_summary_reads_wide_probability() -> None:
     assert rows[0]["probability"] == 0.55
 
 
-def test_is_next_forecast_day() -> None:
-    assert is_next_forecast_day("2026-03-10", "2026-03-11T00:00:00Z")
-    assert not is_next_forecast_day("2026-03-09", "2026-03-11")
-    assert not is_next_forecast_day(None, "2026-03-11")
-
-
 def test_transform_last_flood_keeps_station_alerts() -> None:
     alerts = {"id:1": {"status": "activation_moderate", "probability": 0.5}}
     assert transform_last_processed_flood(
@@ -1172,7 +1165,7 @@ def test_build_flood_payload_lists_only_rising_stations(mock_shot: MagicMock) ->
     "prism_app.alert_workers.aa_flood.capture_screenshot_from_url",
     return_value="",
 )
-def test_tick_saves_last_alerts_and_resets_after_gap(
+def test_tick_saves_last_alerts_across_gaps(
     mock_shot: MagicMock,
     mock_update: MagicMock,
     mock_send: MagicMock,
@@ -1186,6 +1179,7 @@ def test_tick_saves_last_alerts_and_resets_after_gap(
         "2026-03-10": 0.7,
         "2026-03-11": 0.6,
         "2026-03-13": 0.5,
+        "2026-03-17": 0.5,
     }
     by_url = {
         f"{base}{day}.csv": LONG_HEADER
@@ -1193,7 +1187,7 @@ def test_tick_saves_last_alerts_and_resets_after_gap(
         for day, p in files.items()
     }
 
-    def run(day: str, last_states: dict) -> dict:
+    def run(day: str, last_states: dict, missing: str | None = None) -> dict:
         dates = {
             d: {
                 "trigger_status": "activation_moderate",
@@ -1202,7 +1196,9 @@ def test_tick_saves_last_alerts_and_resets_after_gap(
             for d in files
             if d <= day
         }
-        client = _csv_client(by_url)
+        client = _csv_client(
+            {url: text for url, text in by_url.items() if url != missing}
+        )
         dates_response = MagicMock()
         dates_response.json.return_value = dates
         dates_response.raise_for_status = MagicMock()
@@ -1234,10 +1230,20 @@ def test_tick_saves_last_alerts_and_resets_after_gap(
     state = run("2026-03-11", state)
     assert mock_send.call_count == 1
     assert state["flood_alert_4"]["stations"]["id:1"]["probability"] == 0.7
-    # 2026-03-12 is missing: alert again even though probability is lower.
+    # 2026-03-12 is missing: the last alert still applies, lower is skipped.
     state = run("2026-03-13", state)
+    assert mock_send.call_count == 1
+    assert state["flood_alert_4"]["refTime"] == "2026-03-13"
+    assert state["flood_alert_4"]["stations"]["id:1"]["probability"] == 0.7
+    # The summary fails to load: no email, state and refTime kept for a retry.
+    failed = run("2026-03-17", state, missing=f"{base}2026-03-17.csv")
+    assert mock_send.call_count == 1
+    assert failed == state
+    # Retry loads it. The 10 Mar alert window ended on 16 Mar: reminder.
+    state = run("2026-03-17", failed)
     assert mock_send.call_count == 2
     assert state["flood_alert_4"]["stations"]["id:1"]["probability"] == 0.5
+    assert state["flood_alert_4"]["stations"]["id:1"]["date"] == "2026-03-17"
 
 
 def test_alert_window_end() -> None:

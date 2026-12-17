@@ -157,7 +157,14 @@ def station_join_key(station_id: Any, station_name: str) -> str:
     return f"name:{transform_station_name(station_name)}"
 
 
-def fetch_station_summary(client: httpx.Client, url: str) -> list[dict[str, Any]]:
+class StationSummaryUnavailable(Exception):
+    """The station summary of a forecast day could not be loaded."""
+
+
+def fetch_station_summary(
+    client: httpx.Client, url: str
+) -> list[dict[str, Any]] | None:
+    """Stations in a summary CSV, or ``None`` when it could not be loaded."""
     try:
         r = client.get(url, timeout=120.0)
         r.raise_for_status()
@@ -213,7 +220,7 @@ def fetch_station_summary(client: httpx.Client, url: str) -> list[dict[str, Any]
         return out
     except Exception as exc:
         logger.error("station summary: %s", exc)
-        return []
+        return None
 
 
 def email_status_allow_list(metadata: dict[str, Any] | None) -> set[str]:
@@ -437,13 +444,6 @@ def group_station_alerts(
     )
 
 
-def is_next_forecast_day(previous_ref: str | None, current: str) -> bool:
-    """Whether ``current`` is the calendar day right after ``previous_ref``."""
-    before = _calendar_date(previous_ref or "")
-    after = _calendar_date(current)
-    return before is not None and after is not None and (after - before).days == 1
-
-
 def is_flood_risk_rising(
     today: dict[str, Any],
     last_alert: dict[str, Any] | None,
@@ -563,9 +563,11 @@ def build_flood_payload(
 ) -> dict[str, Any] | None:
     """Email payload, or ``None`` when nothing should be sent.
 
-    With ``last_station_alerts`` (the per-station state from the previous
-    forecast day), stations whose risk is not rising are left out, and the
-    state to save is written into ``station_alerts_out``.
+    With ``last_station_alerts`` (the per-station last alerts saved so far),
+    stations whose risk is not rising are left out, and the state to save is
+    written into ``station_alerts_out``. If the station summary cannot be
+    loaded then, ``StationSummaryUnavailable`` is raised so that the day is
+    retried on the next run instead of resetting that state.
     """
     allowed = (
         allowed_statuses
@@ -576,7 +578,10 @@ def build_flood_payload(
     # that hides allowed stations, so prefer the highest allowed station status.
     station_groups: list[dict[str, Any]] = []
     if station_summary_url and flood_status_rank(trigger_status) > 1:
-        stations = fetch_station_summary(client, station_summary_url)
+        loaded = fetch_station_summary(client, station_summary_url)
+        if loaded is None and last_station_alerts is not None:
+            raise StationSummaryUnavailable(station_summary_url)
+        stations = loaded or []
         if last_station_alerts is not None:
             alerting_before = group_station_alerts(stations, allowed)
             stations, next_alerts = filter_rising_stations(
@@ -728,16 +733,14 @@ def _tick_one_alert(
     entry = dates[latest]
     trigger_status = str(entry.get("trigger_status") or "not exceeded")
     summary_url = station_summary_url(dates_url, entry.get("station_summary_file"))
-    # Per-station last alerts only carry over from the day right before.
-    # After a gap (missing data or a missed run) every station alerts again.
+    # Per-station last alerts carry over gaps in dates.json or missed runs:
+    # each one records its own window end, and the reminder re-sends once
+    # that window is over.
     stored_alerts = stored.get("stations") if isinstance(stored, dict) else None
     last_station_alerts: dict[str, dict[str, Any]] | None = None
     if not override_emails:
         last_station_alerts = (
-            dict(stored_alerts)
-            if isinstance(stored_alerts, dict)
-            and is_next_forecast_day(last_ref, latest)
-            else {}
+            dict(stored_alerts) if isinstance(stored_alerts, dict) else {}
         )
     station_alerts: dict[str, dict[str, Any]] = {}
     email_copy = resolve_flood_email_copy(
@@ -745,19 +748,30 @@ def _tick_one_alert(
         metadata=meta,
     )
     allowed = email_status_allow_list(meta)
-    payload = build_flood_payload(
-        client,
-        date_iso=latest,
-        trigger_status=trigger_status,
-        prism_url=str(alert["prism_url"]),
-        emails=emails,
-        station_summary_url=summary_url,
-        is_test=bool(override_emails),
-        email_copy=email_copy,
-        allowed_statuses=allowed,
-        last_station_alerts=last_station_alerts,
-        station_alerts_out=station_alerts,
-    )
+    try:
+        payload = build_flood_payload(
+            client,
+            date_iso=latest,
+            trigger_status=trigger_status,
+            prism_url=str(alert["prism_url"]),
+            emails=emails,
+            station_summary_url=summary_url,
+            is_test=bool(override_emails),
+            email_copy=email_copy,
+            allowed_statuses=allowed,
+            last_station_alerts=last_station_alerts,
+            station_alerts_out=station_alerts,
+        )
+    except StationSummaryUnavailable:
+        # Keep the saved state and leave the day unprocessed: the next
+        # hourly run tries again.
+        logger.error(
+            "Flood alert id=%s: station summary for %s unavailable, retrying later",
+            alert.get("id"),
+            latest,
+        )
+        touch_ran_only(strip_legacy_moz_flood_key(last_states))
+        return
     updated_last_states = {
         **strip_legacy_moz_flood_key(last_states),
         **transform_last_processed_flood(
