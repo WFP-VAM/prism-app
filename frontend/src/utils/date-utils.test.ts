@@ -245,6 +245,26 @@ describe('date picker days across timezones', () => {
   );
 });
 
+describe('getFormattedDate across timezones', () => {
+  // Layer dates are 12:00 UTC, which is the next local day at UTC+12 and beyond.
+  const layerDate = Date.UTC(2026, 9, 1, 12, 0, 0);
+
+  afterEach(() => {
+    timezoneMock.unregister();
+  });
+
+  test.each(['US/Pacific', 'Etc/GMT-12', 'Etc/GMT-13', 'Etc/GMT-14'] as const)(
+    'formats the UTC day in %s',
+    timezone => {
+      timezoneMock.register(timezone);
+      expect(getFormattedDate(layerDate, 'monthDay')).toBe('Oct 1');
+      expect(getFormattedDate(layerDate, 'locale', 'en-US')).toBe(
+        'October 1, 2026',
+      );
+    },
+  );
+});
+
 describe('can find closest date', () => {
   test('findClosestDate', () => {
     const findClosestDateResult = new Date(
