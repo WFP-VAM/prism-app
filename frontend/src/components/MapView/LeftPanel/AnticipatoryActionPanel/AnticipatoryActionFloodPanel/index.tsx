@@ -60,12 +60,26 @@ const useStyles = makeStyles(() =>
     table: {
       width: '100%',
       tableLayout: 'fixed',
+      // Tighter than MUI's default 24px right padding so the status column
+      // has room for longer translations (e.g. Portuguese).
+      '& .MuiTableCell-root': {
+        padding: '6px 8px',
+      },
+      '& .MuiTableCell-root:first-child': {
+        paddingLeft: 16,
+      },
     },
     stationColumn: {
-      width: '42%',
+      width: '36%',
     },
     dateColumn: {
-      width: 104,
+      width: 96,
+    },
+    statusLabel: {
+      // Break between phase and level, never inside either one.
+      '& > span': {
+        whiteSpace: 'nowrap',
+      },
     },
     headerCell: {
       backgroundColor: '#f1f1f1', // Gray header background
@@ -384,14 +398,22 @@ function AnticipatoryActionFloodPanel() {
                           riskLevel={stationData.risk_level}
                           size={16}
                         />
-                        <Typography>
-                          {stationData.phase
-                            ? `${t(
-                                stationData.phase === 'activation'
-                                  ? 'Activation'
-                                  : 'Readiness',
-                              )} · ${t(stationData.risk_level)}`
-                            : t(stationData.risk_level)}
+                        <Typography className={classes.statusLabel}>
+                          {stationData.phase ? (
+                            <>
+                              <span>
+                                {t(
+                                  stationData.phase === 'activation'
+                                    ? 'Activation'
+                                    : 'Readiness',
+                                )}{' '}
+                                ·
+                              </span>{' '}
+                              <span>{t(stationData.risk_level)}</span>
+                            </>
+                          ) : (
+                            t(stationData.risk_level)
+                          )}
                         </Typography>
                       </div>
                     ) : (
