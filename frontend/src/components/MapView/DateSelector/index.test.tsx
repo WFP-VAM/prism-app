@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import {
   CoverageWindow,
   DatesPropagation,
@@ -256,6 +256,86 @@ describe('timeline days across timezones', () => {
     timezone => {
       timezoneMock.register(timezone);
       expect(renderTimeline()).toEqual(expected);
+    },
+  );
+});
+
+describe('date picker days across timezones', () => {
+  // 1 Jun and 3 Jun 2024, both 12:00 UTC. 2 Jun is not available.
+  const june1 = Date.UTC(2024, 5, 1, 12);
+  const june3 = Date.UTC(2024, 5, 3, 12);
+  const dateItem = (displayDate: number) => ({
+    displayDate,
+    queryDate: displayDate,
+    startDate: displayDate,
+    endDate: displayDate,
+  });
+
+  const makePickerStore = () =>
+    mockStore({
+      mapState: {
+        layers: [{ id: 'rainfall', type: 'wms', opacity: 1 }],
+        dateRange: { startDate: june1 },
+        maplibreMap: () => {},
+        errors: [],
+        layersData: [],
+        loadingLayerIds: [],
+        boundaryRelationData: {},
+      },
+      leftPanelState: {
+        panelSize: PanelSize.medium,
+      },
+      serverState: {
+        availableDates: {
+          rainfall: [dateItem(june1), dateItem(june3)],
+        },
+        loading: false,
+        loadingLayerIds: [],
+      },
+      anticipatoryActionDroughtState: {
+        availableDates: undefined,
+      },
+      anticipatoryActionStormState: {
+        availableDates: undefined,
+      },
+    });
+
+  const openPicker = () => {
+    const store = makePickerStore();
+    render(
+      <Provider store={store}>
+        <DateSelector />
+      </Provider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Jun 1, 2024' }));
+    return store;
+  };
+
+  const dayButton = (day: string) =>
+    screen.getByRole('gridcell', {
+      name: new RegExp(`June ${day}(st|nd|rd|th), 2024`),
+    });
+
+  afterEach(() => {
+    timezoneMock.unregister();
+  });
+
+  test.each(['US/Pacific', 'Etc/GMT-12', 'Etc/GMT-13', 'Etc/GMT-14'] as const)(
+    'enables the UTC day and stores 12:00 UTC in %s',
+    timezone => {
+      timezoneMock.register(timezone);
+      const store = openPicker();
+
+      expect(dayButton('1')).not.toHaveClass('react-datepicker__day--disabled');
+      expect(dayButton('2')).toHaveClass('react-datepicker__day--disabled');
+      expect(dayButton('3')).not.toHaveClass('react-datepicker__day--disabled');
+
+      fireEvent.click(dayButton('3'));
+
+      expect(store.getActions()).toContainEqual({
+        type: 'mapState/updateDateRange',
+        payload: { startDate: june3 },
+      });
     },
   );
 });

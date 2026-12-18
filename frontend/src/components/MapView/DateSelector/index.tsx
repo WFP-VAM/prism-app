@@ -47,6 +47,9 @@ import {
   dateWithoutTime,
   getFormattedDate,
   latestSelectableDate,
+  pickerDateToUtcNoon,
+  pickerDayKey,
+  utcTimestampToPickerDate,
 } from 'utils/date-utils';
 import useLayers from 'utils/layers-utils';
 import { DateFormat } from 'utils/name-utils';
@@ -172,7 +175,8 @@ const DateSelector = memo(() => {
   const xsDown = useMediaQuery(theme.breakpoints.down('xs'));
 
   const maxDate = useMemo(
-    () => latestSelectableDate(availableDates),
+    () =>
+      utcTimestampToPickerDate(latestSelectableDate(availableDates).getTime()),
     [availableDates],
   );
 
@@ -449,9 +453,8 @@ const DateSelector = memo(() => {
     });
   }, [dateIndex, range, availableDates]);
 
-  // Keys use dateWithoutTime (UTC calendar day via epoch); same as datesAreEqualWithoutTime / timeline logic.
-  // Jest and most CI use TZ=UTC (see test/global-setup.cjs). In positive-offset zones, local calendar cells
-  // and UTC-noon layer timestamps can diverge for the same nominal day — same as pre–PR-1781 includeDates.
+  // Keys are UTC midnights. Picker cells are local midnights, so filterDate
+  // keys them by the cell's local year, month, and day rather than by epoch.
   const includedDatesSet = useMemo(
     () =>
       new Set([
@@ -738,7 +741,8 @@ const DateSelector = memo(() => {
   const handleDatePickerChangeAndClose = useCallback(
     (date: Date | null) => {
       if (date) {
-        handleOnDatePickerChange(date);
+        // The cell's local day is the UTC day. Store 12:00 UTC, not local midnight.
+        handleOnDatePickerChange(pickerDateToUtcNoon(date));
       }
       setDatePickerOpen(false);
     },
@@ -760,12 +764,7 @@ const DateSelector = memo(() => {
     if (!effectiveSelectedDate) {
       return new Date();
     }
-    const utcDate = new Date(effectiveSelectedDate);
-    return new Date(
-      utcDate.getUTCFullYear(),
-      utcDate.getUTCMonth(),
-      utcDate.getUTCDate(),
-    );
+    return utcTimestampToPickerDate(effectiveSelectedDate);
   }, [effectiveSelectedDate]);
 
   // Don't display the date selector if:
@@ -818,7 +817,6 @@ const DateSelector = memo(() => {
             popperClassName={classes.datePickerCalendarPopper}
             onChange={handleDatePickerChangeAndClose}
             maxDate={maxDate}
-            todayButton={t('Today')}
             peekNextMonth
             showMonthDropdown
             showYearDropdown
@@ -827,9 +825,22 @@ const DateSelector = memo(() => {
             // Include "today" so that the user can select it and get an error message if
             // the selected date is not available
             filterDate={(date: Date) =>
-              includedDatesSet.has(dateWithoutTime(date))
+              includedDatesSet.has(pickerDayKey(date))
             }
-          />
+          >
+            {/* Built-in Today selects the local day. The calendar shows UTC days. */}
+            <button
+              type="button"
+              className="react-datepicker__today-button"
+              onClick={() =>
+                handleDatePickerChangeAndClose(
+                  utcTimestampToPickerDate(today.getTime()),
+                )
+              }
+            >
+              {t('Today')}
+            </button>
+          </DatePicker>
 
           {!smUp && (
             <Button onClick={incrementDate}>

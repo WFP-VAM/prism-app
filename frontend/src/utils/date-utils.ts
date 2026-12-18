@@ -38,6 +38,35 @@ export const datesAreEqualWithoutTime = (
 };
 
 /**
+ * Local midnight whose year, month, and day match the UTC calendar day.
+ * The date picker displays and compares local dates, while layer dates are
+ * stored at 12:00 UTC. At UTC+12 and beyond, that instant is already the next
+ * local day, so the picker must be given this local date instead.
+ */
+export const utcTimestampToPickerDate = (time: number): Date => {
+  const utcDate = new Date(time);
+  return new Date(
+    utcDate.getUTCFullYear(),
+    utcDate.getUTCMonth(),
+    utcDate.getUTCDate(),
+  );
+};
+
+/**
+ * 12:00 UTC on the calendar day shown by a date-picker cell.
+ * react-datepicker passes local midnight, which at UTC+12 and beyond is still
+ * the previous UTC day.
+ */
+export const pickerDateToUtcNoon = (date: Date): Date =>
+  new Date(
+    Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 12, 0, 0, 0),
+  );
+
+/** UTC-midnight key for the calendar day shown by a date-picker cell. */
+export const pickerDayKey = (date: Date): number =>
+  Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+
+/**
  * Latest date a calendar may select.
  * Today when the list is empty or every date is in the past.
  * The latest available date when that date is still ahead (forecasts).
