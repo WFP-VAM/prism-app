@@ -8,6 +8,7 @@ import {
 } from 'config/types';
 import { Provider } from 'react-redux';
 import configureStore from 'redux-mock-store';
+import timezoneMock from 'timezone-mock';
 import {
   generateIntermediateDateItemFromValidity,
   getAvailableDatesForLayer,
@@ -24,17 +25,16 @@ jest.mock('react-router-dom', () => ({
   }),
 }));
 jest.mock('components/Notifier', () => 'mock-Notifier');
-jest.mock('./TimelineItems', () => () => 'mock-timelineitems');
+const mockTimelineItems = jest.fn();
+jest.mock('./TimelineItems', () => (props: unknown) => {
+  mockTimelineItems(props);
+  return 'mock-timelineitems';
+});
 
 const mockStore = configureStore([]);
 
-test('renders as expected with a single date', () => {
-  const realDateNow = Date.now.bind(global.Date);
-  const dateNowStub = jest.fn(() => 1530518207007);
-
-  global.Date.now = dateNowStub;
-
-  const store = mockStore({
+const makeStore = () =>
+  mockStore({
     mapState: {
       layers: [],
       dateRange: { startDate: 1678528800000 },
@@ -55,6 +55,14 @@ test('renders as expected with a single date', () => {
       availableDates: undefined,
     },
   });
+
+test('renders as expected with a single date', () => {
+  const realDateNow = Date.now.bind(global.Date);
+  const dateNowStub = jest.fn(() => 1530518207007);
+
+  global.Date.now = dateNowStub;
+
+  const store = makeStore();
 
   const { container } = render(
     <Provider store={store}>
@@ -213,4 +221,41 @@ test('renders correct dates for rainfall_agg_1month over 2025', async () => {
   expect(availableDates).toMatchSnapshot();
 
   global.Date.now = realDateNow;
+});
+
+describe('timeline days across timezones', () => {
+  // Timeline days are 12:00 UTC, which is the next local day at UTC+12 and
+  // beyond (e.g. New Zealand). Labels must still show the UTC day.
+  type Day = { label: string; date: string; isFirstDay: boolean };
+  const renderTimeline = (): Day[] => {
+    mockTimelineItems.mockClear();
+    render(
+      <Provider store={makeStore()}>
+        <DateSelector />
+      </Provider>,
+    );
+    return mockTimelineItems.mock.lastCall[0].dateRange.map(
+      ({ label, date, isFirstDay }: Day) => ({ label, date, isFirstDay }),
+    );
+  };
+  const expected = renderTimeline();
+
+  afterEach(() => {
+    timezoneMock.unregister();
+  });
+
+  test('marks the first day of each month in UTC', () => {
+    expect(expected.length).toBeGreaterThan(0);
+    expected.forEach(day => {
+      expect(day.isFirstDay).toBe(day.date.endsWith('-01'));
+    });
+  });
+
+  test.each(['US/Pacific', 'Etc/GMT-12', 'Etc/GMT-13', 'Etc/GMT-14'] as const)(
+    'Should match UTC in %s',
+    timezone => {
+      timezoneMock.register(timezone);
+      expect(renderTimeline()).toEqual(expected);
+    },
+  );
 });

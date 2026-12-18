@@ -88,7 +88,10 @@ const endOfMonth = (date: Date) =>
   new Date(date.getFullYear(), date.getMonth() + 1, 0);
 
 const calculateStartAndEndDates = (startDate: Date, selectedTab: string) => {
-  let year = startDate.getFullYear();
+  // Dates are stored at 12:00 UTC, which is already the next local day at
+  // UTC+12 and beyond: read the year and month in UTC.
+  let year = startDate.getUTCFullYear();
+  const month = startDate.getUTCMonth();
   let startMonth = 0;
 
   if (selectedTab === Panel.AnticipatoryActionDrought) {
@@ -96,7 +99,7 @@ const calculateStartAndEndDates = (startDate: Date, selectedTab: string) => {
 
     startMonth = getTimelineOffset();
     // Adjust year if we're before the timeline start month
-    if (startDate.getMonth() < startMonth) {
+    if (month < startMonth) {
       year -= 1;
     }
   }
@@ -108,9 +111,9 @@ const calculateStartAndEndDates = (startDate: Date, selectedTab: string) => {
     return { start, end: yearEnd };
   }
 
-  const lookahead = new Date(startDate.getTime());
-  lookahead.setMonth(lookahead.getMonth() + TIMELINE_LOOKAHEAD_MONTHS);
-  const lookaheadEnd = endOfMonth(lookahead);
+  const lookaheadEnd = endOfMonth(
+    new Date(startDate.getUTCFullYear(), month + TIMELINE_LOOKAHEAD_MONTHS, 1),
+  );
 
   return { start, end: lookaheadEnd > yearEnd ? lookaheadEnd : yearEnd };
 };
@@ -400,20 +403,27 @@ const DateSelector = memo(() => {
 
     return daysArray.map(date => {
       date.setUTCHours(12, 0, 0, 0);
+      // 12:00 UTC is already the next local day at UTC+12 and beyond, so
+      // format a local date that has the same year, month and day as in UTC.
+      const utcDay = new Date(
+        date.getUTCFullYear(),
+        date.getUTCMonth(),
+        date.getUTCDate(),
+      );
       return {
         value: date.getTime(),
         label: dateStrToUpperCase(
-          format(date, DateFormat.MonthFirst, {
+          format(utcDay, DateFormat.MonthFirst, {
             locale: locales[locale as keyof typeof locales],
           }),
         ),
         month: dateStrToUpperCase(
-          format(date, DateFormat.ShortMonthYear, {
+          format(utcDay, DateFormat.ShortMonthYear, {
             locale: locales[locale as keyof typeof locales],
           }),
         ),
         date: getFormattedDate(date, 'default') as string,
-        isFirstDay: date.getDate() === 1,
+        isFirstDay: date.getUTCDate() === 1,
       };
     });
   }, [effectiveSelectedDate, locale, panelTab]);
