@@ -847,3 +847,33 @@ describe('getAdminLevelDataCoverage', () => {
     expect(ret).toEqual(result);
   });
 });
+
+describe('generateIntermediateDateItemFromValidity across timezones', () => {
+  // Layer dates are stored at 12:00 UTC, which is the next local day at UTC+12
+  // and beyond (e.g. New Zealand).
+  const validities = [
+    { mode: DatesPropagation.DEKAD, backward: 1, forward: 1 },
+    { mode: DatesPropagation.DAYS, backward: 3, forward: 5 },
+    { mode: DatesPropagation.SEASON },
+  ];
+  const dates = ['2023-01-01', '2023-06-21', '2023-11-01', '2023-12-11'].map(
+    date => new Date(`${date}T12:00:00Z`).getTime() as ReferenceDateTimestamp,
+  );
+  const run = () =>
+    validities.map(validity =>
+      generateIntermediateDateItemFromValidity(dates, validity),
+    );
+  const expected = run();
+
+  afterEach(() => {
+    timezoneMock.unregister();
+  });
+
+  test.each([...timezones, 'Etc/GMT-12', 'Etc/GMT-13', 'Etc/GMT-14'] as const)(
+    'Should work with %s',
+    timezone => {
+      timezoneMock.register(timezone);
+      expect(run()).toEqual(expected);
+    },
+  );
+});
