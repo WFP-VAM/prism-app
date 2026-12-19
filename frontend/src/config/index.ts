@@ -1,5 +1,5 @@
 import { PublicClientApplication } from '@azure/msal-browser';
-import { get, has, merge } from 'lodash';
+import { get, has, merge, mergeWith } from 'lodash';
 
 import afghanistan from './afghanistan';
 import bhutan from './bhutan';
@@ -128,20 +128,48 @@ const appConfig: Record<string, any> = merge(
   configMap[safeCountry].appConfig,
 );
 
+// Chart `fields` and `levels` defined in a country config replace the shared
+// ones entirely; lodash would otherwise merge the arrays index by index.
+const replaceChartArrays = (
+  _objValue: unknown,
+  srcValue: unknown,
+  key: string,
+) =>
+  (key === 'fields' || key === 'levels') && Array.isArray(srcValue)
+    ? srcValue
+    : undefined;
+
+// Charts need admin levels. A layer can define its own `chart_data.levels`;
+// otherwise the country-wide `chartLevels` from prism.json is used. Countries
+// without either don't get charts, even for layers with shared `chart_data`.
+const resolveChartData = (layer: Record<string, any>, chartLevels: unknown) => {
+  if (!layer.chart_data) {
+    return layer;
+  }
+  const levels = layer.chart_data.levels ?? chartLevels;
+  if (!levels) {
+    const { chart_data: _chartData, ...rest } = layer;
+    return rest;
+  }
+  return { ...layer, chart_data: { ...layer.chart_data, levels } };
+};
+
 export function getRawLayers(
   country: Country,
   filter = false,
 ): Record<string, any> {
   const countryLayerIds = JSON.stringify(get(configMap, country, {}));
+  const chartLevels = get(configMap[country], 'appConfig.chartLevels');
 
   return Object.fromEntries(
     Object.entries(
-      merge(
+      mergeWith(
         {},
         // we initialize with country layers to maintain the order
         configMap[country].rawLayers,
         sharedLayers,
         configMap[country].rawLayers,
+        replaceChartArrays,
       ),
     )
       // Filter layers that appear in the country config
@@ -156,7 +184,7 @@ export function getRawLayers(
 
           layer.legend = sharedLegends[layer.legend] || layer.legend;
         }
-        return [key, layer];
+        return [key, resolveChartData(layer, chartLevels)];
       }),
   );
 }

@@ -371,7 +371,9 @@ type LayerStyleProps = {
 export type DatasetLevel = {
   level: string; // Administrative boundary level.
   id: string; // Geojson property field for admin boundary id.
-  name: string; // Geojson property field for admin boundary name.
+  // Geojson property field for admin boundary name. Defaults to the boundary
+  // layer's admin_level_names for this level.
+  name?: string;
 };
 
 export enum ChartType {
