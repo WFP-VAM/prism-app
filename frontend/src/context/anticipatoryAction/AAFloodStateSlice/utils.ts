@@ -168,8 +168,21 @@ function stationKey(row: Record<string, unknown>): string {
   return floodStationKey(row.station_id, row.station_name);
 }
 
+/**
+ * Display label for a station name. Legacy snake_case or single-word names
+ * (e.g. "Limpopo_em_Mapai", "gurue") are title-cased. Names that already
+ * contain spaces (e.g. "Limpopo em Xai-Xai") are kept as written.
+ */
+export function floodStationLabel(stationName: unknown): string {
+  const text = String(stationName || '').trim();
+  if (text.includes('_') || !/\s/.test(text)) {
+    return startCase(text);
+  }
+  return text.replace(/\s+/g, ' ');
+}
+
 function stationLabel(row: Record<string, unknown>): string {
-  return startCase(String(row.station_name || '').trim());
+  return floodStationLabel(row.station_name);
 }
 
 function parseWideSummaryRow(

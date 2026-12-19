@@ -1,5 +1,6 @@
 import {
   defaultChartPhase,
+  defaultSeverity,
   focusCombination,
   forecastLeadDay,
   getFloodRiskSeverity,
@@ -85,6 +86,39 @@ describe('flood status order', () => {
     expect(defaultChartPhase(parseFloodStatus('severe'))).toBe('activation');
   });
 
+  test('opens on the only monitored phase when nothing is exceeded', () => {
+    const combo = (
+      phase: FloodTriggerCombination['phase'],
+      severity: FloodTriggerCombination['severity'],
+    ): FloodTriggerCombination => ({
+      phase,
+      severity,
+      windowBegin: '2026-03-13',
+      windowEnd: '2026-03-15',
+      avgProbability: 5,
+      trigger: 30,
+      dischargeThreshold: 1000,
+      exceeded: false,
+    });
+    const readinessOnly = [
+      combo('readiness', 'moderate'),
+      combo('readiness', 'severe'),
+    ];
+
+    expect(
+      defaultChartPhase(parseFloodStatus('not exceeded'), readinessOnly),
+    ).toBe('readiness');
+    expect(
+      defaultChartPhase(parseFloodStatus('not exceeded'), [
+        ...readinessOnly,
+        combo('activation', 'bankfull'),
+      ]),
+    ).toBe('activation');
+    expect(
+      defaultChartPhase(parseFloodStatus('activation_bankfull'), readinessOnly),
+    ).toBe('activation');
+  });
+
   test('focuses the highest exceeded combination in one phase', () => {
     const combo = (
       phase: FloodTriggerCombination['phase'],
@@ -115,6 +149,44 @@ describe('flood status order', () => {
       exceeded: false,
     });
     expect(focusCombination([], 'activation')).toBeNull();
+  });
+
+  test('selects the lowest monitored severity when nothing is exceeded', () => {
+    const combo = (
+      phase: FloodTriggerCombination['phase'],
+      severity: FloodTriggerCombination['severity'],
+      exceeded: boolean,
+    ): FloodTriggerCombination => ({
+      phase,
+      severity,
+      windowBegin: '2026-03-13',
+      windowEnd: '2026-03-15',
+      avgProbability: exceeded ? 40 : 5,
+      trigger: 30,
+      dischargeThreshold: 1000,
+      exceeded,
+    });
+
+    expect(
+      defaultSeverity(
+        [
+          combo('readiness', 'severe', false),
+          combo('readiness', 'moderate', false),
+          combo('activation', 'severe', false),
+        ],
+        'readiness',
+      ),
+    ).toBe('moderate');
+    expect(
+      defaultSeverity(
+        [
+          combo('readiness', 'bankfull', true),
+          combo('readiness', 'severe', true),
+        ],
+        'readiness',
+      ),
+    ).toBe('severe');
+    expect(defaultSeverity([], 'activation')).toBe('bankfull');
   });
 
   test('colors a phase from its own exceeded status', () => {

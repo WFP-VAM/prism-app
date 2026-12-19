@@ -19,6 +19,9 @@ from fastapi.responses import (
     RedirectResponse,
     StreamingResponse,
 )
+from prism_app.aa_alerts.latest_sent import DEFAULT_LIMIT as AA_ALERTS_DEFAULT_LIMIT
+from prism_app.aa_alerts.latest_sent import MAX_LIMIT as AA_ALERTS_MAX_LIMIT
+from prism_app.aa_alerts.latest_sent import SentAAAlert, list_latest_sent_aa_alerts
 from prism_app.aa_drought.published_datasets import get_served_aa_drought_csv
 from prism_app.admin import register_alerts_admin_views
 from prism_app.admin_map_export import PrismAdmin, register_map_export_admin_views
@@ -35,6 +38,9 @@ from prism_app.dashboard.published_dashboards import (
     merge_published_dashboard_rows_for_country,
 )
 from prism_app.database.alert_model import AlchemyEncoder, AlertModel
+from prism_app.database.anticipatory_action_alerts_model import (
+    AnticipatoryActionAlertType,
+)
 from prism_app.database.database import DB_URI, AlertsDataBase
 from prism_app.database.kobo_user_model import KoboUser
 from prism_app.database.user_model import User
@@ -260,6 +266,46 @@ def get_aa_drought_csv(
         content=csv_text,
         media_type="text/csv",
         headers={"Cache-Control": "public, max-age=300"},
+    )
+
+
+@app.get(
+    "/aa/alerts/latest",
+    response_model=list[SentAAAlert],
+    responses={
+        401: {"description": "Not authenticated"},
+        403: {"description": "Missing prism.admin.access permission"},
+        503: {"description": "Alerts database unavailable"},
+    },
+    summary="Latest sent AA alerts (admin only)",
+)
+def get_latest_sent_aa_alerts(
+    _prism: _AdminSession,
+    limit: int = Query(
+        AA_ALERTS_DEFAULT_LIMIT,
+        ge=1,
+        le=AA_ALERTS_MAX_LIMIT,
+        description="Maximum number of alerts to return",
+    ),
+    type: Optional[AnticipatoryActionAlertType] = Query(
+        None, description="Only return alerts of this hazard type"
+    ),
+    country: Optional[str] = Query(
+        None, min_length=1, description="Only return alerts for this country"
+    ),
+) -> list[SentAAAlert]:
+    """Return the most recently sent anticipatory action alerts, newest first.
+
+    Each item has the send date, the alert info (country, hazard type, PRISM
+    link and last processed states) and the number of contacts it was sent to.
+    Recipient email addresses are never returned.
+    """
+    if not alert_db.active or alert_db.engine is None:
+        raise HTTPException(
+            status_code=503, detail="Alerts data is temporarily unavailable"
+        )
+    return list_latest_sent_aa_alerts(
+        alert_db.engine, limit=limit, alert_type=type, country=country
     )
 
 

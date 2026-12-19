@@ -13,12 +13,18 @@ import pytest
 from prism_app.alert_workers.aa_flood import DEFAULT_EMAIL_STATUSES
 from prism_app.alert_workers.aa_flood import _format_date as flood_format_date
 from prism_app.alert_workers.aa_flood import (
+    alert_window_end,
     build_flood_payload,
+    display_country_name,
     email_status_allow_list,
     fetch_station_summary,
+    filter_rising_stations,
     flood_prism_url,
     group_station_alerts,
+    is_flood_reminder_due,
+    is_flood_risk_rising,
     latest_flood_date,
+    resolve_flood_email_copy,
     should_send_flood_email,
     station_lead_days,
     station_summary_url,
@@ -623,6 +629,13 @@ def test_station_summary_url_replaces_dates_json() -> None:
 def test_transform_station_name() -> None:
     assert transform_station_name("beira_port") == "Beira Port"
     assert transform_station_name("Limpopo__Combomune") == "Limpopo Combomune"
+    assert transform_station_name("gurue") == "Gurue"
+    assert transform_station_name("Buzi em Goonda") == "Buzi em Goonda"
+    assert transform_station_name("Limpopo em Xai-Xai") == "Limpopo em Xai-Xai"
+    assert (
+        transform_station_name(" Namaita em Nampula Marrupula EN 232  (Meluli) ")
+        == "Namaita em Nampula Marrupula EN 232 (Meluli)"
+    )
 
 
 def test_flood_format_date() -> None:
@@ -697,6 +710,7 @@ def test_fetch_station_summary_parses_csv() -> None:
             "window_begin": "",
             "window_end": "",
             "forecast_issue_date": "",
+            "probability": None,
         },
     ]
 
@@ -822,6 +836,21 @@ def test_group_station_alerts_by_status_and_lead() -> None:
     ]
 
 
+def test_display_country_name_title_cases_each_word() -> None:
+    assert display_country_name("mozambique") == "Mozambique"
+    assert display_country_name("sri lanka") == "Sri Lanka"
+    assert display_country_name("guinea-bissau") == "Guinea-Bissau"
+    assert display_country_name("") == "Mozambique"
+    copy = resolve_flood_email_copy(country="mozambique", metadata=None)
+    assert copy["country_display_name"] == "Mozambique"
+    assert copy["map_alt_country"] == "Mozambique"
+    custom = resolve_flood_email_copy(
+        country="mozambique",
+        metadata={"countryDisplayName": "Republic of Mozambique"},
+    )
+    assert custom["country_display_name"] == "Republic of Mozambique"
+
+
 def test_status_phase_and_severity() -> None:
     assert status_phase("activation_severe") == "Activation"
     assert status_severity("readiness_bankfull") == "bankfull"
@@ -911,3 +940,351 @@ def test_build_flood_payload_skips_when_only_filtered_stations(
         is None
     )
     mock_shot.assert_not_called()
+
+
+LONG_HEADER = (
+    "station_id,station_name,forecast_issue_date,phase,severity,"
+    "window_begin,window_end,avg_probability,status\n"
+)
+
+
+def _long_row(sid: int, name: str, phase: str, sev: str, prob: float, status: str):
+    return (
+        f"{sid},{name},2026-03-11,{phase},{sev},2026-03-14,2026-03-16,"
+        f"{prob},{status}\n"
+    )
+
+
+def _csv_client(by_url: dict[str, str]) -> MagicMock:
+    client = MagicMock(spec=httpx.Client)
+
+    def get(url: str, **_: Any) -> MagicMock:
+        response = MagicMock()
+        response.text = by_url[url]
+        response.raise_for_status = MagicMock()
+        return response
+
+    client.get.side_effect = get
+    return client
+
+
+def test_fetch_station_summary_reads_probability_of_status_row() -> None:
+    csv_text = (
+        LONG_HEADER
+        + _long_row(1, "dombe", "readiness", "severe", 0.4, "activation_moderate")
+        + _long_row(1, "dombe", "activation", "moderate", 0.72, "activation_moderate")
+        + _long_row(2, "gurue", "readiness", "moderate", 0.1, "not_exceeded")
+    )
+    rows = fetch_station_summary(_csv_client({"u": csv_text}), "u")
+    by_name = {row["station_name"]: row["probability"] for row in rows}
+    assert by_name == {"Dombe": 0.72, "Gurue": None}
+
+
+def test_fetch_station_summary_reads_wide_probability() -> None:
+    csv_text = (
+        "station_name,station_id,trigger_status,avg_moderate_percentage\n"
+        "beira_port,1,moderate,0.55\n"
+    )
+    rows = fetch_station_summary(_csv_client({"u": csv_text}), "u")
+    assert rows[0]["probability"] == 0.55
+
+
+def test_transform_last_flood_keeps_station_alerts() -> None:
+    alerts = {"id:1": {"status": "activation_moderate", "probability": 0.5}}
+    assert transform_last_processed_flood(
+        "2026-03-11", "activation_moderate", "flood_alert_4", alerts
+    ) == {
+        "flood_alert_4": {
+            "status": "activation_moderate",
+            "refTime": "2026-03-11",
+            "stations": alerts,
+        },
+    }
+
+
+@pytest.mark.parametrize(
+    "today,last_alert,expected",
+    [
+        # No earlier alert while above threshold: new alert.
+        ({"trigger_status": "activation_moderate", "probability": 0.5}, None, True),
+        # Same status: only a higher probability than the last alert sends.
+        (
+            {"trigger_status": "activation_moderate", "probability": 0.6},
+            {"status": "activation_moderate", "probability": 0.5},
+            True,
+        ),
+        (
+            {"trigger_status": "activation_moderate", "probability": 0.5},
+            {"status": "activation_moderate", "probability": 0.5},
+            False,
+        ),
+        (
+            {"trigger_status": "activation_moderate", "probability": 0.4},
+            {"status": "activation_moderate", "probability": 0.5},
+            False,
+        ),
+        # Status up or down wins over probability.
+        (
+            {"trigger_status": "activation_severe", "probability": 0.3},
+            {"status": "activation_moderate", "probability": 0.9},
+            True,
+        ),
+        (
+            {"trigger_status": "readiness_severe", "probability": 0.9},
+            {"status": "activation_moderate", "probability": 0.3},
+            False,
+        ),
+        # Missing probability never hides an alert.
+        (
+            {"trigger_status": "activation_moderate", "probability": None},
+            {"status": "activation_moderate", "probability": 0.5},
+            True,
+        ),
+    ],
+)
+def test_is_flood_risk_rising(
+    today: dict[str, Any],
+    last_alert: dict[str, Any] | None,
+    expected: bool,
+) -> None:
+    assert is_flood_risk_rising(today, last_alert) is expected
+
+
+def _station(sid: str, name: str, status: str, prob: float | None) -> dict:
+    return {
+        "station_id": sid,
+        "station_name": name,
+        "trigger_status": status,
+        "probability": prob,
+    }
+
+
+def test_filter_rising_stations_compares_with_last_alert_sent() -> None:
+    allowed = set(DEFAULT_EMAIL_STATUSES)
+    moderate = "activation_moderate"
+    # Day 1: both stations alert.
+    day1 = [
+        _station("1", "Dombe", moderate, 0.6),
+        _station("2", "Gurue", moderate, 0.5),
+    ]
+    kept, state = filter_rising_stations(day1, {}, allowed, "d1")
+    assert [s["station_name"] for s in kept] == ["Dombe", "Gurue"]
+    # Day 2: Dombe drops (skipped), Gurue falls below threshold (leaves state).
+    day2 = [
+        _station("1", "Dombe", moderate, 0.55),
+        _station("2", "Gurue", "not_exceeded", None),
+    ]
+    kept, state = filter_rising_stations(day2, state, allowed, "d2")
+    assert [s["station_name"] for s in kept] == ["Gurue"]
+    assert list(state) == ["id:1"]
+    assert state["id:1"]["probability"] == 0.6
+    assert state["id:1"]["date"] == "d1"
+    # Day 3: Dombe up from day 2 but still below its day 1 alert: skipped.
+    # Gurue is back above threshold: new alert.
+    day3 = [
+        _station("1", "Dombe", moderate, 0.58),
+        _station("2", "Gurue", moderate, 0.4),
+    ]
+    kept, state = filter_rising_stations(day3, state, allowed, "d3")
+    assert [s["station_name"] for s in kept] == ["Gurue"]
+    # Day 4: Dombe above its last alert: alerts again, state moves on.
+    day4 = [
+        _station("1", "Dombe", moderate, 0.65),
+        _station("2", "Gurue", moderate, 0.4),
+    ]
+    kept, state = filter_rising_stations(day4, state, allowed, "d4")
+    assert [s["station_name"] for s in kept] == ["Dombe"]
+    assert state["id:1"]["probability"] == 0.65
+    assert state["id:1"]["date"] == "d4"
+    assert state["id:2"]["date"] == "d3"
+
+
+@patch(
+    "prism_app.alert_workers.aa_flood.capture_screenshot_from_url",
+    return_value="",
+)
+def test_build_flood_payload_skips_when_risk_decreasing(mock_shot: MagicMock) -> None:
+    today = LONG_HEADER + _long_row(
+        1, "dombe", "activation", "moderate", 0.6, "activation_moderate"
+    )
+    last = {"id:1": {"status": "activation_moderate", "probability": 0.7, "date": "d"}}
+    out: dict[str, Any] = {}
+    assert (
+        build_flood_payload(
+            _csv_client({"today": today}),
+            date_iso="2026-03-11T00:00:00Z",
+            trigger_status="activation_moderate",
+            prism_url="https://prism.moz.wfp.org/",
+            emails=["a@x.com"],
+            station_summary_url="today",
+            last_station_alerts=last,
+            station_alerts_out=out,
+        )
+        is None
+    )
+    assert out == last
+    mock_shot.assert_not_called()
+
+
+@patch(
+    "prism_app.alert_workers.aa_flood.capture_screenshot_from_url",
+    return_value="",
+)
+def test_build_flood_payload_lists_only_rising_stations(mock_shot: MagicMock) -> None:
+    today = (
+        LONG_HEADER
+        + _long_row(1, "dombe", "activation", "severe", 0.6, "activation_severe")
+        + _long_row(2, "goonda", "activation", "moderate", 0.8, "activation_moderate")
+    )
+    last = {
+        "id:1": {"status": "activation_severe", "probability": 0.7, "date": "d"},
+        "id:2": {"status": "activation_moderate", "probability": 0.5, "date": "d"},
+    }
+    out: dict[str, Any] = {}
+    payload = build_flood_payload(
+        _csv_client({"today": today}),
+        date_iso="2026-03-11T00:00:00Z",
+        trigger_status="activation_severe",
+        prism_url="https://prism.moz.wfp.org/",
+        emails=["a@x.com"],
+        station_summary_url="today",
+        last_station_alerts=last,
+        station_alerts_out=out,
+    )
+    assert payload is not None
+    assert "Goonda" in payload["text"]
+    assert "Dombe" not in payload["text"]
+    assert "Activation trigger detection: moderate." in payload["text"]
+    assert out["id:1"] == last["id:1"]
+    assert out["id:2"]["probability"] == 0.8
+
+
+@patch("prism_app.alert_workers.aa_flood.smtp_mailer.send_email")
+@patch("prism_app.alert_workers.aa_flood.db.update_aa_alert")
+@patch(
+    "prism_app.alert_workers.aa_flood.capture_screenshot_from_url",
+    return_value="",
+)
+def test_tick_saves_last_alerts_across_gaps(
+    mock_shot: MagicMock,
+    mock_update: MagicMock,
+    mock_send: MagicMock,
+) -> None:
+    from datetime import datetime, timezone
+
+    from prism_app.alert_workers.aa_flood import _tick_one_alert
+
+    base = "https://data.example/aa/flood/moz/"
+    files = {
+        "2026-03-10": 0.7,
+        "2026-03-11": 0.6,
+        "2026-03-13": 0.5,
+        "2026-03-17": 0.5,
+    }
+    by_url = {
+        f"{base}{day}.csv": LONG_HEADER
+        + _long_row(1, "dombe", "activation", "moderate", p, "activation_moderate")
+        for day, p in files.items()
+    }
+
+    def run(day: str, last_states: dict, missing: str | None = None) -> dict:
+        dates = {
+            d: {
+                "trigger_status": "activation_moderate",
+                "station_summary_file": f"{d}.csv",
+            }
+            for d in files
+            if d <= day
+        }
+        client = _csv_client(
+            {url: text for url, text in by_url.items() if url != missing}
+        )
+        dates_response = MagicMock()
+        dates_response.json.return_value = dates
+        dates_response.raise_for_status = MagicMock()
+        csv_get = client.get.side_effect
+        client.get.side_effect = lambda url, **kw: (
+            dates_response if url.endswith("dates.json") else csv_get(url, **kw)
+        )
+        mock_update.reset_mock()
+        _tick_one_alert(
+            client,
+            MagicMock(),
+            {
+                "id": 4,
+                "country": "mozambique",
+                "emails": ["a@x.com"],
+                "prism_url": "https://prism.moz.wfp.org/",
+                "last_states": last_states,
+                "metadata": {"floodDatesUrl": f"{base}dates.json"},
+            },
+            override_emails=None,
+            now=datetime.now(timezone.utc),
+        )
+        return mock_update.call_args.kwargs["last_states"]
+
+    state = run("2026-03-10", {})
+    assert mock_send.call_count == 1
+    assert state["flood_alert_4"]["stations"]["id:1"]["probability"] == 0.7
+    # Next day, lower probability: skipped, last alert kept.
+    state = run("2026-03-11", state)
+    assert mock_send.call_count == 1
+    assert state["flood_alert_4"]["stations"]["id:1"]["probability"] == 0.7
+    # 2026-03-12 is missing: the last alert still applies, lower is skipped.
+    state = run("2026-03-13", state)
+    assert mock_send.call_count == 1
+    assert state["flood_alert_4"]["refTime"] == "2026-03-13"
+    assert state["flood_alert_4"]["stations"]["id:1"]["probability"] == 0.7
+    # The summary fails to load: no email, state and refTime kept for a retry.
+    failed = run("2026-03-17", state, missing=f"{base}2026-03-17.csv")
+    assert mock_send.call_count == 1
+    assert failed == state
+    # Retry loads it. The 10 Mar alert window ended on 16 Mar: reminder.
+    state = run("2026-03-17", failed)
+    assert mock_send.call_count == 2
+    assert state["flood_alert_4"]["stations"]["id:1"]["probability"] == 0.5
+    assert state["flood_alert_4"]["stations"]["id:1"]["date"] == "2026-03-17"
+
+
+def test_alert_window_end() -> None:
+    assert alert_window_end({"window_end": "2026-12-04"}, "2026-12-01") == "2026-12-04"
+    # Legacy files have no window: forecast date plus the legacy last lead day.
+    assert alert_window_end({}, "2026-12-01T00:00:00Z") == "2026-12-06"
+
+
+def test_is_flood_reminder_due() -> None:
+    last = {"status": "activation_moderate", "window_end": "2026-12-06"}
+    assert not is_flood_reminder_due(last, "2026-12-06")
+    assert is_flood_reminder_due(last, "2026-12-07T00:00:00Z")
+    assert not is_flood_reminder_due(None, "2026-12-07")
+    assert not is_flood_reminder_due({"status": "activation_moderate"}, "2026-12-07")
+
+
+@pytest.mark.parametrize(
+    "later_status,later_prob",
+    [
+        ("activation_severe", 1.0),  # flat
+        ("activation_severe", 0.8),  # lower probability
+        ("activation_moderate", 1.0),  # lower status, still above threshold
+    ],
+)
+def test_elevated_station_gets_reminder_after_window(
+    later_status: str, later_prob: float
+) -> None:
+    allowed = set(DEFAULT_EMAIL_STATUSES)
+    state: dict[str, Any] = {}
+    sent = []
+    for day in range(1, 14):
+        status, prob = (
+            ("activation_severe", 1.0) if day == 1 else (later_status, later_prob)
+        )
+        station = _station("1", "Chibuto", status, prob)
+        station["window_begin"] = f"2026-12-{day + 3:02d}"
+        station["window_end"] = f"2026-12-{day + 5:02d}"
+        kept, state = filter_rising_stations(
+            [station], state, allowed, f"2026-12-{day:02d}"
+        )
+        if kept:
+            sent.append(day)
+    # First alert covers 4-6 Dec: reminder on 7 Dec, which covers 10-12 Dec.
+    assert sent == [1, 7, 13]

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
@@ -136,7 +136,15 @@ def latest_flood_date(dates: dict[str, Any]) -> str | None:
 
 
 def transform_station_name(name: str) -> str:
-    return " ".join(w.capitalize() for w in name.split("_") if w)
+    """Title-case legacy snake_case or single-word names.
+
+    Names that already contain spaces (e.g. "Limpopo em Xai-Xai") are kept as
+    written, only collapsing extra whitespace.
+    """
+    text = (name or "").strip()
+    if "_" in text or not any(c.isspace() for c in text):
+        return " ".join(w.capitalize() for w in text.split("_") if w)
+    return " ".join(text.split())
 
 
 def station_join_key(station_id: Any, station_name: str) -> str:
@@ -149,7 +157,14 @@ def station_join_key(station_id: Any, station_name: str) -> str:
     return f"name:{transform_station_name(station_name)}"
 
 
-def fetch_station_summary(client: httpx.Client, url: str) -> list[dict[str, Any]]:
+class StationSummaryUnavailable(Exception):
+    """The station summary of a forecast day could not be loaded."""
+
+
+def fetch_station_summary(
+    client: httpx.Client, url: str
+) -> list[dict[str, Any]] | None:
+    """Stations in a summary CSV, or ``None`` when it could not be loaded."""
     try:
         r = client.get(url, timeout=120.0)
         r.raise_for_status()
@@ -175,6 +190,7 @@ def fetch_station_summary(client: httpx.Client, url: str) -> list[dict[str, Any]
             if not status:
                 status = str(raw_status).strip().lower()
             window = _window_for_status(row, status)
+            probability = _probability_for_status(row, status)
             join_key = station_join_key(row.get("station_id"), name)
             candidate = {
                 "station_name": name,
@@ -186,6 +202,7 @@ def fetch_station_summary(client: httpx.Client, url: str) -> list[dict[str, Any]
                 "forecast_issue_date": str(
                     row.get("forecast_issue_date") or ""
                 ).strip(),
+                "probability": probability,
                 "_join_key": join_key,
             }
             prev = next((item for item in out if item["_join_key"] == join_key), None)
@@ -193,14 +210,17 @@ def fetch_station_summary(client: httpx.Client, url: str) -> list[dict[str, Any]
                 out.append(candidate)
             elif flood_status_rank(status) > flood_status_rank(prev["trigger_status"]):
                 prev.update(candidate)
-            elif window and prev.get("trigger_status") == status:
-                prev["window_begin"], prev["window_end"] = window
+            elif prev.get("trigger_status") == status:
+                if window:
+                    prev["window_begin"], prev["window_end"] = window
+                if probability is not None:
+                    prev["probability"] = probability
         for item in out:
             item.pop("_join_key", None)
         return out
     except Exception as exc:
         logger.error("station summary: %s", exc)
-        return []
+        return None
 
 
 def email_status_allow_list(metadata: dict[str, Any] | None) -> set[str]:
@@ -246,13 +266,20 @@ def _strip_html_tags(html: str) -> str:
     return re.sub(r"<[^>]*>", "", html).strip()
 
 
+def display_country_name(country: str | None) -> str:
+    """Title-case a country key. ``mozambique`` and ``sri lanka`` both display properly."""
+    text = " ".join(str(country or "").split())
+    return text.title() if text else "Mozambique"
+
+
 def resolve_flood_email_copy(
     *,
     country: str,
     metadata: dict[str, Any] | None,
 ) -> dict[str, str]:
     meta = metadata or {}
-    country_display = meta.get("countryDisplayName") or country or "Mozambique"
+    # countryDisplayName is an explicit label. The country column is a key.
+    country_display = meta.get("countryDisplayName") or display_country_name(country)
     disclaimer_html = (
         meta.get("disclaimerAuthorityHtml") or DEFAULT_DISCLAIMER_AUTHORITY_HTML
     )
@@ -276,8 +303,12 @@ def transform_last_processed_flood(
     date: str,
     trigger: str,
     last_state_key: str,
-) -> dict[str, dict[str, str]]:
-    return {last_state_key: {"status": trigger, "refTime": date}}
+    station_alerts: dict[str, dict[str, Any]] | None = None,
+) -> dict[str, dict[str, Any]]:
+    state: dict[str, Any] = {"status": trigger, "refTime": date}
+    if station_alerts:
+        state["stations"] = station_alerts
+    return {last_state_key: state}
 
 
 def station_summary_url(dates_url: str, station_file: str | None) -> str | None:
@@ -298,6 +329,35 @@ def _window_for_status(row: dict[str, Any], status: str) -> tuple[str, str] | No
     if phase and severity and f"{phase}_{severity}" != status:
         return None
     return begin, end
+
+
+def _parse_fraction(value: Any) -> float | None:
+    text = str(value if value is not None else "").strip()
+    if not text:
+        return None
+    try:
+        return float(text)
+    except ValueError:
+        return None
+
+
+def _probability_for_status(row: dict[str, Any], status: str) -> float | None:
+    """Window-average probability (0-1) behind ``status`` for one CSV row.
+
+    Long files have one row per phase/severity with ``avg_probability``.
+    Only the row matching the station status counts. Wide legacy files
+    have ``avg_<severity>_percentage`` columns instead.
+    """
+    severity = status_severity(status)
+    if not severity:
+        return None
+    phase = str(row.get("phase") or "").strip().lower()
+    row_severity = str(row.get("severity") or "").strip().lower()
+    if phase or row_severity:
+        if f"{phase}_{row_severity}" != status and row_severity != status:
+            return None
+        return _parse_fraction(row.get("avg_probability"))
+    return _parse_fraction(row.get(f"avg_{severity}_percentage"))
 
 
 def _calendar_date(value: str):
@@ -384,6 +444,109 @@ def group_station_alerts(
     )
 
 
+def is_flood_risk_rising(
+    today: dict[str, Any],
+    last_alert: dict[str, Any] | None,
+) -> bool:
+    """Whether a station alerting today should be emailed again.
+
+    ``last_alert`` is the status and probability in the last email that
+    listed the station, while it has stayed above threshold. Without one,
+    the station is new and sends. Otherwise it sends only when its status
+    went up or, at the same status, its probability is higher than in that
+    email. A drop or an equal probability is skipped. A missing probability
+    sends, so bad data never hides an alert.
+    """
+    if not last_alert:
+        return True
+    today_rank = flood_status_rank(today.get("trigger_status"))
+    last_rank = flood_status_rank(last_alert.get("status"))
+    if today_rank != last_rank:
+        return today_rank > last_rank
+    today_prob = today.get("probability")
+    last_prob = last_alert.get("probability")
+    if today_prob is None or last_prob is None:
+        return True
+    return float(today_prob) > float(last_prob)
+
+
+def alert_window_end(station: dict[str, Any], date_iso: str) -> str:
+    """Last day of the forecast window an alert covers, as ``YYYY-MM-DD``.
+
+    Wide legacy summaries have no window columns, so they use the legacy
+    lead days counted from the forecast date.
+    """
+    end = _calendar_date(str(station.get("window_end") or ""))
+    if end is None:
+        issued = _calendar_date(date_iso)
+        if issued is None:
+            return ""
+        end = issued + timedelta(days=LEGACY_LEAD_DAYS[1])
+    return end.isoformat()
+
+
+def is_flood_reminder_due(last_alert: dict[str, Any] | None, date_iso: str) -> bool:
+    """Whether the forecast window of a station's last alert has ended.
+
+    From the day after, that alert no longer covers the coming days, so a
+    station still above threshold is emailed again, even at a lower level.
+    """
+    window_end = _calendar_date(str((last_alert or {}).get("window_end") or ""))
+    today = _calendar_date(date_iso)
+    return window_end is not None and today is not None and today > window_end
+
+
+def filter_rising_stations(
+    stations: list[dict[str, Any]],
+    last_alerts: dict[str, dict[str, Any]],
+    allowed: set[str],
+    date_iso: str,
+) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]]]:
+    """Drop alerting stations whose risk is not rising since their last alert.
+
+    A station still above threshold after the window of its last alert has
+    ended is kept as a reminder, which then counts as its last alert.
+
+    Returns the stations to keep and the per-station state to save: the last
+    alert sent for every station still above threshold. Stations below
+    threshold leave the state, so their next alert counts as new.
+    """
+    kept: list[dict[str, Any]] = []
+    next_alerts: dict[str, dict[str, Any]] = {}
+    for station in stations:
+        status = normalize_flood_status(station.get("trigger_status"))
+        if not should_send_flood_email(status, allowed):
+            kept.append(station)
+            continue
+        key = station_join_key(
+            station.get("station_id"),
+            station.get("station_name") or "",
+        )
+        last_alert = last_alerts.get(key)
+        if is_flood_risk_rising(station, last_alert) or is_flood_reminder_due(
+            last_alert, date_iso
+        ):
+            kept.append(station)
+            next_alerts[key] = {
+                "status": status,
+                "probability": station.get("probability"),
+                "date": date_iso,
+                "window_end": alert_window_end(station, date_iso),
+            }
+        else:
+            next_alerts[key] = dict(last_alert or {})
+            logger.info(
+                "Flood alert skipped for %s: %s at %s, last alert %s at %s on %s",
+                station.get("station_name"),
+                status,
+                station.get("probability"),
+                (last_alert or {}).get("status"),
+                (last_alert or {}).get("probability"),
+                (last_alert or {}).get("date"),
+            )
+    return kept, next_alerts
+
+
 def build_flood_payload(
     client: httpx.Client,
     *,
@@ -395,7 +558,17 @@ def build_flood_payload(
     is_test: bool = False,
     email_copy: dict[str, str] | None = None,
     allowed_statuses: set[str] | None = None,
+    last_station_alerts: dict[str, dict[str, Any]] | None = None,
+    station_alerts_out: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any] | None:
+    """Email payload, or ``None`` when nothing should be sent.
+
+    With ``last_station_alerts`` (the per-station last alerts saved so far),
+    stations whose risk is not rising are left out, and the state to save is
+    written into ``station_alerts_out``. If the station summary cannot be
+    loaded then, ``StationSummaryUnavailable`` is raised so that the day is
+    retried on the next run instead of resetting that state.
+    """
     allowed = (
         allowed_statuses
         if allowed_statuses is not None
@@ -405,8 +578,26 @@ def build_flood_payload(
     # that hides allowed stations, so prefer the highest allowed station status.
     station_groups: list[dict[str, Any]] = []
     if station_summary_url and flood_status_rank(trigger_status) > 1:
+        loaded = fetch_station_summary(client, station_summary_url)
+        if loaded is None and last_station_alerts is not None:
+            raise StationSummaryUnavailable(station_summary_url)
+        stations = loaded or []
+        if last_station_alerts is not None:
+            alerting_before = group_station_alerts(stations, allowed)
+            stations, next_alerts = filter_rising_stations(
+                stations,
+                last_station_alerts,
+                allowed,
+                date_iso,
+            )
+            if station_alerts_out is not None:
+                station_alerts_out.update(next_alerts)
+            # Every alerting station is steady or decreasing: no email.
+            if alerting_before and not group_station_alerts(stations, allowed):
+                logger.info("Flood risk not rising at any station, no email")
+                return None
         station_groups = group_station_alerts(
-            fetch_station_summary(client, station_summary_url),
+            stations,
             allowed,
             issue_iso=date_iso,
         )
@@ -542,25 +733,53 @@ def _tick_one_alert(
     entry = dates[latest]
     trigger_status = str(entry.get("trigger_status") or "not exceeded")
     summary_url = station_summary_url(dates_url, entry.get("station_summary_file"))
+    # Per-station last alerts carry over gaps in dates.json or missed runs:
+    # each one records its own window end, and the reminder re-sends once
+    # that window is over.
+    stored_alerts = stored.get("stations") if isinstance(stored, dict) else None
+    last_station_alerts: dict[str, dict[str, Any]] | None = None
+    if not override_emails:
+        last_station_alerts = (
+            dict(stored_alerts) if isinstance(stored_alerts, dict) else {}
+        )
+    station_alerts: dict[str, dict[str, Any]] = {}
     email_copy = resolve_flood_email_copy(
         country=str(alert.get("country") or ""),
         metadata=meta,
     )
     allowed = email_status_allow_list(meta)
-    payload = build_flood_payload(
-        client,
-        date_iso=latest,
-        trigger_status=trigger_status,
-        prism_url=str(alert["prism_url"]),
-        emails=emails,
-        station_summary_url=summary_url,
-        is_test=bool(override_emails),
-        email_copy=email_copy,
-        allowed_statuses=allowed,
-    )
+    try:
+        payload = build_flood_payload(
+            client,
+            date_iso=latest,
+            trigger_status=trigger_status,
+            prism_url=str(alert["prism_url"]),
+            emails=emails,
+            station_summary_url=summary_url,
+            is_test=bool(override_emails),
+            email_copy=email_copy,
+            allowed_statuses=allowed,
+            last_station_alerts=last_station_alerts,
+            station_alerts_out=station_alerts,
+        )
+    except StationSummaryUnavailable:
+        # Keep the saved state and leave the day unprocessed: the next
+        # hourly run tries again.
+        logger.error(
+            "Flood alert id=%s: station summary for %s unavailable, retrying later",
+            alert.get("id"),
+            latest,
+        )
+        touch_ran_only(strip_legacy_moz_flood_key(last_states))
+        return
     updated_last_states = {
         **strip_legacy_moz_flood_key(last_states),
-        **transform_last_processed_flood(latest, trigger_status, last_state_key),
+        **transform_last_processed_flood(
+            latest,
+            trigger_status,
+            last_state_key,
+            station_alerts,
+        ),
     }
 
     if payload:

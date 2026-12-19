@@ -110,12 +110,23 @@ export function combinationRank(combo: FloodTriggerCombination): number {
 }
 
 /**
- * Chart opens on the station's resolved phase. Activation is the fallback
- * when nothing is exceeded, and it wins when both phases are exceeded
- * because that status ranks higher.
+ * Chart opens on the station's resolved phase. That phase wins when
+ * something is exceeded, including when both phases are exceeded.
+ * When nothing is exceeded, open on the only phase the station monitors.
+ * Activation remains the fallback when it monitors both, or neither.
  */
-export function defaultChartPhase(status: ParsedFloodStatus): AAFloodPhase {
-  return status.phase ?? 'activation';
+export function defaultChartPhase(
+  status: ParsedFloodStatus,
+  combinations?: FloodTriggerCombination[],
+): AAFloodPhase {
+  if (status.phase) {
+    return status.phase;
+  }
+  const monitored = new Set((combinations ?? []).map(combo => combo.phase));
+  if (monitored.size === 1) {
+    return monitored.has('activation') ? 'activation' : 'readiness';
+  }
+  return 'activation';
 }
 
 /**
@@ -153,6 +164,33 @@ export function focusCombination(
     (a, b) => combinationRank(b) - combinationRank(a),
   );
   return byRank.find(combo => combo.exceeded) ?? byRank[0];
+}
+
+const SEVERITY_LOW_TO_HIGH: AAFloodSeverityKey[] = [
+  'bankfull',
+  'moderate',
+  'severe',
+];
+
+/**
+ * Severity the chart selects for a phase. Highest exceeded combination,
+ * otherwise the lowest severity monitored in that phase.
+ * Bankfull when the phase has no combinations.
+ */
+export function defaultSeverity(
+  combinations: FloodTriggerCombination[] | undefined,
+  phase: AAFloodPhase,
+): AAFloodSeverityKey {
+  const focus = focusCombination(combinations, phase);
+  if (focus?.exceeded) {
+    return focus.severity;
+  }
+  const inPhase = (combinations ?? []).filter(combo => combo.phase === phase);
+  return (
+    SEVERITY_LOW_TO_HIGH.find(severity =>
+      inPhase.some(combo => combo.severity === severity),
+    ) ?? 'bankfull'
+  );
 }
 
 export function statusFromCombinations(
