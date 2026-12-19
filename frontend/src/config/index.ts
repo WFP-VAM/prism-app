@@ -130,7 +130,7 @@ const appConfig: Record<string, any> = merge(
 
 // Chart `fields` and `levels` defined in a country config replace the shared
 // ones entirely; lodash would otherwise merge the arrays index by index.
-const replaceChartArrays = (
+export const replaceChartArrays = (
   _objValue: unknown,
   srcValue: unknown,
   key: string,
