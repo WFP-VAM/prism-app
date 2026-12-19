@@ -562,9 +562,9 @@ const useStyles = makeStyles((theme: Theme) =>
       marginLeft: '2rem',
       height: 'calc(100vh - 130px)',
       maxHeight: 'calc(100vh - 130px)',
-      // Under the nav bar (drawer + 1). Above the map legend, which is portaled
-      // below appBar so it does not cover this panel.
-      zIndex: theme.zIndex.appBar,
+      // Above the left drawer so the panel can never hide it, and under the
+      // nav bar (drawer + 1). The map legend is portaled below appBar.
+      zIndex: theme.zIndex.drawer,
       boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
       overflow: 'hidden',
       display: 'flex',
