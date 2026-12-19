@@ -12,7 +12,7 @@
     "boundingBox": [25.26, -22.27, 32.85, -15.51]
   },
   "header": {
-    "title": "PRISM Monitor",
+    "title": "PRISM",
     "logo": "/images/msd-logo.png"
   },
   "defaultDisplayBoundaries": ["admin_boundaries", "admin1_boundaries"],
