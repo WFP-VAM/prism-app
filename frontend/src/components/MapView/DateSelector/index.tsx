@@ -47,6 +47,9 @@ import {
   dateWithoutTime,
   getFormattedDate,
   latestSelectableDate,
+  pickerDateToUtcNoon,
+  pickerDayKey,
+  utcTimestampToPickerDate,
 } from 'utils/date-utils';
 import { useDatePickerLocale } from 'utils/dateLocale';
 import useLayers from 'utils/layers-utils';
@@ -89,7 +92,10 @@ const endOfMonth = (date: Date) =>
   new Date(date.getFullYear(), date.getMonth() + 1, 0);
 
 const calculateStartAndEndDates = (startDate: Date, selectedTab: string) => {
-  let year = startDate.getFullYear();
+  // Dates are stored at 12:00 UTC, which is already the next local day at
+  // UTC+12 and beyond: read the year and month in UTC.
+  let year = startDate.getUTCFullYear();
+  const month = startDate.getUTCMonth();
   let startMonth = 0;
 
   if (selectedTab === Panel.AnticipatoryActionDrought) {
@@ -97,7 +103,7 @@ const calculateStartAndEndDates = (startDate: Date, selectedTab: string) => {
 
     startMonth = getTimelineOffset();
     // Adjust year if we're before the timeline start month
-    if (startDate.getMonth() < startMonth) {
+    if (month < startMonth) {
       year -= 1;
     }
   }
@@ -109,9 +115,9 @@ const calculateStartAndEndDates = (startDate: Date, selectedTab: string) => {
     return { start, end: yearEnd };
   }
 
-  const lookahead = new Date(startDate.getTime());
-  lookahead.setMonth(lookahead.getMonth() + TIMELINE_LOOKAHEAD_MONTHS);
-  const lookaheadEnd = endOfMonth(lookahead);
+  const lookaheadEnd = endOfMonth(
+    new Date(startDate.getUTCFullYear(), month + TIMELINE_LOOKAHEAD_MONTHS, 1),
+  );
 
   return { start, end: lookaheadEnd > yearEnd ? lookaheadEnd : yearEnd };
 };
@@ -172,7 +178,8 @@ const DateSelector = memo(() => {
   const xsDown = useMediaQuery(theme.breakpoints.down('xs'));
 
   const maxDate = useMemo(
-    () => latestSelectableDate(availableDates),
+    () =>
+      utcTimestampToPickerDate(latestSelectableDate(availableDates).getTime()),
     [availableDates],
   );
 
@@ -398,6 +405,13 @@ const DateSelector = memo(() => {
 
     return daysArray.map(date => {
       date.setUTCHours(12, 0, 0, 0);
+      // 12:00 UTC is already the next local day at UTC+12 and beyond, so
+      // format a local date that has the same year, month and day as in UTC.
+      const utcDay = new Date(
+        date.getUTCFullYear(),
+        date.getUTCMonth(),
+        date.getUTCDate(),
+      );
       return {
         value: date.getTime(),
         label: dateStrToUpperCase(
@@ -408,10 +422,17 @@ const DateSelector = memo(() => {
         month: dateStrToUpperCase(
           format(date, DateFormat.ShortMonthYear, {
             locale: locales[locale],
+          format(utcDay, DateFormat.MonthFirst, {
+            locale: locales[locale as keyof typeof locales],
+          }),
+        ),
+        month: dateStrToUpperCase(
+          format(utcDay, DateFormat.ShortMonthYear, {
+            locale: locales[locale as keyof typeof locales],
           }),
         ),
         date: getFormattedDate(date, 'default') as string,
-        isFirstDay: date.getDate() === 1,
+        isFirstDay: date.getUTCDate() === 1,
       };
     });
   }, [effectiveSelectedDate, locale, panelTab]);
@@ -437,9 +458,8 @@ const DateSelector = memo(() => {
     });
   }, [dateIndex, range, availableDates]);
 
-  // Keys use dateWithoutTime (UTC calendar day via epoch); same as datesAreEqualWithoutTime / timeline logic.
-  // Jest and most CI use TZ=UTC (see test/global-setup.cjs). In positive-offset zones, local calendar cells
-  // and UTC-noon layer timestamps can diverge for the same nominal day — same as pre–PR-1781 includeDates.
+  // Keys are UTC midnights. Picker cells are local midnights, so filterDate
+  // keys them by the cell's local year, month, and day rather than by epoch.
   const includedDatesSet = useMemo(
     () =>
       new Set([
@@ -726,7 +746,8 @@ const DateSelector = memo(() => {
   const handleDatePickerChangeAndClose = useCallback(
     (date: Date | null) => {
       if (date) {
-        handleOnDatePickerChange(date);
+        // The cell's local day is the UTC day. Store 12:00 UTC, not local midnight.
+        handleOnDatePickerChange(pickerDateToUtcNoon(date));
       }
       setDatePickerOpen(false);
     },
@@ -748,12 +769,7 @@ const DateSelector = memo(() => {
     if (!effectiveSelectedDate) {
       return new Date();
     }
-    const utcDate = new Date(effectiveSelectedDate);
-    return new Date(
-      utcDate.getUTCFullYear(),
-      utcDate.getUTCMonth(),
-      utcDate.getUTCDate(),
-    );
+    return utcTimestampToPickerDate(effectiveSelectedDate);
   }, [effectiveSelectedDate]);
 
   // Don't display the date selector if:
@@ -806,7 +822,6 @@ const DateSelector = memo(() => {
             popperClassName={classes.datePickerCalendarPopper}
             onChange={handleDatePickerChangeAndClose}
             maxDate={maxDate}
-            todayButton={t('Today')}
             peekNextMonth
             showMonthDropdown
             showYearDropdown
@@ -815,9 +830,22 @@ const DateSelector = memo(() => {
             // Include "today" so that the user can select it and get an error message if
             // the selected date is not available
             filterDate={(date: Date) =>
-              includedDatesSet.has(dateWithoutTime(date))
+              includedDatesSet.has(pickerDayKey(date))
             }
-          />
+          >
+            {/* Built-in Today selects the local day. The calendar shows UTC days. */}
+            <button
+              type="button"
+              className="react-datepicker__today-button"
+              onClick={() =>
+                handleDatePickerChangeAndClose(
+                  utcTimestampToPickerDate(today.getTime()),
+                )
+              }
+            >
+              {t('Today')}
+            </button>
+          </DatePicker>
 
           {!smUp && (
             <Button onClick={incrementDate}>
