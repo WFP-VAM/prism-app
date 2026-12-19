@@ -1,8 +1,15 @@
 import fg from 'fast-glob';
 import fs from 'fs';
+import { mergeWith } from 'lodash';
 
 import { extractTranslationItems } from './config.test.utils';
-import { configMap, Country, getRawLayers, getTranslation } from './index';
+import {
+  configMap,
+  Country,
+  getRawLayers,
+  getTranslation,
+  replaceChartArrays,
+} from './index';
 
 function loadTranslationKeys(): Set<string> {
   const translationKeyRegex = /[ {]t\('([^']+)'\)/g;
@@ -178,9 +185,12 @@ describe('Chart config', () => {
   });
 
   it('replaces shared chart fields instead of merging by index', () => {
-    // cameroon overrides rain_anomaly_dekad fields without min/max values.
-    const [rainfall] =
-      getRawLayers('cameroon').rain_anomaly_dekad.chart_data.fields;
-    expect(rainfall).not.toHaveProperty('maxValue');
+    const shared = {
+      chart_data: { fields: [{ key: 'rfq', maxValue: 300 }, { key: 'avg' }] },
+    };
+    const country = { chart_data: { fields: [{ key: 'other' }] } };
+    expect(
+      mergeWith({}, shared, country, replaceChartArrays).chart_data.fields,
+    ).toEqual([{ key: 'other' }]);
   });
 });
