@@ -83,35 +83,7 @@
       }
     }
   },
-  "rainfall_dekad": {
-    "chart_data": {
-      "fields": [
-        {
-          "key": "rfh",
-          "label": "Rainfall",
-          "color": "#233f5f"
-        },
-        {
-          "key": "rfh_avg",
-          "label": "Average",
-          "color": "#bdf2e6"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "admin1Name"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "admin2Name"
-        }
-      ],
-      "type": "bar"
-    }
-  },
+  "rainfall_dekad": {},
   "rain_anomaly_dekad": {
     "chart_data": {
       "fields": [
@@ -126,51 +98,10 @@
           "fallback": 100,
           "color": "#eb3223"
         }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "admin1Name"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "admin2Name"
-        }
-      ],
-      "type": "line"
+      ]
     }
   },
-  "rainfall_agg_1month": {
-    "chart_data": {
-      "fields": [
-        {
-          "key": "r1h",
-          "label": "Rainfall",
-          "color": "#233f5f"
-        },
-        {
-          "key": "r1h_avg",
-          "label": "Average",
-          "color": "#bdf2e6"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "admin1Name"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "admin2Name"
-        }
-      ],
-      "type": "bar"
-    }
-  },
+  "rainfall_agg_1month": {},
   "rain_anomaly_1month": {
     "chart_data": {
       "fields": [
@@ -185,51 +116,10 @@
           "fallback": 100,
           "color": "#eb3223"
         }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "admin1Name"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "admin2Name"
-        }
-      ],
-      "type": "line"
+      ]
     }
   },
-  "rainfall_agg_3month": {
-    "chart_data": {
-      "fields": [
-        {
-          "key": "r3h",
-          "label": "Rainfall",
-          "color": "#233f5f"
-        },
-        {
-          "key": "r3h_avg",
-          "label": "Average",
-          "color": "#bdf2e6"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "admin1Name"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "admin2Name"
-        }
-      ],
-      "type": "bar"
-    }
-  },
+  "rainfall_agg_3month": {},
   "rain_anomaly_3month": {
     "chart_data": {
       "fields": [
@@ -244,51 +134,10 @@
           "fallback": 100,
           "color": "#eb3223"
         }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "admin1Name"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "admin2Name"
-        }
-      ],
-      "type": "line"
+      ]
     }
   },
-  "ndvi_dekad": {
-    "chart_data": {
-      "fields": [
-        {
-          "key": "vim",
-          "label": "NDVI",
-          "color": "#4eac5b"
-        },
-        {
-          "key": "vim_avg",
-          "label": "Average",
-          "color": "#99ff99"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "admin1Name"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "admin2Name"
-        }
-      ],
-      "type": "line"
-    }
-  },
+  "ndvi_dekad": {},
   "ndvi_dekad_anomaly": {
     "chart_data": {
       "fields": [
@@ -303,20 +152,7 @@
           "color": "#eb3223",
           "fallback": 100
         }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "admin1Name"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "admin2Name"
-        }
-      ],
-      "type": "line"
+      ]
     }
   },
   "male_unemployment": {
