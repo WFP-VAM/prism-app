@@ -37,19 +37,49 @@ import StationCharts from './StationCharts';
 const useStyles = makeStyles(() =>
   createStyles({
     container: {
+      // Fixed width so long station names wrap instead of widening the
+      // drawer under the station detail pane, which is placed next to it.
+      width: TABLE_WIDTH + 32,
       padding: '1rem',
-      height: 'calc(100% - 40px)',
+      boxSizing: 'border-box',
+      // Fill the drawer (80vh) and lay out title, table and pagination as a
+      // column so the pagination never sits on top of the table.
+      height: '80vh',
+      display: 'flex',
+      flexDirection: 'column',
     },
     title: {
       marginBottom: '1rem',
       fontWeight: 'bold',
     },
     tableContainer: {
-      maxHeight: '68vh',
+      flex: '1 1 auto',
+      minHeight: 0,
       overflow: 'auto',
     },
     table: {
-      minWidth: TABLE_WIDTH,
+      width: '100%',
+      tableLayout: 'fixed',
+      // Tighter than MUI's default 24px right padding so the status column
+      // has room for longer translations (e.g. Portuguese).
+      '& .MuiTableCell-root': {
+        padding: '6px 8px',
+      },
+      '& .MuiTableCell-root:first-child': {
+        paddingLeft: 16,
+      },
+    },
+    stationColumn: {
+      width: '36%',
+    },
+    dateColumn: {
+      width: 96,
+    },
+    statusLabel: {
+      // Break between phase and level, never inside either one.
+      '& > span': {
+        whiteSpace: 'nowrap',
+      },
     },
     headerCell: {
       backgroundColor: '#f1f1f1', // Gray header background
@@ -82,16 +112,15 @@ const useStyles = makeStyles(() =>
     firstCell: {
       color: `${cyanBlue}`,
       fontWeight: 'bold',
+      overflowWrap: 'anywhere',
     },
     pagination: {
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'space-between',
-      marginTop: '1rem',
+      flexShrink: 0,
+      paddingTop: '0.5rem',
       color: '#666',
-      position: 'absolute',
-      width: '90%',
-      bottom: '10px',
     },
     rowsPerPageContainer: {
       display: 'flex',
@@ -293,7 +322,9 @@ function AnticipatoryActionFloodPanel() {
         <Table className={classes.table} size="small">
           <TableHead>
             <TableRow>
-              <TableCell className={classes.headerCell}>
+              <TableCell
+                className={`${classes.headerCell} ${classes.stationColumn}`}
+              >
                 <TableSortLabel
                   active={sortField === 'station_name'}
                   direction={
@@ -304,7 +335,9 @@ function AnticipatoryActionFloodPanel() {
                   {t('Gauge station')}
                 </TableSortLabel>
               </TableCell>
-              <TableCell className={classes.headerCell}>
+              <TableCell
+                className={`${classes.headerCell} ${classes.dateColumn}`}
+              >
                 <TableSortLabel
                   active={sortField === 'date'}
                   direction={sortField === 'date' ? sortDirection : 'asc'}
@@ -365,14 +398,22 @@ function AnticipatoryActionFloodPanel() {
                           riskLevel={stationData.risk_level}
                           size={16}
                         />
-                        <Typography>
-                          {stationData.phase
-                            ? `${t(
-                                stationData.phase === 'activation'
-                                  ? 'Activation'
-                                  : 'Readiness',
-                              )} · ${t(stationData.risk_level)}`
-                            : t(stationData.risk_level)}
+                        <Typography className={classes.statusLabel}>
+                          {stationData.phase ? (
+                            <>
+                              <span>
+                                {t(
+                                  stationData.phase === 'activation'
+                                    ? 'Activation'
+                                    : 'Readiness',
+                                )}{' '}
+                                ·
+                              </span>{' '}
+                              <span>{t(stationData.risk_level)}</span>
+                            </>
+                          ) : (
+                            t(stationData.risk_level)
+                          )}
                         </Typography>
                       </div>
                     ) : (
