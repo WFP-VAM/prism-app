@@ -415,20 +415,13 @@ const DateSelector = memo(() => {
       return {
         value: date.getTime(),
         label: dateStrToUpperCase(
-          format(date, 'PP', {
+          format(utcDay, 'PP', {
             locale: locales[locale],
-          }),
-        ),
-        month: dateStrToUpperCase(
-          format(date, DateFormat.ShortMonthYear, {
-            locale: locales[locale],
-          format(utcDay, DateFormat.MonthFirst, {
-            locale: locales[locale as keyof typeof locales],
           }),
         ),
         month: dateStrToUpperCase(
           format(utcDay, DateFormat.ShortMonthYear, {
-            locale: locales[locale as keyof typeof locales],
+            locale: locales[locale],
           }),
         ),
         date: getFormattedDate(date, 'default') as string,

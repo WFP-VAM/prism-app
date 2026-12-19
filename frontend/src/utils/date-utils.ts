@@ -345,7 +345,6 @@ export const getFormattedDate = (
     // Example: "Jun 30"
     case 'monthDay':
       return new Date(date).toLocaleString(getLocale(), {
-      return new Date(date).toLocaleString('default', {
         month: 'short',
         day: 'numeric',
         timeZone: 'UTC',
