@@ -421,6 +421,17 @@ describe('MapExportLayout', () => {
         </ThemeProvider>
       </Provider>,
     );
-    expect(getByText(/Test Title - 09-30-2024/)).toBeInTheDocument();
+    // LTR isolates around the date are invisible but break a plain text match.
+    expect(
+      getByText((_, node) => {
+        if (!node || node.children.length > 0) {
+          return false;
+        }
+        return (
+          (node.textContent ?? '').replace(/[\u2066\u2069]/g, '') ===
+          'Test Title - 30-Sep-2024'
+        );
+      }),
+    ).toBeInTheDocument();
   });
 });

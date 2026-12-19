@@ -46,6 +46,7 @@ import React, {
 } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { formatCoverageRange } from 'utils/date-utils';
+import { useDateLocale } from 'utils/dateLocale';
 import { DateFormat } from 'utils/name-utils';
 import { getUrlKey, useUrlHistory } from 'utils/url-utils';
 import { useMapState } from 'utils/useMapState';
@@ -118,6 +119,7 @@ const LegendItem = memo(
     ]);
 
     const { t } = useSafeTranslation();
+    const dateLocale = useDateLocale();
 
     const openOpacity = (event: React.MouseEvent<HTMLButtonElement>) => {
       setOpacityEl(event.currentTarget);
@@ -322,10 +324,11 @@ const LegendItem = memo(
         formatCoverageRange(
           dateCoverage?.startDate,
           dateCoverage?.endDate,
+          // Same numeric format as the export title/footer coverage text.
           DateFormat.DayFirstHyphenMonthName,
-          t('date_locale'),
+          dateLocale,
         ),
-      [dateCoverage, t],
+      [dateCoverage, dateLocale],
     );
 
     const legendCard = (

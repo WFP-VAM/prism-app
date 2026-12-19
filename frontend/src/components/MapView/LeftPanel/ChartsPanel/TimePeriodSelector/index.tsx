@@ -10,6 +10,7 @@ import { DateRangeRounded } from '@material-ui/icons';
 import { useSafeTranslation } from 'i18n';
 import React, { memo } from 'react';
 import DatePicker from 'react-datepicker';
+import { useDatePickerLocale } from 'utils/dateLocale';
 
 const useStyles = makeStyles(() =>
   createStyles({
@@ -52,6 +53,7 @@ const TimePeriodSelector = memo(
   }: TimePeriodSelectorProps) => {
     const styles = useStyles();
     const { t } = useSafeTranslation();
+    const datePickerLocale = useDatePickerLocale();
 
     return (
       <Box className={styles.wrapper} style={wrapperStyle}>
@@ -66,7 +68,7 @@ const TimePeriodSelector = memo(
               {`${t(startLabel)}: `}
             </Typography>
             <DatePicker
-              locale={t('date_locale')}
+              locale={datePickerLocale}
               dateFormat="PP"
               selected={startDate ? new Date(startDate) : null}
               onChange={(date: Date | null) =>
@@ -98,7 +100,7 @@ const TimePeriodSelector = memo(
               {`${t(endLabel)}: `}
             </Typography>
             <DatePicker
-              locale={t('date_locale')}
+              locale={datePickerLocale}
               dateFormat="PP"
               selected={endDate ? new Date(endDate) : null}
               onChange={(date: Date | null) =>

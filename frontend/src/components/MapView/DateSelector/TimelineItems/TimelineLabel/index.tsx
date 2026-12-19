@@ -22,11 +22,13 @@ function TimelineLabel({
       >
         {format(
           date.value,
-          date.month.includes('Jan')
+          // Show the year on January; compare the month number, not the
+          // (localized) month name.
+          new Date(date.value).getUTCMonth() === 0
             ? DateFormat.ShortMonthYear
             : DateFormat.ShortMonth,
           {
-            locale: locales[locale as keyof typeof locales],
+            locale: locales[locale],
           },
         )}
       </Typography>
