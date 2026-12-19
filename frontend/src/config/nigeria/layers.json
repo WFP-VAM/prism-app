@@ -495,17 +495,6 @@
     },
     "base_url": "https://api.earthobservation.vam.wfp.org/ows/",
     "date_interval": "days",
-    "chart_data": {
-      "fields": [
-        { "key": "rfq", "label": "Rainfall anomaly", "color": "#375692" },
-        {
-          "key": "rfq_avg",
-          "label": "Normal",
-          "fallback": 100,
-          "color": "#eb3223"
-        }
-      ]
-    },
     "opacity": 0.7,
     "legend_text": "10-day precipitation anomaly compared to the long term average. Derived from [CHIRPS (UCSB Climate Hazards Group)](https://www.chc.ucsb.edu/data/chirps).",
     "legend": [
@@ -591,17 +580,6 @@
     "base_url": "https://api.earthobservation.vam.wfp.org/ows/",
     "date_interval": "days",
     "opacity": 0.7,
-    "chart_data": {
-      "fields": [
-        { "key": "r1q", "label": "Rainfall anomaly", "color": "#375692" },
-        {
-          "key": "rfq_avg",
-          "label": "Normal",
-          "fallback": 100,
-          "color": "#eb3223"
-        }
-      ]
-    },
     "legend_text": "Monthly precipitation anomaly compared to the long term average. Derived from [CHIRPS (UCSB Climate Hazards Group)](https://www.chc.ucsb.edu/data/chirps).",
     "legend": [
       {
@@ -683,17 +661,6 @@
     "base_url": "https://api.earthobservation.vam.wfp.org/ows/",
     "date_interval": "days",
     "opacity": 0.7,
-    "chart_data": {
-      "fields": [
-        { "key": "r3q", "label": "Rainfall anomaly", "color": "#375692" },
-        {
-          "key": "rfq_avg",
-          "label": "Normal",
-          "fallback": 100,
-          "color": "#eb3223"
-        }
-      ]
-    },
     "legend_text": "3-month precipitation anomaly compared to the long term average. Derived from [CHIRPS (UCSB Climate Hazards Group)](https://www.chc.ucsb.edu/data/chirps).",
     "legend": [
       {
@@ -3112,17 +3079,6 @@
     "date_interval": "days",
     "additional_query_params": {
       "styles": "viq_13_50_150"
-    },
-    "chart_data": {
-      "fields": [
-        { "key": "viq", "label": "NDVI anomaly", "color": "#5e803f" },
-        {
-          "key": "viq_avg",
-          "label": "Normal",
-          "color": "#eb3223",
-          "fallback": 100
-        }
-      ]
     },
     "opacity": 0.7,
     "legend_text": "NDVI anomaly compared to long term average",

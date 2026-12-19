@@ -287,17 +287,6 @@
     "additional_query_params": {
       "styles": "rfq_14_20_400"
     },
-    "chart_data": {
-      "fields": [
-        { "key": "r1q", "label": "Rainfall anomaly", "color": "#375692" },
-        {
-          "key": "rfq_avg",
-          "label": "Normal",
-          "fallback": 100,
-          "color": "#eb3223"
-        }
-      ]
-    },
     "base_url": "https://api.earthobservation.vam.wfp.org/ows/",
     "date_interval": "days",
     "opacity": 0.7,
@@ -326,17 +315,6 @@
     "base_url": "https://api.earthobservation.vam.wfp.org/ows/",
     "additional_query_params": {
       "styles": "rfq_14_20_400"
-    },
-    "chart_data": {
-      "fields": [
-        { "key": "r3q", "label": "Rainfall anomaly", "color": "#375692" },
-        {
-          "key": "rfq_avg",
-          "label": "Normal",
-          "fallback": 100,
-          "color": "#eb3223"
-        }
-      ]
     },
     "date_interval": "days",
     "opacity": 0.7,
@@ -1198,17 +1176,6 @@
     "date_interval": "days",
     "additional_query_params": {
       "styles": "viq_13_50_150"
-    },
-    "chart_data": {
-      "fields": [
-        { "key": "viq", "label": "NDVI anomaly", "color": "#5e803f" },
-        {
-          "key": "viq_avg",
-          "label": "Normal",
-          "color": "#eb3223",
-          "fallback": 100
-        }
-      ]
     },
     "opacity": 0.7,
     "legend_text": "NDVI Anomaly compared to LTA",

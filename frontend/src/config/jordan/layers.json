@@ -84,77 +84,13 @@
     }
   },
   "rainfall_dekad": {},
-  "rain_anomaly_dekad": {
-    "chart_data": {
-      "fields": [
-        {
-          "key": "rfq",
-          "label": "Rainfall anomaly",
-          "color": "#375692"
-        },
-        {
-          "key": "rfq_avg",
-          "label": "Normal",
-          "fallback": 100,
-          "color": "#eb3223"
-        }
-      ]
-    }
-  },
+  "rain_anomaly_dekad": {},
   "rainfall_agg_1month": {},
-  "rain_anomaly_1month": {
-    "chart_data": {
-      "fields": [
-        {
-          "key": "r1q",
-          "label": "Rainfall anomaly",
-          "color": "#375692"
-        },
-        {
-          "key": "rfq_avg",
-          "label": "Normal",
-          "fallback": 100,
-          "color": "#eb3223"
-        }
-      ]
-    }
-  },
+  "rain_anomaly_1month": {},
   "rainfall_agg_3month": {},
-  "rain_anomaly_3month": {
-    "chart_data": {
-      "fields": [
-        {
-          "key": "r3q",
-          "label": "Rainfall anomaly",
-          "color": "#375692"
-        },
-        {
-          "key": "rfq_avg",
-          "label": "Normal",
-          "fallback": 100,
-          "color": "#eb3223"
-        }
-      ]
-    }
-  },
+  "rain_anomaly_3month": {},
   "ndvi_dekad": {},
-  "ndvi_dekad_anomaly": {
-    "chart_data": {
-      "fields": [
-        {
-          "key": "viq",
-          "label": "NDVI anomaly",
-          "color": "#5e803f"
-        },
-        {
-          "key": "viq_avg",
-          "label": "Normal",
-          "color": "#eb3223",
-          "fallback": 100
-        }
-      ]
-    }
-  },
+  "ndvi_dekad_anomaly": {},
   "male_unemployment": {
     "title": "Male unemployment",
     "type": "admin_level_data",
