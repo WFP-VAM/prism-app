@@ -1,4 +1,5 @@
 import { ChartLatestPeriod } from 'config/types';
+import timezoneMock from 'timezone-mock';
 
 import {
   binaryFind,
@@ -10,7 +11,11 @@ import {
   getFormattedDate,
   getLatestPeriodRange,
   getTimeInMilliseconds,
+  latestSelectableDate,
+  pickerDateToUtcNoon,
+  pickerDayKey,
   StartEndDate,
+  utcTimestampToPickerDate,
 } from './date-utils';
 
 describe('Test buildDateItemsFromStartEndDates', () => {
@@ -209,16 +214,55 @@ describe('dateWithoutTime / datesAreEqualWithoutTime (PR #1781 calendar & inters
     expect(process.env.TZ).toBe('UTC');
 
     const layerDisplayMs = Date.UTC(2024, 8, 1, 12, 0, 0);
-    const utcDate = new Date(layerDisplayMs);
-    const pickerDay = new Date(
-      utcDate.getUTCFullYear(),
-      utcDate.getUTCMonth(),
-      utcDate.getUTCDate(),
-    );
+    const pickerDay = utcTimestampToPickerDate(layerDisplayMs);
 
     const includedDatesSet = new Set([dateWithoutTime(layerDisplayMs)]);
-    expect(includedDatesSet.has(dateWithoutTime(pickerDay))).toBe(true);
+    expect(includedDatesSet.has(pickerDayKey(pickerDay))).toBe(true);
   });
+});
+
+describe('date picker days across timezones', () => {
+  // Layer dates are 12:00 UTC. The picker shows that UTC day as a local date.
+  // At UTC+12 and beyond, local midnight of that day is the previous UTC day.
+  const layerDisplayMs = Date.UTC(2024, 5, 1, 12, 0, 0);
+
+  afterEach(() => {
+    timezoneMock.unregister();
+  });
+
+  test.each(['US/Pacific', 'Etc/GMT-12', 'Etc/GMT-13', 'Etc/GMT-14'] as const)(
+    'maps the picker day back to 12:00 UTC in %s',
+    timezone => {
+      timezoneMock.register(timezone);
+      const pickerDay = utcTimestampToPickerDate(layerDisplayMs);
+
+      expect(pickerDay.getFullYear()).toBe(2024);
+      expect(pickerDay.getMonth()).toBe(5);
+      expect(pickerDay.getDate()).toBe(1);
+      expect(pickerDayKey(pickerDay)).toBe(dateWithoutTime(layerDisplayMs));
+      expect(pickerDateToUtcNoon(pickerDay).getTime()).toBe(layerDisplayMs);
+    },
+  );
+});
+
+describe('getFormattedDate across timezones', () => {
+  // Layer dates are 12:00 UTC, which is the next local day at UTC+12 and beyond.
+  const layerDate = Date.UTC(2026, 9, 1, 12, 0, 0);
+
+  afterEach(() => {
+    timezoneMock.unregister();
+  });
+
+  test.each(['US/Pacific', 'Etc/GMT-12', 'Etc/GMT-13', 'Etc/GMT-14'] as const)(
+    'formats the UTC day in %s',
+    timezone => {
+      timezoneMock.register(timezone);
+      expect(getFormattedDate(layerDate, 'monthDay')).toBe('Oct 1');
+      expect(getFormattedDate(layerDate, 'locale', 'en-US')).toBe(
+        'October 1, 2026',
+      );
+    },
+  );
 });
 
 describe('can find closest date', () => {
@@ -243,6 +287,33 @@ describe('can find closest date', () => {
     ],
     result: '2023-12-11T12:00:00.000Z',
   };
+});
+
+describe('latestSelectableDate', () => {
+  const now = Date.UTC(2026, 10, 21, 12);
+
+  test('empty list returns now', () => {
+    expect(latestSelectableDate([], now).getTime()).toBe(now);
+  });
+
+  test('all past dates return now', () => {
+    const past = [
+      Date.UTC(2026, 10, 1, 12),
+      new Date(Date.UTC(2026, 10, 11, 12)),
+    ];
+    expect(latestSelectableDate(past, now).getTime()).toBe(now);
+  });
+
+  test('future dates return the latest timestamp', () => {
+    const dates = [
+      Date.UTC(2026, 10, 11, 12),
+      new Date(Date.UTC(2026, 10, 25, 12)),
+      Date.UTC(2026, 10, 21, 12),
+    ];
+    expect(latestSelectableDate(dates, now).getTime()).toBe(
+      Date.UTC(2026, 10, 25, 12),
+    );
+  });
 });
 
 describe('getLatestPeriodRange', () => {

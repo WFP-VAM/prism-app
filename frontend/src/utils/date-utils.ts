@@ -37,6 +37,54 @@ export const datesAreEqualWithoutTime = (
   );
 };
 
+/**
+ * Local midnight whose year, month, and day match the UTC calendar day.
+ * The date picker displays and compares local dates, while layer dates are
+ * stored at 12:00 UTC. At UTC+12 and beyond, that instant is already the next
+ * local day, so the picker must be given this local date instead.
+ */
+export const utcTimestampToPickerDate = (time: number): Date => {
+  const utcDate = new Date(time);
+  return new Date(
+    utcDate.getUTCFullYear(),
+    utcDate.getUTCMonth(),
+    utcDate.getUTCDate(),
+  );
+};
+
+/**
+ * 12:00 UTC on the calendar day shown by a date-picker cell.
+ * react-datepicker passes local midnight, which at UTC+12 and beyond is still
+ * the previous UTC day.
+ */
+export const pickerDateToUtcNoon = (date: Date): Date =>
+  new Date(
+    Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 12, 0, 0, 0),
+  );
+
+/** UTC-midnight key for the calendar day shown by a date-picker cell. */
+export const pickerDayKey = (date: Date): number =>
+  Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+
+/**
+ * Latest date a calendar may select.
+ * Today when the list is empty or every date is in the past.
+ * The latest available date when that date is still ahead (forecasts).
+ */
+export const latestSelectableDate = (
+  dates: ReadonlyArray<Date | number>,
+  now: number = Date.now(),
+): Date => {
+  let max = now;
+  for (const date of dates) {
+    const time = date instanceof Date ? date.getTime() : date;
+    if (time > max) {
+      max = time;
+    }
+  }
+  return new Date(max);
+};
+
 function diffInDays(date1: Date, date2: Date) {
   // Normalize both dates to midnight UTC
   const d1 = new Date(
@@ -62,7 +110,7 @@ function diffInDays(date1: Date, date2: Date) {
 export const generateDatesRange = (startDate: Date, endDate: Date): number[] =>
   Array.from({ length: diffInDays(startDate, endDate) + 1 }, (_, index) => {
     const clone = new Date(startDate.getTime());
-    clone.setDate(startDate.getDate() + index);
+    clone.setUTCDate(startDate.getUTCDate() + index);
     return clone.getTime();
   });
 
@@ -234,9 +282,9 @@ export const getFormattedDate = (
     // Example: "Jun 30"
     case 'monthDay':
       return new Date(date).toLocaleString('default', {
-        year: undefined,
         month: 'short',
         day: 'numeric',
+        timeZone: 'UTC',
       });
 
     // Example: "Jun 30, 1999"
@@ -295,6 +343,7 @@ export const getFormattedDate = (
         year: 'numeric',
         month: 'long',
         day: 'numeric',
+        timeZone: 'UTC',
       });
 
     default:
@@ -439,13 +488,13 @@ export const getSeasonBounds = (
     }
     return null;
   }
-  const monthIndex = date.getMonth();
+  const monthIndex = date.getUTCMonth();
   const foundSeason = SEASON_MAP.find(
     season => season[0] <= monthIndex && monthIndex <= season[1],
   ) as [number, number];
   return {
-    start: new Date(date.getFullYear(), foundSeason[0], 1),
-    end: new Date(date.getFullYear(), foundSeason[1] + 1, 1),
+    start: new Date(Date.UTC(date.getUTCFullYear(), foundSeason[0], 1)),
+    end: new Date(Date.UTC(date.getUTCFullYear(), foundSeason[1] + 1, 1)),
   };
 };
 
