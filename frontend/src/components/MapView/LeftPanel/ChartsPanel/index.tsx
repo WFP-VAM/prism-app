@@ -201,16 +201,33 @@ const ChartsPanel = memo(() => {
     setChartMaxDateRange(['', '']);
   }
 
-  // Reset slider when charts' date changes
+  // Reset slider whenever the set of displayed charts changes (dates, layers,
+  // locations or compare mode). maxDataTicks and chartMaxDateRange only ever
+  // grow while charts report into them, so stale values from a previous
+  // selection would otherwise slice new datasets at the wrong rows and render
+  // empty charts. Mounted charts re-report because their effects depend on
+  // chartMaxDateRange.
+  const selectedLayersKey = selectedLayerTitles.join('|');
   useEffect(() => {
     resetSlider();
-  }, [startDate1, endDate1]);
-
-  useEffect(() => {
-    if (selectedLayerTitles.length === 0) {
-      resetSlider();
-    }
-  }, [selectedLayerTitles.length]);
+  }, [
+    startDate1,
+    endDate1,
+    selectedLayersKey,
+    compareLocations,
+    adminProperties,
+    secondAdminProperties,
+    adminLevel,
+    admin0Key,
+    admin1Key,
+    admin2Key,
+    admin3Key,
+    secondAdminLevel,
+    secondAdmin0Key,
+    secondAdmin1Key,
+    secondAdmin2Key,
+    secondAdmin3Key,
+  ]);
 
   useEffect(() => {
     const start = maxDataTicks - oneYearInTicks;
