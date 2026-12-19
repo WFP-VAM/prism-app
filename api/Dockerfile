@@ -63,9 +63,14 @@ RUN poetry run python /tmp/patch_pip_vendor_cves.py && rm -f /tmp/patch_pip_vend
 # GStreamer "bad" codecs not required for headless map export. Security updates were
 # applied in the first apt layer.
 # Must run before Playwright: autoremove after install-deps strips Chromium runtime libraries.
-RUN DEBIAN_FRONTEND=noninteractive apt-get purge -y \
+# The apt lists are gone by now, and without them apt-get fails on names that are not
+# installed (the GStreamer packages may be absent), so purge only what dpkg has installed.
+RUN pkgs="$(dpkg-query -W -f='${db:Status-Status} ${Package}\n' \
       build-essential python3-dev linux-libc-dev libpq-dev \
-      gstreamer1.0-plugins-bad libgstreamer-plugins-bad1.0-0 && \
+      gstreamer1.0-plugins-bad libgstreamer-plugins-bad1.0-0 2>/dev/null \
+      | awk '$1 == "installed" {print $2}')" && \
+    echo "purging:" $pkgs && \
+    DEBIAN_FRONTEND=noninteractive apt-get purge -y $pkgs && \
     rm -f /usr/bin/pebble && \
     DEBIAN_FRONTEND=noninteractive apt-get autoremove -y && \
     apt-get clean && \
