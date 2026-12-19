@@ -498,13 +498,14 @@ function getStartAndEndDateFromValidityOrCoverageDefinition(
 
   if (mode === DatesPropagation.DAYS) {
     // If mode is "days", adjust dates directly based on the duration
-    startDate.setDate(startDate.getDate() - (backward || 0));
-    endDate.setDate(endDate.getDate() + (forward || 0));
+    startDate.setUTCDate(startDate.getUTCDate() - (backward || 0));
+    endDate.setUTCDate(endDate.getUTCDate() + (forward || 0));
     // For "dekad" mode, calculate start and end dates based on backward and forward dekads
     // Dekads are 10-day periods, so we adjust dates accordingly
   } else if (mode === DatesPropagation.DEKAD) {
     const DekadStartingDays = [1, 11, 21];
-    const startDayOfTheDekad = startDate.getDate();
+    // Use UTC: 12:00 UTC is already the next day locally at UTC+12 and beyond.
+    const startDayOfTheDekad = startDate.getUTCDate();
     if (!DekadStartingDays.includes(startDayOfTheDekad)) {
       throw Error(
         'publishing day for dekad layers is expected to be 1, 11, 21.',
@@ -518,15 +519,15 @@ function getStartAndEndDateFromValidityOrCoverageDefinition(
     if (forward) {
       const newDekadEndIndex = (dekadStartIndex + forward) % 3;
       const nMonthsForward = Math.floor((dekadStartIndex + forward) / 3);
-      endDate.setDate(DekadStartingDays[newDekadEndIndex]);
-      endDate.setMonth(endDate.getMonth() + nMonthsForward);
-      endDate.setDate(endDate.getDate() - 1);
+      endDate.setUTCDate(DekadStartingDays[newDekadEndIndex]);
+      endDate.setUTCMonth(endDate.getUTCMonth() + nMonthsForward);
+      endDate.setUTCDate(endDate.getUTCDate() - 1);
     }
     if (backward) {
       const newDekadStartIndex: number = (dekadStartIndex - backward + 3) % 3;
       const nMonthsBackward = Math.floor((dekadStartIndex - backward) / 3);
-      startDate.setDate(DekadStartingDays.at(newDekadStartIndex)!);
-      startDate.setMonth(startDate.getMonth() + nMonthsBackward);
+      startDate.setUTCDate(DekadStartingDays.at(newDekadStartIndex)!);
+      startDate.setUTCMonth(startDate.getUTCMonth() + nMonthsBackward);
     }
   } else if (mode === DatesPropagation.SEASON) {
     if (seasons) {
