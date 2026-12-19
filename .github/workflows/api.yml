@@ -6,21 +6,12 @@ on:
     paths:
       - "api/**"
       - ".github/workflows/api.yml"
-      # make api-test builds this image and mounts common/.
-      - "frontend/Dockerfile"
-      - "frontend/package.json"
-      - "frontend/yarn.lock"
-      - "common/**"
   push:
     branches:
       - master
     paths:
       - "api/**"
       - ".github/workflows/api.yml"
-      - "frontend/Dockerfile"
-      - "frontend/package.json"
-      - "frontend/yarn.lock"
-      - "common/**"
 
 # Cancel a PR run when a newer commit is pushed. Master runs queue.
 concurrency:
@@ -138,8 +129,21 @@ jobs:
             image_tag: prism-ci-export-map-worker:trivy
     steps:
       - uses: actions/checkout@v4
+      - name: ISO week for apt refresh
+        id: week
+        run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      # Same cache scope and build args as api_build, so the two jobs share layers.
       - name: Build ${{ matrix.image_label }} image
-        run: docker build -f "api/${{ matrix.dockerfile }}" -t "${{ matrix.image_tag }}" api
+        uses: docker/build-push-action@v6
+        with:
+          context: api
+          file: api/${{ matrix.dockerfile }}
+          tags: ${{ matrix.image_tag }}
+          load: true
+          build-args: APT_REFRESH=${{ steps.week.outputs.week }}
+          cache-from: type=gha,scope=${{ matrix.image_label }}-image
+          cache-to: type=gha,scope=${{ matrix.image_label }}-image,mode=max
       - name: Worker entrypoint import smoke
         if: matrix.image_label == 'export-map-worker'
         run: |
@@ -163,15 +167,26 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Install Docker Compose
-        run: |
-          DOCKER_CONFIG=${DOCKER_CONFIG:-$HOME/.docker}
-          mkdir -p $DOCKER_CONFIG/cli-plugins
-          curl -SL https://github.com/docker/compose/releases/download/v2.20.3/docker-compose-`uname -s`-`uname -m` -o $DOCKER_CONFIG/cli-plugins/docker-compose
-          chmod +x $DOCKER_CONFIG/cli-plugins/docker-compose
-          docker compose version
-      - name: Build containers
-        run: cd api && make ci-build
+      - name: ISO week for apt refresh
+        id: week
+        run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      # Layer cache in the GitHub Actions cache. Without it every run rebuilt the
+      # image from scratch (~7 min, mostly the apt upgrade from a slow mirror).
+      # The tag is the name compose gives the api service, so `make api-test`
+      # starts this image instead of building again.
+      - name: Build api image
+        uses: docker/build-push-action@v6
+        with:
+          context: api
+          file: api/Dockerfile
+          tags: api-api:latest
+          load: true
+          build-args: APT_REFRESH=${{ steps.week.outputs.week }}
+          cache-from: type=gha,scope=api-image
+          cache-to: type=gha,scope=api-image,mode=max
+      - name: Pull test database image
+        run: cd api && docker compose -f docker-compose.yml -f docker-compose.test.yml pull testdb
       - name: Run tests
         run: cd api && make api-test
 

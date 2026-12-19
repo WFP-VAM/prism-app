@@ -35,7 +35,9 @@ services:
 
   frontend:
     # small wrapper around the frontend code to make it easier to run
-    # python tests against it
+    # python tests against it. Only test_download_report (xfail) uses it, so
+    # `make api-test` leaves it out. Opt in with `--profile frontend`.
+    profiles: ["frontend"]
     build:
       context: ..
       dockerfile: ./frontend/Dockerfile

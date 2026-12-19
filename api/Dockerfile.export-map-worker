@@ -27,7 +27,11 @@ RUN pip install --no-cache-dir --upgrade 'pip>=26.2' 'setuptools>=84.1.0' 'wheel
 # Security updates + trim packages not needed for headless Chromium (Xvfb/Xorg CVE noise,
 # dev headers, optional GStreamer "bad" codecs). Before Playwright so autoremove cannot
 # strip browser runtime libraries.
-RUN apt-get update \
+# Changing APT_REFRESH re-runs this layer. CI passes the ISO week so cached
+# images pick up security updates weekly.
+ARG APT_REFRESH=
+RUN echo "apt refresh: ${APT_REFRESH}" \
+    && apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get -y upgrade \
     && DEBIAN_FRONTEND=noninteractive apt-get purge -y \
          linux-libc-dev \
