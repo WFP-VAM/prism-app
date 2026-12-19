@@ -391,8 +391,10 @@ export type DatasetField = {
   pointRadius?: number;
 };
 
+// Built from a layer's `chart_data` (usually in shared/layers.json). `levels`
+// falls back to the country's `chartLevels` in prism.json; see getRawLayers.
 type DatasetProps = {
-  url: string;
+  url?: string; // Defaults to CHART_API_URL.
   levels: DatasetLevel[];
   type: ChartType;
   fields: DatasetField[]; // Dataset fields from json response.
