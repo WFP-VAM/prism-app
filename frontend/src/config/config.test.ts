@@ -113,3 +113,74 @@ describe('Config Map', () => {
     });
   });
 });
+
+describe('Chart config', () => {
+  const countries = Object.keys(configMap) as Country[];
+
+  const chartLayersFor = (country: Country) =>
+    Object.entries(getRawLayers(country)).filter(
+      ([, layer]) => layer.chart_data,
+    );
+
+  // First-feature properties of each local boundary file used by a country.
+  const boundaryPropertiesFor = (country: Country) =>
+    Object.values(getRawLayers(country))
+      .filter(layer => layer.type === 'boundary' && layer.path)
+      .map(layer => `./public/${layer.path.replace(/^\//, '')}`)
+      .filter(file => fs.existsSync(file))
+      .map(
+        file =>
+          JSON.parse(fs.readFileSync(file, 'utf8')).features[0]?.properties ??
+          {},
+      );
+
+  it('resolves levels, fields and type for every chart layer', () => {
+    countries.forEach(country => {
+      chartLayersFor(country).forEach(([key, layer]) => {
+        const { levels, fields, type } = layer.chart_data;
+        const context = `${country}/${key}`;
+        expect([context, levels?.length > 0]).toEqual([context, true]);
+        expect([context, fields?.length > 0]).toEqual([context, true]);
+        expect([context, Boolean(type)]).toEqual([context, true]);
+      });
+    });
+  });
+
+  it('uses chart level ids that exist in the boundary file', () => {
+    countries.forEach(country => {
+      const boundaryProperties = boundaryPropertiesFor(country);
+      if (boundaryProperties.length === 0) {
+        // Boundary files hosted remotely (e.g. global, universal).
+        return;
+      }
+      chartLayersFor(country).forEach(([key, layer]) => {
+        layer.chart_data.levels.forEach(({ id }: { id: string }) => {
+          const found = boundaryProperties.some(props => id in props);
+          expect([`${country}/${key}`, id, found]).toEqual([
+            `${country}/${key}`,
+            id,
+            true,
+          ]);
+        });
+      });
+    });
+  });
+
+  it('drops shared chart_data for countries without chartLevels', () => {
+    // cuba uses rainfall_dekad, which has shared chart_data, but no chartLevels.
+    expect(getRawLayers('cuba').rainfall_dekad.chart_data).toBeUndefined();
+  });
+
+  it('fills levels from chartLevels in prism.json', () => {
+    expect(getRawLayers('mozambique').rainfall_dekad.chart_data.levels).toEqual(
+      configMap.mozambique.appConfig.chartLevels,
+    );
+  });
+
+  it('replaces shared chart fields instead of merging by index', () => {
+    // cameroon overrides rain_anomaly_dekad fields without min/max values.
+    const [rainfall] =
+      getRawLayers('cameroon').rain_anomaly_dekad.chart_data.fields;
+    expect(rainfall).not.toHaveProperty('maxValue');
+  });
+});
