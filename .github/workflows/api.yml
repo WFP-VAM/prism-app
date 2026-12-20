@@ -14,8 +14,11 @@ on:
       - ".github/workflows/api.yml"
   # Weekly apt refresh: APT_REFRESH is the ISO week, so a warm cache still
   # rebuilds once a week and Trivy sees current packages even with no api/ push.
+  # Runs just after the ISO week starts (Monday 00:00 UTC): until it writes the
+  # new week's cache, PR runs rebuild the apt layers. Off the hour because
+  # GitHub delays scheduled runs at :00.
   schedule:
-    - cron: "0 6 * * 1"
+    - cron: "7 0 * * 1"
 
 # Cancel a PR run when a newer commit is pushed. Master runs queue.
 concurrency:
@@ -137,7 +140,8 @@ jobs:
         id: week
         run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
       - uses: docker/setup-buildx-action@v3
-      # Same cache scope and build args as api_build, so the two jobs share layers.
+      # Same cache scope and build args as api_build, so the two jobs share layers
+      # (api_build writes the api scope; this job reads it).
       - name: Build ${{ matrix.image_label }} image
         uses: docker/build-push-action@v6
         with:
@@ -149,9 +153,11 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.image_label }}-image
           # PRs restore the master cache and do not write: PR caches count toward
           # the 10 GB repo limit and would evict yarn and Docker layers.
+          # The api scope is written by api_build only, so master does not upload
+          # the same ~2 GB twice.
           # ignore-error: a cache write failure must not fail a successful build
           # (fork PRs and quota errors).
-          cache-to: ${{ github.event_name != 'pull_request' && format('type=gha,scope={0}-image,mode=max,ignore-error=true', matrix.image_label) || '' }}
+          cache-to: ${{ github.event_name != 'pull_request' && matrix.image_label != 'api' && format('type=gha,scope={0}-image,mode=max,ignore-error=true', matrix.image_label) || '' }}
       - name: Worker entrypoint import smoke
         if: matrix.image_label == 'export-map-worker'
         run: |
