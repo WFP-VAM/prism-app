@@ -2,8 +2,7 @@
 
 - PRISM frontends: allowed to make signed-in (credentialed) browser calls, used
   as post-login redirect and map export targets, and allowed as /stats hosts
-  (they serve their own admin boundary files). Amplify apps and custom country
-  sites are listed in prism_app/amplify_apps.py.
+  (they serve their own admin boundary files).
 - Data servers: other hosts /stats may download rasters, zones, masks and WFS
   responses from.
 """
@@ -15,14 +14,41 @@ import re
 from typing import Final
 from urllib.parse import urlparse
 
-from prism_app.amplify_apps import AMPLIFY_APPS, CUSTOM_COUNTRY_SITES
-
 logger = logging.getLogger(__name__)
 
 # --- PRISM frontends --------------------------------------------------------
 
 # Any https site on these domains or their subdomains.
 FRONTEND_DOMAINS: Final[tuple[str, ...]] = ("wfp.org",)
+
+# Amplify apps, as ``{branch}.{app_id}.amplifyapp.com``. Country keys are labels
+# for reviewers. Ids: frontend deploy script (Amit Wadhwa, 2026-11).
+AMPLIFY_APPS: Final[dict[str, str]] = {
+    "afghanistan": "d3rltpbq0fyljk",
+    "bhutan": "dweuw5nfjpcns",
+    "cambodia": "d28gdhqlibsl20",
+    "colombia": "d7tkjmzt6jq5o",
+    "global": "dkst8jmmpydtp",
+    "honduras": "d1xqvx8hnyxahr",
+    "jordan": "d141seilg28x86",
+    "kyrgyzstan": "d7kap759re40a",
+    "lka": "d2mmxorgix2pzx",
+    "malawi": "d27zw5yecfcw25",
+    "mozambique": "dkr9o3t8h8nvn",
+    "myanmar": "d9os8651l510p",
+    "rbd": "d22me71owg663r",
+    "somalia": "d3751kz7vs7gzk",
+    "sudan": "dnlzkp6956kr2",
+    "tanzania": "d1nngr9o5p27li",
+    "zambia": "d373y8evtzjcbf",
+    "zimbabwe": "dsqr7eefkaq21",
+}
+
+# Hostnames for country sites that are not on Amplify and not under *.wfp.org.
+# Matched exactly and as a subdomain suffix.
+CUSTOM_COUNTRY_SITES: Final[dict[str, str]] = {
+    # "mozambique": "prism-website.example.com",
+}
 
 # Firebase Hosting sites of the prism-frontend project. Each also allows its
 # preview channels, ``{site}--{channel}.web.app``.
