@@ -16,6 +16,16 @@
     "logo": "/images/msd-logo.png"
   },
   "defaultDisplayBoundaries": ["admin_boundaries", "admin1_boundaries"],
+  "chartLevels": [
+    {
+      "level": "1",
+      "id": "dataviz_adm1_id"
+    },
+    {
+      "level": "2",
+      "id": "dataviz_adm2_id"
+    }
+  ],
   "categories": {
     "rainfall": {
       "MSD_rainfall_data": [
