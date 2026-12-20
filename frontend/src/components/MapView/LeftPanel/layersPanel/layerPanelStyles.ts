@@ -148,8 +148,8 @@ export const switchItemOpacityButtonSx = (
         bgcolor: '#4CA1AD',
         color: '#F2F2F2',
         '&:hover': {
-          bgcolor: '#4CA1AD',
-          color: '#4CA1AD',
+          bgcolor: '#3D8C97',
+          color: '#F2F2F2',
         },
       }
     : {}),

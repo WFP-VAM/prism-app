@@ -323,6 +323,11 @@ const theme = createTheme({
         input: {
           fontSize: '1rem',
         },
+        // The notch is sized in em of the input root (body1, 13px), while
+        // labels are 1rem. Match them so the outline clears the label.
+        notchedOutline: {
+          fontSize: '1rem',
+        },
       },
     },
     MuiToggleButton: {

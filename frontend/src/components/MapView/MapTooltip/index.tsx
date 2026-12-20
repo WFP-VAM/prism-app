@@ -116,6 +116,7 @@ const MapTooltip = memo(() => {
         latitude={popup.coordinates?.[1]}
         longitude={popup.coordinates?.[0]}
         sx={mapTooltipPopupSx}
+        maxWidth="40em"
         closeButton={false}
       >
         <IconButton
@@ -138,6 +139,8 @@ const MapTooltip = memo(() => {
       latitude={popup.coordinates?.[1]}
       longitude={popup.coordinates?.[0]}
       sx={mapTooltipPopupExpandedSx}
+      // maplibre sets max-width inline (240px by default), which beats sx
+      maxWidth="none"
       closeButton={false}
     >
       {adminLevel === undefined && (

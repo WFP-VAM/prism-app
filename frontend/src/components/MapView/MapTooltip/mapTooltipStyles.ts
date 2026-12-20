@@ -91,6 +91,8 @@ export const selectChartContainerSx = {
 export const selectLevelButtonSx = {
   '&&': {
     textTransform: 'none',
+    // v4 text buttons inherited the tooltip's white text; v5+ default to primary.
+    color: 'inherit',
   },
 } satisfies SxProps<Theme>;
 

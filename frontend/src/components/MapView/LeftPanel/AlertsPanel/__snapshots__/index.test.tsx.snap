@@ -56,7 +56,7 @@ exports[`renders as expected 1`] = `
               />
               <fieldset
                 aria-hidden="true"
-                class="MuiOutlinedInput-notchedOutline css-18p5xg2-MuiNotchedOutlined-root-MuiOutlinedInput-notchedOutline"
+                class="MuiOutlinedInput-notchedOutline css-fd92zy-MuiNotchedOutlined-root-MuiOutlinedInput-notchedOutline"
               >
                 <legend
                   class="css-1n64csd-MuiNotchedOutlined-root"
@@ -91,7 +91,7 @@ exports[`renders as expected 1`] = `
               />
               <fieldset
                 aria-hidden="true"
-                class="MuiOutlinedInput-notchedOutline css-18p5xg2-MuiNotchedOutlined-root-MuiOutlinedInput-notchedOutline"
+                class="MuiOutlinedInput-notchedOutline css-fd92zy-MuiNotchedOutlined-root-MuiOutlinedInput-notchedOutline"
               >
                 <legend
                   class="css-1n64csd-MuiNotchedOutlined-root"
@@ -160,7 +160,7 @@ exports[`renders as expected 1`] = `
               </svg>
               <fieldset
                 aria-hidden="true"
-                class="MuiOutlinedInput-notchedOutline css-18p5xg2-MuiNotchedOutlined-root-MuiOutlinedInput-notchedOutline"
+                class="MuiOutlinedInput-notchedOutline css-fd92zy-MuiNotchedOutlined-root-MuiOutlinedInput-notchedOutline"
               >
                 <legend
                   class="css-s5whni-MuiNotchedOutlined-root"
@@ -205,7 +205,7 @@ exports[`renders as expected 1`] = `
             />
             <fieldset
               aria-hidden="true"
-              class="MuiOutlinedInput-notchedOutline css-18p5xg2-MuiNotchedOutlined-root-MuiOutlinedInput-notchedOutline"
+              class="MuiOutlinedInput-notchedOutline css-fd92zy-MuiNotchedOutlined-root-MuiOutlinedInput-notchedOutline"
             >
               <legend
                 class="css-1n64csd-MuiNotchedOutlined-root"
@@ -245,7 +245,7 @@ exports[`renders as expected 1`] = `
             />
             <fieldset
               aria-hidden="true"
-              class="MuiOutlinedInput-notchedOutline css-18p5xg2-MuiNotchedOutlined-root-MuiOutlinedInput-notchedOutline"
+              class="MuiOutlinedInput-notchedOutline css-fd92zy-MuiNotchedOutlined-root-MuiOutlinedInput-notchedOutline"
             >
               <legend
                 class="css-1n64csd-MuiNotchedOutlined-root"
