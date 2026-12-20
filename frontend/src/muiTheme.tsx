@@ -235,6 +235,17 @@ const theme = createTheme({
         },
       },
     },
+    MuiAlert: {
+      styleOverrides: {
+        // Alert text uses body2, which this theme sets to small caps-style
+        // uppercase. Keep notifications in normal case as before.
+        root: {
+          fontSize: 13,
+          textTransform: 'none',
+          letterSpacing: 'normal',
+        },
+      },
+    },
     MuiTableSortLabel: {
       styleOverrides: {
         icon: {
