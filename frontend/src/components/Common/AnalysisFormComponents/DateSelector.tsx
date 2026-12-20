@@ -6,8 +6,13 @@ import {
 } from '@material-ui/core';
 import { DateRangeRounded } from '@material-ui/icons';
 import { useSafeTranslation } from 'i18n';
+import { useMemo } from 'react';
 import DatePicker from 'react-datepicker';
-import { latestSelectableDate } from 'utils/date-utils';
+import {
+  latestSelectableDate,
+  pickerDateToUtcNoon,
+  utcTimestampToPickerDate,
+} from 'utils/date-utils';
 
 interface DateSelectorProps {
   selectedDate: number | null;
@@ -27,10 +32,20 @@ function DateSelector({
   const classes = useStyles();
   const { t } = useSafeTranslation();
 
-  const maxDate = latestSelectableDate(availableDates);
+  // Available dates are 12:00 UTC, which is already the next local day at
+  // UTC+12 and beyond. The picker shows local days, so give it local dates
+  // with the same year, month and day as in UTC.
+  const pickerDates = useMemo(
+    () => availableDates.map(d => utcTimestampToPickerDate(d.getTime())),
+    [availableDates],
+  );
+  const maxDate = utcTimestampToPickerDate(
+    latestSelectableDate(availableDates).getTime(),
+  );
 
   const handleDateChange = (date: Date | null) => {
-    onDateChange(date?.getTime() || selectedDate);
+    // The cell's local day is the UTC day. Store 12:00 UTC, not local midnight.
+    onDateChange(date ? pickerDateToUtcNoon(date).getTime() : selectedDate);
   };
 
   return (
@@ -41,10 +56,9 @@ function DateSelector({
       <DatePicker
         locale={t('date_locale')}
         dateFormat="PP"
-        selected={selectedDate ? new Date(selectedDate) : null}
+        selected={selectedDate ? utcTimestampToPickerDate(selectedDate) : null}
         onChange={handleDateChange}
         maxDate={maxDate}
-        todayButton={t('Today')}
         peekNextMonth
         showMonthDropdown
         showYearDropdown
@@ -63,8 +77,17 @@ function DateSelector({
           />
         }
         popperClassName={classes.calendarPopper}
-        includeDates={availableDates}
-      />
+        includeDates={pickerDates}
+      >
+        {/* Built-in Today selects the local day. The calendar shows UTC days. */}
+        <button
+          type="button"
+          className="react-datepicker__today-button"
+          onClick={() => handleDateChange(utcTimestampToPickerDate(Date.now()))}
+        >
+          {t('Today')}
+        </button>
+      </DatePicker>
     </div>
   );
 }

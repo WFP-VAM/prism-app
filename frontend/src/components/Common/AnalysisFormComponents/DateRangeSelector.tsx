@@ -1,7 +1,12 @@
 import { Input, makeStyles, Typography } from '@material-ui/core';
 import { useSafeTranslation } from 'i18n';
+import { useMemo } from 'react';
 import DatePicker from 'react-datepicker';
-import { latestSelectableDate } from 'utils/date-utils';
+import {
+  latestSelectableDate,
+  pickerDateToUtcNoon,
+  utcTimestampToPickerDate,
+} from 'utils/date-utils';
 
 interface DateRangeSelectorProps {
   startDate: number | null;
@@ -23,15 +28,36 @@ function DateRangeSelector({
   const classes = useStyles();
   const { t } = useSafeTranslation();
 
-  const maxDate = latestSelectableDate(availableDates);
+  // Available dates are 12:00 UTC, which is already the next local day at
+  // UTC+12 and beyond. The picker shows local days, so give it local dates
+  // with the same year, month and day as in UTC.
+  const pickerDates = useMemo(
+    () => availableDates.map(d => utcTimestampToPickerDate(d.getTime())),
+    [availableDates],
+  );
+  const maxDate = utcTimestampToPickerDate(
+    latestSelectableDate(availableDates).getTime(),
+  );
 
+  // The cell's local day is the UTC day. Store 12:00 UTC, not local midnight.
   const handleStartDateChange = (date: Date | null) => {
-    onStartDateChange(date?.getTime() || startDate);
+    onStartDateChange(date ? pickerDateToUtcNoon(date).getTime() : startDate);
   };
 
   const handleEndDateChange = (date: Date | null) => {
-    onEndDateChange(date?.getTime() || endDate);
+    onEndDateChange(date ? pickerDateToUtcNoon(date).getTime() : endDate);
   };
+
+  // Built-in Today selects the local day. The calendar shows UTC days.
+  const todayButton = (onClick: (date: Date) => void) => (
+    <button
+      type="button"
+      className="react-datepicker__today-button"
+      onClick={() => onClick(utcTimestampToPickerDate(Date.now()))}
+    >
+      {t('Today')}
+    </button>
+  );
 
   return (
     <div className={classes.container}>
@@ -43,10 +69,9 @@ function DateRangeSelector({
           {t('Start')}
         </Typography>
         <DatePicker
-          selected={startDate ? new Date(startDate) : null}
+          selected={startDate ? utcTimestampToPickerDate(startDate) : null}
           onChange={handleStartDateChange}
           maxDate={maxDate}
-          todayButton={t('Today')}
           peekNextMonth
           showMonthDropdown
           showYearDropdown
@@ -54,18 +79,19 @@ function DateRangeSelector({
           disabled={disabled}
           customInput={<Input className={classes.analysisPanelParamText} />}
           popperClassName={classes.calendarPopper}
-          includeDates={availableDates}
-        />
+          includeDates={pickerDates}
+        >
+          {todayButton(handleStartDateChange)}
+        </DatePicker>
       </div>
       <div className={classes.dateRangePicker}>
         <Typography className={classes.colorBlack} variant="body2">
           {t('End')}
         </Typography>
         <DatePicker
-          selected={endDate ? new Date(endDate) : null}
+          selected={endDate ? utcTimestampToPickerDate(endDate) : null}
           onChange={handleEndDateChange}
           maxDate={maxDate}
-          todayButton={t('Today')}
           peekNextMonth
           showMonthDropdown
           showYearDropdown
@@ -73,8 +99,10 @@ function DateRangeSelector({
           disabled={disabled}
           customInput={<Input className={classes.analysisPanelParamText} />}
           popperClassName={classes.calendarPopper}
-          includeDates={availableDates}
-        />
+          includeDates={pickerDates}
+        >
+          {todayButton(handleEndDateChange)}
+        </DatePicker>
       </div>
     </div>
   );
