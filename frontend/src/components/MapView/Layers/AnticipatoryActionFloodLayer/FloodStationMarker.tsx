@@ -1,7 +1,10 @@
 import { Tooltip } from '@material-ui/core';
 import { FloodStatusIcon } from 'components/MapView/LeftPanel/AnticipatoryActionPanel/FloodStatusIcon';
 import { FloodStation } from 'context/anticipatoryAction/AAFloodStateSlice/types';
-import { floodStationKey } from 'context/anticipatoryAction/AAFloodStateSlice/utils';
+import {
+  floodStationKey,
+  getFloodRiskSeverity,
+} from 'context/anticipatoryAction/AAFloodStateSlice/utils';
 import { Marker } from 'react-map-gl/maplibre';
 
 const MARKER_SIZE = 20;
@@ -35,6 +38,10 @@ export function FloodStationMarker({
   const riskLevel = stationSummary.trigger_status || 'Not exceeded';
   const phase = stationSummary.phase;
   const statusLabel = phase ? `${phase} ${riskLevel}` : riskLevel;
+  // Stack markers by severity so alerts are never hidden under green ones.
+  const severity = getFloodRiskSeverity(
+    stationSummary.floodStatus || riskLevel,
+  );
   const icon = (
     <FloodStatusIcon phase={phase} riskLevel={riskLevel} size={MARKER_SIZE} />
   );
@@ -74,6 +81,7 @@ export function FloodStationMarker({
       longitude={station.longitude}
       latitude={station.latitude}
       anchor="center"
+      style={{ zIndex: severity }}
     >
       {markerContent}
     </Marker>

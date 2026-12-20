@@ -180,13 +180,10 @@ export const getCountryName = (admProps: GeoJsonProperties): string => {
   }
 
   const level0Name = chartLayers[0].chartData?.levels[0]?.name;
-  if (!level0Name) {
-    return (admProps.admin0Name as string) || '';
-  }
-
   const name =
-    resolveChartBoundaryProperty(admProps, level0Name) ||
-    admProps[boundaryLayer.adminLevelNames[Number('0') - levelOffset]];
+    (level0Name && resolveChartBoundaryProperty(admProps, level0Name)) ||
+    admProps[boundaryLayer.adminLevelNames[0 - levelOffset]] ||
+    admProps.admin0Name;
   return (name as string) || '';
 };
 

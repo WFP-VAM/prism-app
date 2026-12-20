@@ -129,6 +129,20 @@ To find these attributes, we created a help mode that you can activate by settin
   }
   ```
 
+- Chart admin levels
+  Layers with charts (see [Charts](#charts)) need to know which boundary properties hold the admin unit ids used by the chart API. Define them once per country with `chartLevels`:
+
+  ```json
+  {
+    ...
+    "chartLevels": [
+      { "level": "1", "id": "dv_adm1_id" },
+      { "level": "2", "id": "dv_adm2_id" }
+    ]
+    ...
+  }
+  ```
+
 In some cases, a boundary file may load without any issues but fail to provide correct results in an exposure analysis, or correctly render the 'Go To' feature. Troubleshooting this is challenging. It is recommended to use a validation tool on your boundary file before utilizing it in PRISM. https://geojsonlint.com/ works well for this purpose.
 
 In addition, boundary files sometimes carry more precise coordinates than is neccessary which makes for a large data file. PRISM will alert you with a message in the browser if the precision is too high. You can run bash /frontend/scripts/truncate_precision.sh to fix this. The script will update any boundary file in the /frontend/public/data folder
@@ -458,6 +472,37 @@ Impact layers are computed by combining a raster layer with a vector layer based
     ]
 }
 ```
+
+### Charts
+
+WMS layers can show a time-series chart for a selected admin unit, in the Charts panel and in the map popup. A chart is set up in two parts:
+
+1. **What to plot**: `chart_data` on the layer, usually in `shared/layers.json` so every country that uses the layer gets it.
+
+   ```json
+   "rainfall_dekad": {
+     ...
+     "chart_data": {
+       "type": "bar",
+       "fields": [
+         { "key": "rfh", "label": "Rainfall", "color": "#233f5f" },
+         { "key": "rfh_avg", "label": "Average", "color": "#bdf2e6" }
+       ]
+     }
+   }
+   ```
+
+   - `type`: `bar` or `line`.
+   - `fields`: one entry per series. `key` is the column in the API response. `minValue` / `maxValue` fix the y-axis range, `pointRadius` sets the point size on line charts, and `fallback` is used when `key` is missing from the response.
+   - `url` (optional): chart API endpoint. Defaults to `https://api.earthobservation.vam.wfp.org/stats/admin`.
+
+2. **Where to plot it**: `chartLevels` in the country's `prism.json` (see [Boundary layers](#boundary-layers)). Each entry maps an admin `level` to the boundary property (`id`) holding the admin unit id the chart API expects. The chart subtitle uses the boundary layer's `admin_level_names`. Add `name` to an entry only if the label should come from a different property.
+
+A country gets charts for every layer that has `chart_data`, as long as it defines `chartLevels`. Countries without `chartLevels` don't show charts.
+
+To override chart settings for one country, set only what differs in the country's `layers.json`. `fields` and `levels` arrays replace the shared ones rather than being merged item by item. A layer can also set its own `chart_data.levels` if it needs different admin levels from the rest of the country.
+
+The order of chart layers in the Charts panel follows the order of keys in the country's `layers.json`. That's why some countries keep empty entries such as `"rainfall_dekad": {}`.
 
 ### Additional layer content
 

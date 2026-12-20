@@ -84,7 +84,7 @@ export const getChartAdminBoundaryParams = (
   const boundaryProps = levels.reduce((obj, item) => {
     const nameIndex = Number(item.level) - levelOffset;
     const englishName =
-      resolveChartBoundaryProperty(properties, item.name) ||
+      (item.name && resolveChartBoundaryProperty(properties, item.name)) ||
       properties[adminLevelNames[nameIndex]];
 
     return {
