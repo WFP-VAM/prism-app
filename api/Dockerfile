@@ -26,9 +26,19 @@ ENV POETRY_VIRTUALENVS_IN_PROJECT=true
 # $POETRY_HOME/bin is where poetry itself is
 ENV PATH="/.venv/bin:$POETRY_HOME/bin:$PATH"
 
+# Changing this value re-runs the apt upgrade below and every later layer.
+# CI passes the ISO week so cached images pick up security updates weekly.
+# The API workflow also runs on a Monday schedule so that refresh happens
+# even when nobody pushes under api/.
+ARG APT_REFRESH=
 # Ubuntu 26.04 GDAL base image does not ship curl; install it before Poetry bootstrap.
+# Apply security updates here too (e.g. GnuPG CVE-2025-68973, libtiff CVE-2025-9900).
+# The upgrade downloads ~100 MB and is slow, so it runs before poetry.lock is copied:
+# a dependency change then does not repeat it.
 RUN --mount=type=cache,target=/var/cache/apt \
+    echo "apt refresh: ${APT_REFRESH}" && \
     DEBIAN_FRONTEND=noninteractive apt-get update --fix-missing && \
+    DEBIAN_FRONTEND=noninteractive apt-get -y upgrade && \
     DEBIAN_FRONTEND=noninteractive apt-get --no-install-recommends install -y python3-pip libpq-dev curl python3-dev build-essential && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
@@ -51,16 +61,18 @@ RUN poetry run pip install --upgrade 'pip>=26.2' 'setuptools>=84.1.0' 'wheel>=0.
 COPY docker/patch_pip_vendor_cves.py /tmp/patch_pip_vendor_cves.py
 RUN poetry run python /tmp/patch_pip_vendor_cves.py && rm -f /tmp/patch_pip_vendor_cves.py
 
-# Apply security updates (e.g. GnuPG CVE-2025-68973, libtiff CVE-2025-9900); drop build-only headers
-# (linux-libc-dev); remove GStreamer "bad" codecs not required for headless map export.
+# Drop build-only headers (linux-libc-dev) now that poetry install is done; remove
+# GStreamer "bad" codecs not required for headless map export. Security updates were
+# applied in the first apt layer.
 # Must run before Playwright: autoremove after install-deps strips Chromium runtime libraries.
-RUN --mount=type=cache,target=/var/lib/apt \
-    --mount=type=cache,target=/var/cache/apt \
-    DEBIAN_FRONTEND=noninteractive apt-get update && \
-    DEBIAN_FRONTEND=noninteractive apt-get -y upgrade && \
-    DEBIAN_FRONTEND=noninteractive apt-get purge -y \
+# The apt lists are gone by now, and without them apt-get fails on names that are not
+# installed (the GStreamer packages may be absent), so purge only what dpkg has installed.
+RUN pkgs="$(dpkg-query -W -f='${db:Status-Status} ${Package}\n' \
       build-essential python3-dev linux-libc-dev libpq-dev \
-      gstreamer1.0-plugins-bad libgstreamer-plugins-bad1.0-0 && \
+      gstreamer1.0-plugins-bad libgstreamer-plugins-bad1.0-0 2>/dev/null \
+      | awk '$1 == "installed" {print $2}')" && \
+    echo "purging:" $pkgs && \
+    DEBIAN_FRONTEND=noninteractive apt-get purge -y $pkgs && \
     rm -f /usr/bin/pebble && \
     DEBIAN_FRONTEND=noninteractive apt-get autoremove -y && \
     apt-get clean && \
