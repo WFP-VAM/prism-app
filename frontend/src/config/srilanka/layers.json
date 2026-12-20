@@ -63,25 +63,6 @@
     "additional_query_params": {
       "styles": "rfh_16_0_300"
     },
-    "chart_data": {
-      "fields": [
-        { "key": "rfh", "label": "Rainfall", "color": "#233f5f" },
-        { "key": "rfh_avg", "label": "Average", "color": "#bdf2e6" }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "province_n"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "district_n"
-        }
-      ],
-      "type": "bar"
-    },
     "base_url": "https://api.earthobservation.vam.wfp.org/ows/",
     "date_interval": "days",
     "opacity": 0.7,
@@ -112,37 +93,6 @@
     "additional_query_params": {
       "styles": "ryq_14_50_200"
     },
-    "chart_data": {
-      "fields": [
-        {
-          "key": "rfq",
-          "label": "Rainfall anomaly",
-          "minValue": 0,
-          "maxValue": 300,
-          "color": "#375692"
-        },
-        {
-          "key": "rfq_avg",
-          "label": "Normal",
-          "pointRadius": 0,
-          "fallback": 100,
-          "color": "#eb3223"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "province_n"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "district_n"
-        }
-      ],
-      "type": "line"
-    },
     "base_url": "https://api.earthobservation.vam.wfp.org/ows/",
     "date_interval": "days",
     "opacity": 0.7,
@@ -171,25 +121,6 @@
     "base_url": "https://api.earthobservation.vam.wfp.org/ows/",
     "additional_query_params": {
       "styles": "rfh_16_0_400"
-    },
-    "chart_data": {
-      "fields": [
-        { "key": "r1h", "label": "Rainfall", "color": "#233f5f" },
-        { "key": "r1h_avg", "label": "Average", "color": "#bdf2e6" }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "province_n"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "district_n"
-        }
-      ],
-      "type": "bar"
     },
     "date_interval": "days",
     "opacity": 0.7,
@@ -220,37 +151,6 @@
     "additional_query_params": {
       "styles": "rfq_14_20_400"
     },
-    "chart_data": {
-      "fields": [
-        {
-          "key": "r1q",
-          "label": "Rainfall anomaly",
-          "minValue": 0,
-          "maxValue": 300,
-          "color": "#375692"
-        },
-        {
-          "key": "rfq_avg",
-          "label": "Normal",
-          "fallback": 100,
-          "pointRadius": 0,
-          "color": "#eb3223"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "province_n"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "district_n"
-        }
-      ],
-      "type": "line"
-    },
     "base_url": "https://api.earthobservation.vam.wfp.org/ows/",
     "date_interval": "days",
     "opacity": 0.7,
@@ -278,25 +178,6 @@
     "server_layer_name": "r3h_dekad",
     "additional_query_params": {
       "styles": "rfh_16_0_1000"
-    },
-    "chart_data": {
-      "fields": [
-        { "key": "r3h", "label": "Rainfall", "color": "#233f5f" },
-        { "key": "r3h_avg", "label": "Average", "color": "#bdf2e6" }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "province_n"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "district_n"
-        }
-      ],
-      "type": "bar"
     },
     "base_url": "https://api.earthobservation.vam.wfp.org/ows/",
     "date_interval": "days",
@@ -328,37 +209,6 @@
     "base_url": "https://api.earthobservation.vam.wfp.org/ows/",
     "additional_query_params": {
       "styles": "rfq_14_20_400"
-    },
-    "chart_data": {
-      "fields": [
-        {
-          "key": "r3q",
-          "label": "Rainfall anomaly",
-          "minValue": 0,
-          "maxValue": 300,
-          "color": "#375692"
-        },
-        {
-          "key": "rfq_avg",
-          "label": "Normal",
-          "fallback": 100,
-          "pointRadius": 0,
-          "color": "#eb3223"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "province_n"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "district_n"
-        }
-      ],
-      "type": "line"
     },
     "date_interval": "days",
     "opacity": 0.7,
@@ -566,7 +416,6 @@
       "mode": "dekad"
     },
     "chart_data": {
-      "url": "https://api.earthobservation.vam.wfp.org/stats/admin",
       "fields": [
         {
           "key": "rfb",
@@ -577,18 +426,6 @@
           "key": "rfb_avg",
           "label": "Average",
           "color": "#bdf2e6"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "province_n"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "district_n"
         }
       ],
       "type": "bar"
@@ -633,7 +470,6 @@
       "mode": "dekad"
     },
     "chart_data": {
-      "url": "https://api.earthobservation.vam.wfp.org/stats/admin",
       "fields": [
         {
           "key": "r1b",
@@ -644,18 +480,6 @@
           "key": "r1b_avg",
           "label": "Average",
           "color": "#bdf2e6"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "province_n"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "district_n"
         }
       ],
       "type": "bar"
@@ -701,7 +525,6 @@
       "mode": "dekad"
     },
     "chart_data": {
-      "url": "https://api.earthobservation.vam.wfp.org/stats/admin",
       "fields": [
         {
           "key": "r3b",
@@ -712,18 +535,6 @@
           "key": "r3b_avg",
           "label": "Average",
           "color": "#bdf2e6"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "province_n"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "district_n"
         }
       ],
       "type": "bar"
@@ -884,7 +695,6 @@
       "mode": "dekad"
     },
     "chart_data": {
-      "url": "https://api.earthobservation.vam.wfp.org/stats/admin",
       "fields": [
         {
           "key": "rfq",
@@ -899,18 +709,6 @@
           "fallback": 100,
           "pointRadius": 0,
           "color": "#eb3223"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "province_n"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "district_n"
         }
       ],
       "type": "line"
@@ -953,7 +751,6 @@
       "mode": "dekad"
     },
     "chart_data": {
-      "url": "https://api.earthobservation.vam.wfp.org/stats/admin",
       "fields": [
         {
           "key": "r1q",
@@ -968,18 +765,6 @@
           "fallback": 100,
           "pointRadius": 0,
           "color": "#eb3223"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "province_n"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "district_n"
         }
       ],
       "type": "line"
@@ -1023,7 +808,6 @@
       "mode": "dekad"
     },
     "chart_data": {
-      "url": "https://api.earthobservation.vam.wfp.org/stats/admin",
       "fields": [
         {
           "key": "r3q",
@@ -1038,18 +822,6 @@
           "fallback": 100,
           "pointRadius": 0,
           "color": "#eb3223"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "province_n"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "district_n"
         }
       ],
       "type": "line"
@@ -1222,361 +994,6 @@
       { "value": "600", "color": "#a000fa" },
       { "value": "800", "color": "#fa78fa" },
       { "value": "> 800", "color": "#ffc4ee" }
-    ]
-  },
-  "spi_1m": {
-    "title": "SPI - 1-month",
-    "type": "wms",
-    "server_layer_name": "r1s_dekad",
-    "base_url": "https://api.earthobservation.vam.wfp.org/ows/",
-    "date_interval": "days",
-    "wcsConfig": {
-      "scale": 0.001,
-      "offset": 0,
-      "pixelResolution": 64
-    },
-    "opacity": 0.7,
-    "legend_text": "1-month Standardized Precipitation Index calculated from dekadal CHIRPS data",
-    "legend": [
-      {
-        "value": -2.01,
-        "label": "< -2",
-        "color": "#730000"
-      },
-      {
-        "value": -2,
-        "label": "-1.5 to -2",
-        "color": "#e70001"
-      },
-      {
-        "value": -1.5,
-        "label": "-1.2 to -1.5",
-        "color": "#ffaa01"
-      },
-      {
-        "value": -1.2,
-        "label": "-0.7 to -1.2",
-        "color": "#ffd37b"
-      },
-      {
-        "value": -0.7,
-        "label": "-0.5 to -0.7",
-        "color": "#ffff02"
-      },
-      {
-        "value": -0.5,
-        "label": "0.5 to -0.5 ",
-        "color": "#f0f0f0"
-      },
-      {
-        "value": 0.5,
-        "label": "0.5 to 0.7",
-        "color": "#beebff"
-      },
-      {
-        "value": 0.7,
-        "label": "0.7 to 1.2",
-        "color": "#73b2ff"
-      },
-      {
-        "value": 1.2,
-        "label": "1.2 to 1.5",
-        "color": "#0271ff"
-      },
-      {
-        "value": 1.5,
-        "label": "1.5 to 2.0",
-        "color": "#004dad"
-      },
-      {
-        "value": 2,
-        "label": "> 2.0",
-        "color": "#ad03e6"
-      }
-    ]
-  },
-  "spi_3m": {
-    "title": "SPI - 3-month",
-    "type": "wms",
-    "server_layer_name": "r3s_dekad",
-    "base_url": "https://api.earthobservation.vam.wfp.org/ows/",
-    "date_interval": "days",
-    "wcsConfig": {
-      "scale": 0.001,
-      "offset": 0,
-      "pixelResolution": 64
-    },
-    "opacity": 0.7,
-    "legend_text": "3-month Standardized Precipitation Index calculated from dekadal CHIRPS data",
-    "legend": [
-      {
-        "value": -2.01,
-        "label": "< -2",
-        "color": "#730000"
-      },
-      {
-        "value": -2,
-        "label": "-1.5 to -2",
-        "color": "#e70001"
-      },
-      {
-        "value": -1.5,
-        "label": "-1.2 to -1.5",
-        "color": "#ffaa01"
-      },
-      {
-        "value": -1.2,
-        "label": "-0.7 to -1.2",
-        "color": "#ffd37b"
-      },
-      {
-        "value": -0.7,
-        "label": "-0.5 to -0.7",
-        "color": "#ffff02"
-      },
-      {
-        "value": -0.5,
-        "label": "0.5 to -0.5 ",
-        "color": "#f0f0f0"
-      },
-      {
-        "value": 0.5,
-        "label": "0.5 to 0.7",
-        "color": "#beebff"
-      },
-      {
-        "value": 0.7,
-        "label": "0.7 to 1.2",
-        "color": "#73b2ff"
-      },
-      {
-        "value": 1.2,
-        "label": "1.2 to 1.5",
-        "color": "#0271ff"
-      },
-      {
-        "value": 1.5,
-        "label": "1.5 to 2.0",
-        "color": "#004dad"
-      },
-      {
-        "value": 2,
-        "label": "> 2.0",
-        "color": "#ad03e6"
-      }
-    ]
-  },
-  "spi_6m": {
-    "title": "SPI - 6-month",
-    "type": "wms",
-    "server_layer_name": "r6s_dekad",
-    "base_url": "https://api.earthobservation.vam.wfp.org/ows/",
-    "date_interval": "days",
-    "wcsConfig": {
-      "scale": 0.001,
-      "offset": 0,
-      "pixelResolution": 64
-    },
-    "opacity": 0.7,
-    "legend_text": "6-month Standardized Precipitation Index calculated from dekadal CHIRPS data",
-    "legend": [
-      {
-        "value": -2.01,
-        "label": "< -2",
-        "color": "#730000"
-      },
-      {
-        "value": -2,
-        "label": "-1.5 to -2",
-        "color": "#e70001"
-      },
-      {
-        "value": -1.5,
-        "label": "-1.2 to -1.5",
-        "color": "#ffaa01"
-      },
-      {
-        "value": -1.2,
-        "label": "-0.7 to -1.2",
-        "color": "#ffd37b"
-      },
-      {
-        "value": -0.7,
-        "label": "-0.5 to -0.7",
-        "color": "#ffff02"
-      },
-      {
-        "value": -0.5,
-        "label": "0.5 to -0.5 ",
-        "color": "#f0f0f0"
-      },
-      {
-        "value": 0.5,
-        "label": "0.5 to 0.7",
-        "color": "#beebff"
-      },
-      {
-        "value": 0.7,
-        "label": "0.7 to 1.2",
-        "color": "#73b2ff"
-      },
-      {
-        "value": 1.2,
-        "label": "1.2 to 1.5",
-        "color": "#0271ff"
-      },
-      {
-        "value": 1.5,
-        "label": "1.5 to 2.0",
-        "color": "#004dad"
-      },
-      {
-        "value": 2,
-        "label": "> 2.0",
-        "color": "#ad03e6"
-      }
-    ]
-  },
-  "spi_9m": {
-    "title": "SPI - 9-month",
-    "type": "wms",
-    "server_layer_name": "r9s_dekad",
-    "base_url": "https://api.earthobservation.vam.wfp.org/ows/",
-    "date_interval": "days",
-    "wcsConfig": {
-      "scale": 0.001,
-      "offset": 0,
-      "pixelResolution": 64
-    },
-    "opacity": 0.7,
-    "legend_text": "9-month Standardized Precipitation Index calculated from dekadal CHIRPS data",
-    "legend": [
-      {
-        "value": -2.01,
-        "label": "< -2",
-        "color": "#730000"
-      },
-      {
-        "value": -2,
-        "label": "-1.5 to -2",
-        "color": "#e70001"
-      },
-      {
-        "value": -1.5,
-        "label": "-1.2 to -1.5",
-        "color": "#ffaa01"
-      },
-      {
-        "value": -1.2,
-        "label": "-0.7 to -1.2",
-        "color": "#ffd37b"
-      },
-      {
-        "value": -0.7,
-        "label": "-0.5 to -0.7",
-        "color": "#ffff02"
-      },
-      {
-        "value": -0.5,
-        "label": "0.5 to -0.5 ",
-        "color": "#f0f0f0"
-      },
-      {
-        "value": 0.5,
-        "label": "0.5 to 0.7",
-        "color": "#beebff"
-      },
-      {
-        "value": 0.7,
-        "label": "0.7 to 1.2",
-        "color": "#73b2ff"
-      },
-      {
-        "value": 1.2,
-        "label": "1.2 to 1.5",
-        "color": "#0271ff"
-      },
-      {
-        "value": 1.5,
-        "label": "1.5 to 2.0",
-        "color": "#004dad"
-      },
-      {
-        "value": 2,
-        "label": "> 2.0",
-        "color": "#ad03e6"
-      }
-    ]
-  },
-  "spi_1y": {
-    "title": "SPI - 1-year",
-    "type": "wms",
-    "server_layer_name": "rys_dekad",
-    "base_url": "https://api.earthobservation.vam.wfp.org/ows/",
-    "date_interval": "days",
-    "wcsConfig": {
-      "scale": 0.001,
-      "offset": 0,
-      "pixelResolution": 64
-    },
-    "opacity": 0.7,
-    "legend_text": "1-year Standardized Precipitation Index calculated from dekadal CHIRPS data",
-    "legend": [
-      {
-        "value": -2.01,
-        "label": "< -2",
-        "color": "#730000"
-      },
-      {
-        "value": -2,
-        "label": "-1.5 to -2",
-        "color": "#e70001"
-      },
-      {
-        "value": -1.5,
-        "label": "-1.2 to -1.5",
-        "color": "#ffaa01"
-      },
-      {
-        "value": -1.2,
-        "label": "-0.7 to -1.2",
-        "color": "#ffd37b"
-      },
-      {
-        "value": -0.7,
-        "label": "-0.5 to -0.7",
-        "color": "#ffff02"
-      },
-      {
-        "value": -0.5,
-        "label": "0.5 to -0.5 ",
-        "color": "#f0f0f0"
-      },
-      {
-        "value": 0.5,
-        "label": "0.5 to 0.7",
-        "color": "#beebff"
-      },
-      {
-        "value": 0.7,
-        "label": "0.7 to 1.2",
-        "color": "#73b2ff"
-      },
-      {
-        "value": 1.2,
-        "label": "1.2 to 1.5",
-        "color": "#0271ff"
-      },
-      {
-        "value": 1.5,
-        "label": "1.5 to 2.0",
-        "color": "#004dad"
-      },
-      {
-        "value": 2,
-        "label": "> 2.0",
-        "color": "#ad03e6"
-      }
     ]
   },
   "days_dry": {
@@ -1797,25 +1214,6 @@
     "additional_query_params": {
       "styles": "vim_14_01_09"
     },
-    "chart_data": {
-      "fields": [
-        { "key": "vim", "label": "NDVI", "color": "#4eac5b" },
-        { "key": "vim_avg", "label": "Average", "color": "#99ff99" }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "province_n"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "district_n"
-        }
-      ],
-      "type": "line"
-    },
     "date_interval": "days",
     "wcsConfig": {
       "scale": 0.0001,
@@ -1847,37 +1245,6 @@
     "server_layer_name": "mxd13a2_viq_dekad",
     "base_url": "https://api.earthobservation.vam.wfp.org/ows/",
     "date_interval": "days",
-    "chart_data": {
-      "fields": [
-        {
-          "key": "viq",
-          "label": "NDVI anomaly",
-          "minValue": 0,
-          "maxValue": 150,
-          "color": "#5e803f"
-        },
-        {
-          "key": "viq_avg",
-          "label": "Normal",
-          "color": "#eb3223",
-          "pointRadius": 0,
-          "fallback": 100
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "province_n"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "district_n"
-        }
-      ],
-      "type": "line"
-    },
     "additional_query_params": {
       "styles": "viq_13_50_150"
     },

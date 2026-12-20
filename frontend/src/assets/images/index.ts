@@ -25,6 +25,7 @@ import iconVeg from './icons/categories/icon_veg.png';
 import iconVulnerable from './icons/categories/icon_vulnerable.png';
 import mozFlagInamLogo from './logos/moz-flag-inam-logo.png';
 import logoDngrh from './logos/moz-inam-dngrh-logo.png';
+import msdLogo from './logos/msd-logo.png';
 import mwiMet from './logos/mwi-met.png';
 import somaliaBottomLogo from './logos/somalia-bottom-logo.png';
 import somaliaHeader from './logos/somalia-header.png';
@@ -38,6 +39,7 @@ const IMAGE_REGISTRY: Record<string, string> = {
   'moz-inam-dngrh-logo.png': logoDngrh,
   'somalia-header.png': somaliaHeader,
   'mwi-met.png': mwiMet,
+  'msd-logo.png': msdLogo,
   'somalia-bottom-logo.png': somaliaBottomLogo,
   // Category icons
   'icon_assessment.png': iconAssessment,
