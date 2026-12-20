@@ -8,7 +8,7 @@ import {
   Country,
   getRawLayers,
   getTranslation,
-  replaceChartArrays,
+  mergeChartData,
 } from './index';
 
 function loadTranslationKeys(): Set<string> {
@@ -186,11 +186,24 @@ describe('Chart config', () => {
 
   it('replaces shared chart fields instead of merging by index', () => {
     const shared = {
-      chart_data: { fields: [{ key: 'rfq', maxValue: 300 }, { key: 'avg' }] },
+      chart_data: {
+        type: 'line',
+        fields: [{ key: 'rfq', maxValue: 300 }, { key: 'avg' }],
+      },
     };
     const country = { chart_data: { fields: [{ key: 'other' }] } };
-    expect(
-      mergeWith({}, shared, country, replaceChartArrays).chart_data.fields,
-    ).toEqual([{ key: 'other' }]);
+    const merged = mergeWith({}, shared, country, mergeChartData);
+    expect(merged.chart_data).toEqual({
+      type: 'line',
+      fields: [{ key: 'other' }],
+    });
+    expect(merged.chart_data.fields).not.toBe(country.chart_data.fields);
+  });
+
+  it('does not share chart arrays with the shared config', () => {
+    const a = getRawLayers('mozambique').rainfall_dekad.chart_data;
+    const b = getRawLayers('zambia').rainfall_dekad.chart_data;
+    expect(a.fields).toEqual(b.fields);
+    expect(a.fields).not.toBe(b.fields);
   });
 });

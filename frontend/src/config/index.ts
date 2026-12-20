@@ -1,5 +1,5 @@
 import { PublicClientApplication } from '@azure/msal-browser';
-import { get, has, merge, mergeWith } from 'lodash';
+import { cloneDeep, get, has, isPlainObject, merge, mergeWith } from 'lodash';
 
 import afghanistan from './afghanistan';
 import bhutan from './bhutan';
@@ -128,15 +128,20 @@ const appConfig: Record<string, any> = merge(
   configMap[safeCountry].appConfig,
 );
 
-// Chart `fields` and `levels` defined in a country config replace the shared
-// ones entirely; lodash would otherwise merge the arrays index by index.
-export const replaceChartArrays = (
-  _objValue: unknown,
+// A country's `chart_data` is merged key by key over the shared one, so arrays
+// it sets (`fields`, `levels`) replace the shared arrays entirely; lodash would
+// otherwise merge them index by index. The result is cloned so resolved layers
+// never share arrays with the shared config.
+export const mergeChartData = (
+  objValue: unknown,
   srcValue: unknown,
   key: string,
 ) =>
-  (key === 'fields' || key === 'levels') && Array.isArray(srcValue)
-    ? srcValue
+  key === 'chart_data' && isPlainObject(objValue) && isPlainObject(srcValue)
+    ? cloneDeep({
+        ...(objValue as Record<string, unknown>),
+        ...(srcValue as Record<string, unknown>),
+      })
     : undefined;
 
 // Charts need admin levels. A layer can define its own `chart_data.levels`;
@@ -169,7 +174,7 @@ export function getRawLayers(
         configMap[country].rawLayers,
         sharedLayers,
         configMap[country].rawLayers,
-        replaceChartArrays,
+        mergeChartData,
       ),
     )
       // Filter layers that appear in the country config
