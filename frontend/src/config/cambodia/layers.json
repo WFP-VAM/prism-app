@@ -570,114 +570,12 @@
       { "value": 4000, "label": "> 4000 mm", "color": "#ffc4ee" }
     ]
   },
-  "spi_1m": {
-    "chart_data": {
-      "url": "https://api.earthobservation.vam.wfp.org/stats/admin",
-      "fields": [
-        {
-          "key": "r1s",
-          "label": "SPI 1-month",
-          "minValue": -3,
-          "maxValue": 3,
-          "color": "#375692"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "Adm1_Name"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "Adm2_Name"
-        }
-      ],
-      "type": "line"
-    }
-  },
-  "spi_3m": {
-    "chart_data": {
-      "url": "https://api.earthobservation.vam.wfp.org/stats/admin",
-      "fields": [
-        {
-          "key": "r3s",
-          "label": "SPI 3-month",
-          "minValue": -3,
-          "maxValue": 3,
-          "color": "#375692"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "Adm1_Name"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "Adm2_Name"
-        }
-      ],
-      "type": "line"
-    }
-  },
-  "spi_6m": {
-    "chart_data": {
-      "url": "https://api.earthobservation.vam.wfp.org/stats/admin",
-      "fields": [
-        {
-          "key": "r6s",
-          "label": "SPI 6-month",
-          "minValue": -3,
-          "maxValue": 3,
-          "color": "#375692"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "Adm1_Name"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "Adm2_Name"
-        }
-      ],
-      "type": "line"
-    }
-  },
-  "spi_1y": {
-    "chart_data": {
-      "url": "https://api.earthobservation.vam.wfp.org/stats/admin",
-      "fields": [
-        {
-          "key": "rys",
-          "label": "SPI 1-year",
-          "minValue": -3,
-          "maxValue": 3,
-          "color": "#375692"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "Adm1_Name"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "Adm2_Name"
-        }
-      ],
-      "type": "line"
-    }
-  },
+  "spi_1m": {},
+  "spi_2m": {},
+  "spi_3m": {},
+  "spi_6m": {},
+  "spi_9m": {},
+  "spi_1y": {},
   "days_dry": {
     "title": "Days since last rain",
     "type": "wms",
@@ -1566,32 +1464,5 @@
       }
     ],
     "legend_text": "Index meausring a household’s social and economic capacities and resilience to cope with, adapt to and recover from the floods and droughts. Aggregated at Commune level"
-  },
-  "spi_2m": {
-    "chart_data": {
-      "url": "https://api.earthobservation.vam.wfp.org/stats/admin",
-      "fields": [
-        {
-          "key": "r2s",
-          "label": "SPI 2-month",
-          "minValue": -3,
-          "maxValue": 3,
-          "color": "#375692"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "Adm1_Name"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "Adm2_Name"
-        }
-      ],
-      "type": "line"
-    }
   }
 }
