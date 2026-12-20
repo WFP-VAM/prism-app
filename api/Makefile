@@ -6,7 +6,7 @@ export GIT_SHA GIT_BRANCH
 
 build:
 	docker compose -f docker-compose.yml -f docker-compose.test.yml build --no-cache
-	docker compose -f docker-compose.yml -f docker-compose.test.yml pull testdb
+	docker compose -f docker-compose.yml -f docker-compose.test.yml pull --ignore-buildable
 
 api:
 	docker compose -f docker-compose.yml -f docker-compose.develop.yml up
@@ -55,6 +55,7 @@ endif
 api-test: test-services
 	docker compose -f docker-compose.yml -f docker-compose.test.yml exec -T api bash -c "cd / && poetry run alembic -c /alembic.ini upgrade head"
 	docker compose -f docker-compose.yml -f docker-compose.test.yml exec -T $(API_TEST_EXEC_ENV) api bash -c "cd / && PYTHONPATH=. poetry run pytest -s prism_app/tests -v --tb=long"
+# --profile frontend: also stop the frontend if it was started by hand.
 	docker compose -f docker-compose.yml -f docker-compose.test.yml --profile frontend down
 
 DEV_COMPOSE=docker compose -f docker-compose.yml -f docker-compose.develop.yml
