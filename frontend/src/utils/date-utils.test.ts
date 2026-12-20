@@ -5,6 +5,7 @@ import {
   binaryFind,
   datesAreEqualWithoutTime,
   dateWithoutTime,
+  dayKeyInTimeZone,
   findClosestDate,
   formatPublicationDateTime,
   generateDateItemsRange,
@@ -372,5 +373,24 @@ describe('formatPublicationDateTime', () => {
     expect(formatPublicationDateTime(now, 'en-US')).toBe(
       'Dec 20, 2026, 8:00 PM UTC',
     );
+  });
+});
+
+describe('dayKeyInTimeZone', () => {
+  // 20 Dec 2026, 20:00 UTC is 21 Dec in New Zealand (UTC+13).
+  const now = new Date(Date.UTC(2026, 11, 20, 20));
+
+  test('returns the day in the given time zone', () => {
+    expect(dayKeyInTimeZone(now, 'Pacific/Auckland')).toBe(
+      Date.UTC(2026, 11, 21),
+    );
+    expect(dayKeyInTimeZone(now, 'America/Los_Angeles')).toBe(
+      Date.UTC(2026, 11, 20),
+    );
+  });
+
+  test('falls back to the local day (UTC in Jest)', () => {
+    expect(dayKeyInTimeZone(now)).toBe(Date.UTC(2026, 11, 20));
+    expect(dayKeyInTimeZone(now, 'Not/AZone')).toBe(Date.UTC(2026, 11, 20));
   });
 });

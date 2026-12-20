@@ -62,6 +62,33 @@ export const pickerDateToUtcNoon = (date: Date): Date =>
     Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 12, 0, 0, 0),
   );
 
+/** IANA time zone of the browser, e.g. "Pacific/Auckland". */
+export const getRequesterTimeZone = (): string | undefined =>
+  Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+/**
+ * UTC midnight of the calendar day that `date` falls on in `timeZone`.
+ * Uses the local time zone when `timeZone` is missing or invalid.
+ */
+export const dayKeyInTimeZone = (date: Date, timeZone?: string | null) => {
+  if (timeZone) {
+    try {
+      const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone,
+        year: 'numeric',
+        month: 'numeric',
+        day: 'numeric',
+      }).formatToParts(date);
+      const part = (type: string) =>
+        Number(parts.find(p => p.type === type)?.value);
+      return Date.UTC(part('year'), part('month') - 1, part('day'));
+    } catch {
+      // Invalid time zone: fall back to the local day.
+    }
+  }
+  return pickerDayKey(date);
+};
+
 /** UTC-midnight key for the calendar day shown by a date-picker cell. */
 export const pickerDayKey = (date: Date): number =>
   Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());

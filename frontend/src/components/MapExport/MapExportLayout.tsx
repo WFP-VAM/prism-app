@@ -49,9 +49,9 @@ import {
   setClipErrorHandler,
 } from 'utils/clipRasterProtocol';
 import {
+  dayKeyInTimeZone,
   formatCoverageText,
   getFormattedDate,
-  pickerDayKey,
 } from 'utils/date-utils';
 import {
   getFirstBoundaryLayerMapId,
@@ -143,6 +143,7 @@ function MapExportLayout({
   footerText,
   footerTextSize,
   layerDate,
+  publicationTimeZone,
   logo,
   logoPosition,
   logoScale,
@@ -288,14 +289,15 @@ function MapExportLayout({
 
   // Compute footer date text from layerDate
   const footerDateText = useMemo(() => {
-    // Publication date is the user's local day. The formatter reads UTC, so
-    // pass UTC midnight of the local day rather than the current instant.
-    const pubDate = `${t('Publication date')}: ${getFormattedDate(pickerDayKey(new Date()), 'localeNumericUTC', t('date_locale'))}`;
+    // Publication date is the requester's local day. Batch and scheduled
+    // exports render on a server in UTC, so they pass the requester's time
+    // zone. The formatter reads UTC, so pass UTC midnight of that day.
+    const pubDate = `${t('Publication date')}: ${getFormattedDate(dayKeyInTimeZone(new Date(), publicationTimeZone), 'localeNumericUTC', t('date_locale'))}`;
     if (layerDate) {
       return `${pubDate}. ${t('Layer selection date')}: ${getFormattedDate(layerDate, 'localeNumericUTC', t('date_locale'))}.`;
     }
     return `${pubDate}.`;
-  }, [layerDate, t]);
+  }, [layerDate, publicationTimeZone, t]);
 
   const footerCoverageText = useMemo(() => {
     const coverageText = formatCoverageText(layersCoverage, t);
