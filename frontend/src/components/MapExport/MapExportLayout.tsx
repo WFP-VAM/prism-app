@@ -48,7 +48,11 @@ import {
   isClipDebugEnabled,
   setClipErrorHandler,
 } from 'utils/clipRasterProtocol';
-import { formatCoverageText, getFormattedDate } from 'utils/date-utils';
+import {
+  formatCoverageText,
+  getFormattedDate,
+  pickerDayKey,
+} from 'utils/date-utils';
 import {
   getFirstBoundaryLayerMapId,
   getLayerBeforeId,
@@ -284,7 +288,9 @@ function MapExportLayout({
 
   // Compute footer date text from layerDate
   const footerDateText = useMemo(() => {
-    const pubDate = `${t('Publication date')}: ${getFormattedDate(Date.now(), 'localeNumericUTC', t('date_locale'))}`;
+    // Publication date is the user's local day. The formatter reads UTC, so
+    // pass UTC midnight of the local day rather than the current instant.
+    const pubDate = `${t('Publication date')}: ${getFormattedDate(pickerDayKey(new Date()), 'localeNumericUTC', t('date_locale'))}`;
     if (layerDate) {
       return `${pubDate}. ${t('Layer selection date')}: ${getFormattedDate(layerDate, 'localeNumericUTC', t('date_locale'))}.`;
     }
