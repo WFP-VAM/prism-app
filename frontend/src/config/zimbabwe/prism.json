@@ -268,7 +268,7 @@
         "5m_water_anomaly_full",
         "6m_water_anomaly_full"
       ]
-    },    
+    },
     "vegetation": {
       "vegetation_conditions": ["ndvi_dekad", "ndvi_dekad_anomaly"]
     },
