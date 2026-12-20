@@ -6,6 +6,7 @@ import {
   datesAreEqualWithoutTime,
   dateWithoutTime,
   findClosestDate,
+  formatPublicationDateTime,
   generateDateItemsRange,
   generateDatesRange,
   getFormattedDate,
@@ -354,5 +355,22 @@ describe('getLatestPeriodRange', () => {
     );
     expect(startDate).toBe(Date.UTC(2026, 2, 3, 12));
     expect(endDate).toBe(latestMar31);
+  });
+});
+
+describe('formatPublicationDateTime', () => {
+  // 20 Dec 2026, 20:00 UTC is 21 Dec, 09:00 in New Zealand (UTC+13).
+  const now = new Date(Date.UTC(2026, 11, 20, 20));
+
+  test('shows the requester time zone, not UTC', () => {
+    expect(formatPublicationDateTime(now, 'en-US', 'Pacific/Auckland')).toBe(
+      'Dec 21, 2026, 9:00 AM GMT+13',
+    );
+  });
+
+  test('defaults to the local time zone (UTC in Jest)', () => {
+    expect(formatPublicationDateTime(now, 'en-US')).toBe(
+      'Dec 20, 2026, 8:00 PM UTC',
+    );
   });
 });
