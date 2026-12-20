@@ -25,6 +25,23 @@
     "universal_admin1_boundaries",
     "universal_admin0_boundaries"
   ],
+  "chartLevels": [
+    {
+      "level": "0",
+      "id": "dv_adm0_id",
+      "name": "dv_adm0_name"
+    },
+    {
+      "level": "1",
+      "id": "dv_adm1_id",
+      "name": "dv_adm1_name"
+    },
+    {
+      "level": "2",
+      "id": "dv_adm2_id",
+      "name": "dv_adm2_name"
+    }
+  ],
   "categories": {
     "rainfall": {
       "forecasts": [

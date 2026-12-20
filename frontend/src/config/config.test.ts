@@ -1,8 +1,15 @@
 import fg from 'fast-glob';
 import fs from 'fs';
+import { mergeWith } from 'lodash';
 
 import { extractTranslationItems } from './config.test.utils';
-import { configMap, Country, getRawLayers, getTranslation } from './index';
+import {
+  configMap,
+  Country,
+  getRawLayers,
+  getTranslation,
+  mergeChartData,
+} from './index';
 
 function loadTranslationKeys(): Set<string> {
   const translationKeyRegex = /[ {]t\('([^']+)'\)/g;
@@ -111,5 +118,92 @@ describe('Config Map', () => {
         // expect(missingFields).toEqual([]);
       });
     });
+  });
+});
+
+describe('Chart config', () => {
+  const countries = Object.keys(configMap) as Country[];
+
+  const chartLayersFor = (country: Country) =>
+    Object.entries(getRawLayers(country)).filter(
+      ([, layer]) => layer.chart_data,
+    );
+
+  // First-feature properties of each local boundary file used by a country.
+  const boundaryPropertiesFor = (country: Country) =>
+    Object.values(getRawLayers(country))
+      .filter(layer => layer.type === 'boundary' && layer.path)
+      .map(layer => `./public/${layer.path.replace(/^\//, '')}`)
+      .filter(file => fs.existsSync(file))
+      .map(
+        file =>
+          JSON.parse(fs.readFileSync(file, 'utf8')).features[0]?.properties ??
+          {},
+      );
+
+  it('resolves levels, fields and type for every chart layer', () => {
+    countries.forEach(country => {
+      chartLayersFor(country).forEach(([key, layer]) => {
+        const { levels, fields, type } = layer.chart_data;
+        const context = `${country}/${key}`;
+        expect([context, levels?.length > 0]).toEqual([context, true]);
+        expect([context, fields?.length > 0]).toEqual([context, true]);
+        expect([context, Boolean(type)]).toEqual([context, true]);
+      });
+    });
+  });
+
+  it('uses chart level ids that exist in the boundary file', () => {
+    countries.forEach(country => {
+      const boundaryProperties = boundaryPropertiesFor(country);
+      if (boundaryProperties.length === 0) {
+        // Boundary files hosted remotely (e.g. global, universal).
+        return;
+      }
+      chartLayersFor(country).forEach(([key, layer]) => {
+        layer.chart_data.levels.forEach(({ id }: { id: string }) => {
+          const found = boundaryProperties.some(props => id in props);
+          expect([`${country}/${key}`, id, found]).toEqual([
+            `${country}/${key}`,
+            id,
+            true,
+          ]);
+        });
+      });
+    });
+  });
+
+  it('drops shared chart_data for countries without chartLevels', () => {
+    // cuba uses rainfall_dekad, which has shared chart_data, but no chartLevels.
+    expect(getRawLayers('cuba').rainfall_dekad.chart_data).toBeUndefined();
+  });
+
+  it('fills levels from chartLevels in prism.json', () => {
+    expect(getRawLayers('mozambique').rainfall_dekad.chart_data.levels).toEqual(
+      configMap.mozambique.appConfig.chartLevels,
+    );
+  });
+
+  it('replaces shared chart fields instead of merging by index', () => {
+    const shared = {
+      chart_data: {
+        type: 'line',
+        fields: [{ key: 'rfq', maxValue: 300 }, { key: 'avg' }],
+      },
+    };
+    const country = { chart_data: { fields: [{ key: 'other' }] } };
+    const merged = mergeWith({}, shared, country, mergeChartData);
+    expect(merged.chart_data).toEqual({
+      type: 'line',
+      fields: [{ key: 'other' }],
+    });
+    expect(merged.chart_data.fields).not.toBe(country.chart_data.fields);
+  });
+
+  it('does not share chart arrays with the shared config', () => {
+    const a = getRawLayers('mozambique').rainfall_dekad.chart_data;
+    const b = getRawLayers('zambia').rainfall_dekad.chart_data;
+    expect(a.fields).toEqual(b.fields);
+    expect(a.fields).not.toBe(b.fields);
   });
 });
