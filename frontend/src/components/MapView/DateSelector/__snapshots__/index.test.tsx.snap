@@ -138,7 +138,7 @@ exports[`renders as expected with a single date 1`] = `
         class="MuiGrid-root MuiGrid-direction-xs-row MuiGrid-grid-xs-12 MuiGrid-grid-sm-1 css-1d7trdl-MuiGrid-root"
       >
         <button
-          class="MuiButtonBase-root MuiButton-root MuiButton-text MuiButton-sizeMedium MuiButton-colorPrimary css-tng5c-MuiButtonBase-root-MuiButton-root"
+          class="MuiButtonBase-root MuiButton-root MuiButton-text MuiButton-sizeMedium MuiButton-colorPrimary css-19b7wng-MuiButtonBase-root-MuiButton-root"
           tabindex="0"
           type="button"
         >
@@ -175,7 +175,7 @@ exports[`renders as expected with a single date 1`] = `
           </div>
         </div>
         <button
-          class="MuiButtonBase-root MuiButton-root MuiButton-text MuiButton-sizeMedium MuiButton-colorPrimary css-tng5c-MuiButtonBase-root-MuiButton-root"
+          class="MuiButtonBase-root MuiButton-root MuiButton-text MuiButton-sizeMedium MuiButton-colorPrimary css-19b7wng-MuiButtonBase-root-MuiButton-root"
           tabindex="0"
           type="button"
         >
@@ -197,7 +197,7 @@ exports[`renders as expected with a single date 1`] = `
         class="MuiGrid-root MuiGrid-direction-xs-row MuiGrid-grid-xs-12 MuiGrid-grid-sm-grow css-25gep9-MuiGrid-root"
       >
         <button
-          class="MuiButtonBase-root MuiButton-root MuiButton-text MuiButton-sizeMedium MuiButton-colorPrimary css-fiirae-MuiButtonBase-root-MuiButton-root"
+          class="MuiButtonBase-root MuiButton-root MuiButton-text MuiButton-sizeMedium MuiButton-colorPrimary css-17owqr7-MuiButtonBase-root-MuiButton-root"
           id="chevronLeftButton"
           tabindex="0"
           type="button"
@@ -220,7 +220,7 @@ exports[`renders as expected with a single date 1`] = `
           <div
             class="react-draggable MuiBox-root css-qo6dc9"
             id="dateTimelineSelector"
-            style="transform: translate(-276px,0px);"
+            style="transform: translate(0px,0px);"
           >
             <div
               class="MuiGrid-root MuiGrid-container MuiGrid-direction-xs-row css-taj9po-MuiGrid-root"
@@ -242,7 +242,7 @@ exports[`renders as expected with a single date 1`] = `
           </div>
         </div>
         <button
-          class="MuiButtonBase-root MuiButton-root MuiButton-text MuiButton-sizeMedium MuiButton-colorPrimary css-fiirae-MuiButtonBase-root-MuiButton-root"
+          class="MuiButtonBase-root MuiButton-root MuiButton-text MuiButton-sizeMedium MuiButton-colorPrimary css-17owqr7-MuiButtonBase-root-MuiButton-root"
           id="chevronRightButton"
           tabindex="0"
           type="button"

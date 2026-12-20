@@ -49,7 +49,7 @@ exports[`renders as expected 1`] = `
             >
               <input
                 aria-invalid="false"
-                class="MuiInputBase-input MuiOutlinedInput-input css-1u12qok-MuiInputBase-input-MuiOutlinedInput-input"
+                class="MuiInputBase-input MuiOutlinedInput-input css-18un0rw-MuiInputBase-input-MuiOutlinedInput-input"
                 id="filled-number"
                 type="number"
                 value=""
@@ -84,7 +84,7 @@ exports[`renders as expected 1`] = `
             >
               <input
                 aria-invalid="false"
-                class="MuiInputBase-input MuiOutlinedInput-input css-1u12qok-MuiInputBase-input-MuiOutlinedInput-input"
+                class="MuiInputBase-input MuiOutlinedInput-input css-18un0rw-MuiInputBase-input-MuiOutlinedInput-input"
                 id="filled-number"
                 type="number"
                 value=""
@@ -133,7 +133,7 @@ exports[`renders as expected 1`] = `
                 aria-disabled="true"
                 aria-expanded="false"
                 aria-haspopup="listbox"
-                class="MuiSelect-select MuiSelect-outlined Mui-disabled MuiInputBase-input MuiOutlinedInput-input Mui-disabled css-13n6fiv-MuiNativeSelect-root-MuiSelect-select-MuiInputBase-input-MuiOutlinedInput-input"
+                class="MuiSelect-select MuiSelect-outlined Mui-disabled MuiInputBase-input MuiOutlinedInput-input Mui-disabled css-bc15ar-MuiNativeSelect-root-MuiSelect-select-MuiInputBase-input-MuiOutlinedInput-input"
                 role="combobox"
               >
                 Loading boundaries
@@ -149,7 +149,7 @@ exports[`renders as expected 1`] = `
               />
               <svg
                 aria-hidden="true"
-                class="MuiSvgIcon-root MuiSvgIcon-fontSizeMedium MuiSelect-icon Mui-disabled css-1rfqz7c-MuiSvgIcon-root-MuiNativeSelect-root-MuiSelect-icon"
+                class="MuiSvgIcon-root MuiSvgIcon-fontSizeMedium MuiSelect-icon Mui-disabled css-inb9bv-MuiSvgIcon-root-MuiNativeSelect-root-MuiSelect-icon"
                 data-testid="ArrowDropDownIcon"
                 focusable="false"
                 viewBox="0 0 24 24"
@@ -163,7 +163,7 @@ exports[`renders as expected 1`] = `
                 class="MuiOutlinedInput-notchedOutline css-18p5xg2-MuiNotchedOutlined-root-MuiOutlinedInput-notchedOutline"
               >
                 <legend
-                  class="css-1nf2c5d-MuiNotchedOutlined-root"
+                  class="css-s5whni-MuiNotchedOutlined-root"
                 >
                   <span
                     aria-hidden="true"
@@ -198,7 +198,7 @@ exports[`renders as expected 1`] = `
           >
             <input
               aria-invalid="false"
-              class="MuiInputBase-input MuiOutlinedInput-input css-1u12qok-MuiInputBase-input-MuiOutlinedInput-input"
+              class="MuiInputBase-input MuiOutlinedInput-input css-18un0rw-MuiInputBase-input-MuiOutlinedInput-input"
               id="alert-name"
               type="text"
               value=""
@@ -239,7 +239,7 @@ exports[`renders as expected 1`] = `
           >
             <input
               aria-invalid="false"
-              class="MuiInputBase-input MuiOutlinedInput-input css-1u12qok-MuiInputBase-input-MuiOutlinedInput-input"
+              class="MuiInputBase-input MuiOutlinedInput-input css-18un0rw-MuiInputBase-input-MuiOutlinedInput-input"
               id="email-address"
               type="text"
             />
@@ -260,7 +260,7 @@ exports[`renders as expected 1`] = `
       </div>
     </div>
     <button
-      class="MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-sizeMedium MuiButton-colorPrimary css-1jsstwx-MuiButtonBase-root-MuiButton-root"
+      class="MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-sizeMedium MuiButton-colorPrimary css-p0jiaz-MuiButtonBase-root-MuiButton-root"
       disabled=""
       tabindex="-1"
       type="button"

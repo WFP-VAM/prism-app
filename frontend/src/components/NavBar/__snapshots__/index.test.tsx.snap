@@ -38,7 +38,7 @@ exports[`renders as expected 1`] = `
           >
             <button
               aria-label="Layers"
-              class="MuiButtonBase-root MuiIconButton-root MuiIconButton-sizeSmall css-155wbr6-MuiButtonBase-root-MuiIconButton-root"
+              class="MuiButtonBase-root MuiIconButton-root MuiIconButton-sizeSmall css-1pdlxrj-MuiButtonBase-root-MuiIconButton-root"
               style="background-color: rgb(99, 178, 189); color: rgb(16, 16, 16);"
               tabindex="0"
               type="button"
@@ -57,7 +57,7 @@ exports[`renders as expected 1`] = `
             </button>
             <button
               aria-label="Charts"
-              class="MuiButtonBase-root MuiIconButton-root MuiIconButton-sizeSmall css-155wbr6-MuiButtonBase-root-MuiIconButton-root"
+              class="MuiButtonBase-root MuiIconButton-root MuiIconButton-sizeSmall css-1pdlxrj-MuiButtonBase-root-MuiIconButton-root"
               style="color: white;"
               tabindex="0"
               type="button"
@@ -76,7 +76,7 @@ exports[`renders as expected 1`] = `
             </button>
             <button
               aria-label="Analysis"
-              class="MuiButtonBase-root MuiIconButton-root MuiIconButton-sizeSmall css-155wbr6-MuiButtonBase-root-MuiIconButton-root"
+              class="MuiButtonBase-root MuiIconButton-root MuiIconButton-sizeSmall css-1pdlxrj-MuiButtonBase-root-MuiIconButton-root"
               style="color: white;"
               tabindex="0"
               type="button"
@@ -95,7 +95,7 @@ exports[`renders as expected 1`] = `
             </button>
             <button
               aria-label="A. Actions"
-              class="MuiButtonBase-root MuiIconButton-root MuiIconButton-sizeSmall css-155wbr6-MuiButtonBase-root-MuiIconButton-root"
+              class="MuiButtonBase-root MuiIconButton-root MuiIconButton-sizeSmall css-1pdlxrj-MuiButtonBase-root-MuiIconButton-root"
               style="color: white;"
               tabindex="0"
               type="button"
@@ -113,7 +113,7 @@ exports[`renders as expected 1`] = `
               </svg>
             </button>
             <button
-              class="MuiButtonBase-root MuiButton-root MuiButton-text MuiButton-sizeMedium MuiButton-colorPrimary css-lca9ic-MuiButtonBase-root-MuiButton-root"
+              class="MuiButtonBase-root MuiButton-root MuiButton-text MuiButton-sizeMedium MuiButton-colorPrimary css-1mlspvj-MuiButtonBase-root-MuiButton-root"
               tabindex="0"
               type="button"
             >
@@ -145,7 +145,7 @@ exports[`renders as expected 1`] = `
               </p>
             </button>
             <button
-              class="MuiButtonBase-root MuiIconButton-root MuiIconButton-sizeLarge css-154kngp-MuiButtonBase-root-MuiIconButton-root"
+              class="MuiButtonBase-root MuiIconButton-root MuiIconButton-sizeLarge css-sravn7-MuiButtonBase-root-MuiIconButton-root"
               style="color: white;"
               tabindex="0"
               type="button"
@@ -174,7 +174,7 @@ exports[`renders as expected 1`] = `
         >
           <button
             aria-label="Legend"
-            class="MuiButtonBase-root MuiButton-root MuiButton-text MuiButton-sizeMedium MuiButton-colorPrimary css-1r51r0c-MuiButtonBase-root-MuiButton-root"
+            class="MuiButtonBase-root MuiButton-root MuiButton-text MuiButton-sizeMedium MuiButton-colorPrimary css-19bo6kr-MuiButtonBase-root-MuiButton-root"
             style="background-color: rgb(99, 178, 189);"
             tabindex="0"
             type="button"
@@ -204,7 +204,7 @@ exports[`renders as expected 1`] = `
           </button>
           <button
             aria-label="Legend"
-            class="MuiButtonBase-root MuiIconButton-root MuiIconButton-sizeSmall css-155wbr6-MuiButtonBase-root-MuiIconButton-root"
+            class="MuiButtonBase-root MuiIconButton-root MuiIconButton-sizeSmall css-1pdlxrj-MuiButtonBase-root-MuiIconButton-root"
             style="background-color: rgb(99, 178, 189);"
             tabindex="0"
             type="button"
@@ -222,13 +222,10 @@ exports[`renders as expected 1`] = `
               />
             </svg>
           </button>
-          <ul
-            class="MuiList-root css-1xcvwwv-MuiList-root"
-          />
           <mock-printimage />
           <a
             aria-label="GitHub"
-            class="MuiButtonBase-root MuiIconButton-root MuiIconButton-sizeLarge css-154kngp-MuiButtonBase-root-MuiIconButton-root"
+            class="MuiButtonBase-root MuiIconButton-root MuiIconButton-sizeLarge css-sravn7-MuiButtonBase-root-MuiIconButton-root"
             href="https://github.com/wfp-VAM/prism-app"
             style="color: white;"
             tabindex="0"
@@ -248,7 +245,7 @@ exports[`renders as expected 1`] = `
             </svg>
           </a>
           <a
-            class="MuiButtonBase-root MuiButton-root MuiButton-text MuiButton-sizeMedium MuiButton-colorPrimary css-tng5c-MuiButtonBase-root-MuiButton-root"
+            class="MuiButtonBase-root MuiButton-root MuiButton-text MuiButton-sizeMedium MuiButton-colorPrimary css-19b7wng-MuiButtonBase-root-MuiButton-root"
             href="https://innovation.wfp.org/project/prism"
             style="font-size: 1.25rem; color: white;"
             tabindex="0"
@@ -279,7 +276,7 @@ exports[`renders as expected 1`] = `
           </a>
           <button
             aria-label="language-select-dropdown-button"
-            class="MuiButtonBase-root MuiButton-root MuiButton-text MuiButton-sizeMedium MuiButton-colorPrimary css-tng5c-MuiButtonBase-root-MuiButton-root"
+            class="MuiButtonBase-root MuiButton-root MuiButton-text MuiButton-sizeMedium MuiButton-colorPrimary css-19b7wng-MuiButtonBase-root-MuiButton-root"
             style="padding-left: 0px;"
             tabindex="0"
             type="button"

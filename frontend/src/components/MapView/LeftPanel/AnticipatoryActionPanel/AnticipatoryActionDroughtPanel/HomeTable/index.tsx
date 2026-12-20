@@ -1,5 +1,6 @@
 import { BarChartOutlined, GetApp } from '@mui/icons-material';
 import { Box, Button, Typography } from '@mui/material';
+import { downloadToFile } from 'components/MapView/utils';
 import { appConfig, safeCountry } from 'config';
 import { AAWindowKeys } from 'config/utils';
 import {
@@ -11,13 +12,20 @@ import {
   setAAView,
 } from 'context/anticipatoryAction/AADroughtStateSlice';
 import { AAView } from 'context/anticipatoryAction/AADroughtStateSlice/types';
+import { dateRangeSelector } from 'context/mapStateSlice/selectors';
 import { useSafeTranslation } from 'i18n';
 import React from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { getFormattedDate } from 'utils/date-utils';
 import { getAADroughtCdnUrl, getAADroughtUrl } from 'utils/url-utils';
 
 import { aaCommonSx, aaHomeTableSx } from '../../aaPanelStyles';
-import { AADataSeverityOrder, getAAIcon } from '../utils';
+import {
+  AADataSeverityOrder,
+  buildAASummaryCsv,
+  getAAIcon,
+  getAASummaryRows,
+} from '../utils';
 import { getRowCategories } from '../utils/countryConfig';
 
 interface AreaTagProps {
@@ -76,8 +84,6 @@ function Row({ iconContent, windows, header }: RowProps) {
     <Box sx={aaHomeTableSx.rowWrapper}>
       <Box sx={aaHomeTableSx.iconCol}>{iconContent}</Box>
       {windows.map((col, index) => {
-        // we may have 2 entries for multiple indexes
-        const unique = [...new Map(col.map(x => [x.name, x])).values()];
         return (
           <Box
             // we can actually use the index as key here, since we know each index is a window
@@ -92,10 +98,10 @@ function Row({ iconContent, windows, header }: RowProps) {
           >
             <Box sx={aaHomeTableSx.windowBackground}>
               <Box sx={aaHomeTableSx.tagWrapper}>
-                {unique.map(x => (
+                {col.map(x => (
                   <AreaTag key={x.name} {...x} />
                 ))}
-                {unique.length === 0 && (
+                {col.length === 0 && (
                   <Typography sx={aaHomeTableSx.emptyText}>
                     ({t('no district')})
                   </Typography>
@@ -127,8 +133,35 @@ function HomeTable({ dialogs }: HomeTableProps) {
   const renderedDistricts = useSelector(AARenderedDistrictsSelector);
   const monitoredDistrict = useSelector(AAMonitoredDistrictsSelector);
   const { 'Window 2': window2Range } = useSelector(AAWindowRangesSelector);
+  const { startDate: selectedDate } = useSelector(dateRangeSelector);
 
   const filename = getAADroughtCdnUrl(appConfig)?.split('/').at(-1);
+
+  const summaryRows = React.useMemo(
+    () =>
+      getAASummaryRows({
+        rowCategories,
+        categories,
+        selectedWindow,
+        renderedDistricts,
+      }),
+    [categories, renderedDistricts, selectedWindow],
+  );
+
+  const downloadSummary = () => {
+    const csv = buildAASummaryCsv(summaryRows, t);
+    downloadToFile(
+      { content: csv, isUrl: false },
+      [
+        getFormattedDate(selectedDate, 'default'),
+        'aa-drought-summary',
+        safeCountry,
+      ]
+        .filter(Boolean)
+        .join('-'),
+      'text/csv',
+    );
+  };
 
   const homeButtons = [
     {
@@ -137,6 +170,11 @@ function HomeTable({ dialogs }: HomeTableProps) {
       component: 'a',
       href: getAADroughtUrl(appConfig, safeCountry),
       download: `${window2Range?.end}-${filename}`,
+    },
+    {
+      startIcon: <GetApp />,
+      text: 'Summary',
+      onClick: downloadSummary,
     },
     {
       startIcon: <BarChartOutlined />,
@@ -157,39 +195,21 @@ function HomeTable({ dialogs }: HomeTableProps) {
 
   const districtRows: ExtendedRowProps[] = React.useMemo(
     () =>
-      rowCategories
-        .filter(x => categories[x.category])
-        .map(x => {
-          const getWinData = (win: (typeof AAWindowKeys)[number]) =>
-            Object.entries(renderedDistricts[win])
-              .map(([district, distData]) =>
-                distData.map(dist => {
-                  if (dist.category === x.category && dist.phase === x.phase) {
-                    return {
-                      name: district,
-                      isNew: dist.isNew,
-                      onClick: () => {
-                        dispatch(setAASelectedDistrict(district));
-                        dispatch(setAAView(AAView.District));
-                      },
-                    };
-                  }
-                  return undefined;
-                }),
-              )
-              .flat()
-              .filter(y => y !== undefined);
-
-          return {
-            id: AADataSeverityOrder(x.category, x.phase),
-            iconContent: getAAIcon(x.category, x.phase),
-            windows:
-              selectedWindow === 'All'
-                ? AAWindowKeys.map(winKey => getWinData(winKey))
-                : [getWinData(selectedWindow)],
-          } as any;
-        }),
-    [categories, dispatch, renderedDistricts, selectedWindow],
+      summaryRows.map(({ category, phase, windows }) => ({
+        id: AADataSeverityOrder(category, phase),
+        iconContent: getAAIcon(category, phase),
+        windows: windows.map(({ districts }) =>
+          districts.map(({ name, isNew }) => ({
+            name,
+            isNew,
+            onClick: () => {
+              dispatch(setAASelectedDistrict(name));
+              dispatch(setAAView(AAView.District));
+            },
+          })),
+        ),
+      })),
+    [dispatch, summaryRows],
   );
 
   const rows: ExtendedRowProps[] = [headerRow, ...districtRows];

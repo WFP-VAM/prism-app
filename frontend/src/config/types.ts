@@ -5,6 +5,7 @@ import { TFunction } from 'i18next';
 import { every, map } from 'lodash';
 import {
   FillLayerSpecification,
+  FilterSpecification,
   LineLayerSpecification,
   MapLayerMouseEvent,
 } from 'maplibre-gl';
@@ -32,7 +33,8 @@ export type LayerType =
   | CompositeLayerProps
   | StaticRasterLayerProps
   | AnticipatoryActionLayerProps
-  | GeojsonDataLayerProps;
+  | GeojsonDataLayerProps
+  | PmtilesVectorLayerProps;
 
 type UnionToIntersection<U> = (U extends any ? (k: U) => void : never) extends (
   k: infer I,
@@ -68,14 +70,26 @@ export const isLayerKey = (layerKey: string | MenuGroup) => {
 };
 
 /**
- * Check if a layer is without group, or is the main layer in the group
- * @param layerId
- * @param layers
+ * Whether a selected layer should contribute its dates to the timeline and
+ * the default date.
+ *
+ * Ungrouped layers and a group's main layer always count. A non-main layer
+ * counts only when that group's main layer is not also selected.
  */
-export const isMainLayer = (layerId: string, layers: LayerType[]) =>
-  !layers
-    .filter(sl => sl.group)
-    .some(sl => sl.group?.layers?.find(l => l.id === layerId && !l.main));
+export const shouldIncludeLayerDates = (
+  layerId: string,
+  layers: LayerType[],
+) => {
+  const selectedIds = new Set(layers.map(layer => layer.id));
+  return !layers.some(({ group }) => {
+    const item = group?.layers?.find(layer => layer.id === layerId);
+    return (
+      !!item &&
+      !item.main &&
+      !!group?.layers.some(layer => layer.main && selectedIds.has(layer.id))
+    );
+  });
+};
 
 /**
  * Decorator to mark a property on a class type as optional. This allows us to get a list of all required keys at
@@ -357,7 +371,9 @@ type LayerStyleProps = {
 export type DatasetLevel = {
   level: string; // Administrative boundary level.
   id: string; // Geojson property field for admin boundary id.
-  name: string; // Geojson property field for admin boundary name.
+  // Geojson property field for admin boundary name. Defaults to the boundary
+  // layer's admin_level_names for this level.
+  name?: string;
 };
 
 export enum ChartType {
@@ -375,8 +391,10 @@ export type DatasetField = {
   pointRadius?: number;
 };
 
+// Built from a layer's `chart_data` (usually in shared/layers.json). `levels`
+// falls back to the country's `chartLevels` in prism.json; see getRawLayers.
 type DatasetProps = {
-  url: string;
+  url?: string; // Defaults to CHART_API_URL.
   levels: DatasetLevel[];
   type: ChartType;
   fields: DatasetField[]; // Dataset fields from json response.
@@ -538,18 +556,29 @@ export class CogLayerProps extends CommonLayerProps {
   type: 'cog' = 'cog';
 
   /**
+   * Direct public COG URL (CORS-open). When set, skips STAC/presign/proxy and
+   * renders this file with deck.gl. Mutually exclusive with collection-based lookup.
+   */
+  @optional
+  path?: string;
+
+  /**
    * STAC collection ID used to look up COG assets via the /cog_presigned_url
    * endpoint. Matches the server_layer_name of the equivalent WMS layer.
+   * Required when `path` is not set.
    */
-  collection: string;
+  @optional
+  collection?: string;
 
   /**
    * The WMS server_layer_name for the equivalent layer — used solely so that
    * the existing date-availability machinery (GetCapabilities) can discover
    * which dates are available in the timeline. Set to the same value as
    * `collection` unless the WMS name differs from the STAC collection ID.
+   * Required when `path` is not set.
    */
-  serverLayerName: string;
+  @optional
+  serverLayerName?: string;
 
   @makeRequired
   declare title: string;
@@ -570,7 +599,34 @@ export class CogLayerProps extends CommonLayerProps {
   startDate?: string;
 
   @optional
-  wcsConfig?: { scale?: number; offset?: number };
+  wcsConfig?: {
+    scale?: number;
+    offset?: number;
+    noData?: number | number[];
+    /** Linear blend between legend colors (continuous ramps like FTW density). */
+    interpolate?: boolean;
+    /**
+     * Optional same-grid mask COG (e.g. FTW confidence). Pixels where the mask
+     * value is nodata (255) or below the threshold are treated as transparent.
+     */
+    maskPath?: string;
+    /**
+     * FTW Explorer confidence percent (0–100). Converted to the uint8 mask
+     * cutoff via `ftwConfidenceMaskMin`.
+     */
+    confidenceThreshold?: number;
+  };
+
+  /** Hide deck.gl tiles above this zoom (e.g. hand off to vector at z11). */
+  @optional
+  maxZoom?: number;
+
+  @optional
+  minZoom?: number;
+
+  /** When true, mask pixels outside the deployment country outline. */
+  @optional
+  clipToDeployment?: boolean;
 }
 
 enum AggregationOptions {
@@ -825,6 +881,45 @@ export class PointDataLayerProps extends CommonLayerProps {
   iconShape?: 'point' | 'square' | 'triangle' | 'diamond';
 }
 
+export type PmtilesVectorSourceLayerStyle = {
+  name: string;
+  fill?: FillLayerSpecification['paint'];
+  line?: LineLayerSpecification['paint'];
+};
+
+export class PmtilesVectorLayerProps extends CommonLayerProps {
+  type: 'pmtiles_vector' = 'pmtiles_vector';
+  path: FilePath;
+  sourceLayers: PmtilesVectorSourceLayerStyle[];
+
+  @optional
+  minZoom?: number;
+
+  /** When true, hide features outside the deployment country (MapLibre within filter). */
+  @optional
+  clipToDeployment?: boolean;
+
+  /** Optional MapLibre feature filter applied to every source layer. */
+  @optional
+  filter?: FilterSpecification;
+
+  /**
+   * FTW Explorer confidence percent (0–100). When set, builds the vector
+   * filter via `ftwConfidenceFilter` (overrides `filter`).
+   */
+  @optional
+  confidenceThreshold?: number;
+
+  @makeRequired
+  declare title: string;
+
+  @makeRequired
+  declare legend: LegendDefinition;
+
+  @makeRequired
+  declare legendText: string;
+}
+
 export class GeojsonDataLayerProps extends CommonLayerProps {
   type: 'geojson_polygon' = 'geojson_polygon';
   data: string;
@@ -934,7 +1029,7 @@ export type DateItem = {
 export type AvailableDates = {
   [key in
     | WMSLayerProps['serverLayerName']
-    | CogLayerProps['serverLayerName']
+    | NonNullable<CogLayerProps['serverLayerName']>
     | PointDataLayerProps['id']]: DateItem[];
 };
 

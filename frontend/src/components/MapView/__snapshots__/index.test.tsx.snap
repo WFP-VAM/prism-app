@@ -41,7 +41,7 @@ exports[`MapView renders as expected 1`] = `
                       <button
                         aria-controls="Rainfall"
                         aria-expanded="false"
-                        class="MuiButtonBase-root MuiAccordionSummary-root MuiAccordionSummary-gutters css-objw89-MuiButtonBase-root-MuiAccordionSummary-root"
+                        class="MuiButtonBase-root MuiAccordionSummary-root MuiAccordionSummary-gutters css-arx0wd-MuiButtonBase-root-MuiAccordionSummary-root"
                         id="level1-Rainfall"
                         tabindex="0"
                         type="button"
@@ -83,7 +83,7 @@ exports[`MapView renders as expected 1`] = `
                       <button
                         aria-controls="Water Anomaly"
                         aria-expanded="false"
-                        class="MuiButtonBase-root MuiAccordionSummary-root MuiAccordionSummary-gutters css-objw89-MuiButtonBase-root-MuiAccordionSummary-root"
+                        class="MuiButtonBase-root MuiAccordionSummary-root MuiAccordionSummary-gutters css-arx0wd-MuiButtonBase-root-MuiAccordionSummary-root"
                         id="level1-WaterAnomaly"
                         tabindex="0"
                         type="button"
@@ -125,7 +125,7 @@ exports[`MapView renders as expected 1`] = `
                       <button
                         aria-controls="Vegetation"
                         aria-expanded="false"
-                        class="MuiButtonBase-root MuiAccordionSummary-root MuiAccordionSummary-gutters css-objw89-MuiButtonBase-root-MuiAccordionSummary-root"
+                        class="MuiButtonBase-root MuiAccordionSummary-root MuiAccordionSummary-gutters css-arx0wd-MuiButtonBase-root-MuiAccordionSummary-root"
                         id="level1-Vegetation"
                         tabindex="0"
                         type="button"
@@ -167,7 +167,7 @@ exports[`MapView renders as expected 1`] = `
                       <button
                         aria-controls="Temperature"
                         aria-expanded="false"
-                        class="MuiButtonBase-root MuiAccordionSummary-root MuiAccordionSummary-gutters css-objw89-MuiButtonBase-root-MuiAccordionSummary-root"
+                        class="MuiButtonBase-root MuiAccordionSummary-root MuiAccordionSummary-gutters css-arx0wd-MuiButtonBase-root-MuiAccordionSummary-root"
                         id="level1-Temperature"
                         tabindex="0"
                         type="button"
@@ -209,7 +209,7 @@ exports[`MapView renders as expected 1`] = `
                       <button
                         aria-controls="Vulnerability"
                         aria-expanded="false"
-                        class="MuiButtonBase-root MuiAccordionSummary-root MuiAccordionSummary-gutters css-objw89-MuiButtonBase-root-MuiAccordionSummary-root"
+                        class="MuiButtonBase-root MuiAccordionSummary-root MuiAccordionSummary-gutters css-arx0wd-MuiButtonBase-root-MuiAccordionSummary-root"
                         id="level1-Vulnerability"
                         tabindex="0"
                         type="button"
@@ -251,7 +251,7 @@ exports[`MapView renders as expected 1`] = `
                       <button
                         aria-controls="Exposure"
                         aria-expanded="false"
-                        class="MuiButtonBase-root MuiAccordionSummary-root MuiAccordionSummary-gutters css-objw89-MuiButtonBase-root-MuiAccordionSummary-root"
+                        class="MuiButtonBase-root MuiAccordionSummary-root MuiAccordionSummary-gutters css-arx0wd-MuiButtonBase-root-MuiAccordionSummary-root"
                         id="level1-Exposure"
                         tabindex="0"
                         type="button"

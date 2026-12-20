@@ -14,7 +14,7 @@ exports[`renders as expected 1`] = `
         class="MuiSwitch-root MuiSwitch-sizeMedium css-7d0t2y-MuiSwitch-root"
       >
         <span
-          class="MuiButtonBase-root MuiSwitch-switchBase MuiSwitch-colorPrimary Mui-checked PrivateSwitchBase-root MuiSwitch-switchBase MuiSwitch-colorPrimary Mui-checked Mui-checked css-tznl3-MuiButtonBase-root-MuiSwitchBase-root-MuiSwitch-switchBase"
+          class="MuiButtonBase-root MuiSwitch-switchBase MuiSwitch-colorPrimary Mui-checked PrivateSwitchBase-root MuiSwitch-switchBase MuiSwitch-colorPrimary Mui-checked Mui-checked css-sw35fp-MuiButtonBase-root-MuiSwitchBase-root-MuiSwitch-switchBase"
         >
           <input
             aria-label="Some Analysis Layer Title"
@@ -43,7 +43,7 @@ exports[`renders as expected 1`] = `
         style="margin-left: auto;"
       >
         <button
-          class="MuiButtonBase-root MuiIconButton-root MuiIconButton-sizeLarge css-1fjq9g0-MuiButtonBase-root-MuiIconButton-root"
+          class="MuiButtonBase-root MuiIconButton-root MuiIconButton-sizeLarge css-1eqcqel-MuiButtonBase-root-MuiIconButton-root"
           tabindex="0"
           type="button"
         >
@@ -62,7 +62,7 @@ exports[`renders as expected 1`] = `
       </span>
       <button
         aria-label="Download"
-        class="MuiButtonBase-root MuiIconButton-root MuiIconButton-sizeLarge css-1ia9pca-MuiButtonBase-root-MuiIconButton-root"
+        class="MuiButtonBase-root MuiIconButton-root MuiIconButton-sizeLarge css-1c7be07-MuiButtonBase-root-MuiIconButton-root"
         data-mui-internal-clone-element="true"
         tabindex="0"
         type="button"

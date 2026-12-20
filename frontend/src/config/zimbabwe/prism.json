@@ -11,7 +11,21 @@
   "map": {
     "boundingBox": [25.26, -22.27, 32.85, -15.51]
   },
+  "header": {
+    "title": "PRISM",
+    "logo": "/images/msd-logo.png"
+  },
   "defaultDisplayBoundaries": ["admin_boundaries", "admin1_boundaries"],
+  "chartLevels": [
+    {
+      "level": "1",
+      "id": "dataviz_adm1_id"
+    },
+    {
+      "level": "2",
+      "id": "dataviz_adm2_id"
+    }
+  ],
   "categories": {
     "rainfall": {
       "MSD_rainfall_data": [
@@ -96,8 +110,7 @@
       ],
       "forecasts": [
         "daily_rainfall_forecast",
-        "dekad_rainfall_forecast",
-        "dekad_rainfall_anomaly_forecast"
+        "dekad_rainfall_forecast"
       ],
       "global_rainfall_products": [
         {
@@ -246,6 +259,24 @@
             }
           ]
         }
+      ]
+    },
+    "water_anomaly": {
+      "drought_conditions": [
+        "monthly_water_anomaly",
+        "2m_water_anomaly",
+        "3m_water_anomaly",
+        "4m_water_anomaly",
+        "5m_water_anomaly",
+        "6m_water_anomaly"
+      ],
+      "water_anomaly_index": [
+        "monthly_water_anomaly_full",
+        "2m_water_anomaly_full",
+        "3m_water_anomaly_full",
+        "4m_water_anomaly_full",
+        "5m_water_anomaly_full",
+        "6m_water_anomaly_full"
       ]
     },
     "vegetation": {

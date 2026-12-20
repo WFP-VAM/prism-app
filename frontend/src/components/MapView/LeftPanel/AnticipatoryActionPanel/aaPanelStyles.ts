@@ -2,10 +2,7 @@ import type { SxProps, Theme } from '@mui/material/styles';
 import { PanelSize } from 'config/types';
 import { black, borderGray, cyanBlue, grey, lightGrey } from 'muiTheme';
 
-import {
-  CHART_WIDTH,
-  TABLE_WIDTH,
-} from './AnticipatoryActionFloodPanel/constants';
+import { TABLE_WIDTH } from './AnticipatoryActionFloodPanel/constants';
 import { AAStormColors } from './AnticipatoryActionStormPanel/utils';
 
 /** WebKit scrollbar styling shared by scrollable AA panels */
@@ -140,6 +137,11 @@ export const aaLegendPaperSx = {
 
 /** AADroughtLegend */
 export const aaDroughtLegendSx = {
+  headerRow: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  } satisfies SxProps<Theme>,
   itemWrapper: {
     display: 'flex',
     flexDirection: 'row',
@@ -228,6 +230,17 @@ export const aaFloodLegendSx = {
     height: '12px',
     borderRadius: '50%',
     flexShrink: 0,
+    boxSizing: 'border-box',
+  } satisfies SxProps<Theme>,
+  groupTitle: {
+    fontWeight: 600,
+    fontSize: '0.85rem',
+    color: '#6b6b6b',
+    margin: '0.65rem 0 0.35rem',
+    whiteSpace: 'nowrap',
+  } satisfies SxProps<Theme>,
+  groupHint: {
+    fontWeight: 500,
   } satisfies SxProps<Theme>,
   itemText: {
     fontSize: '0.9rem',
@@ -675,6 +688,9 @@ export const aaDistrictViewSx = {
   } satisfies SxProps<Theme>,
   noDataText: {
     margin: 'auto',
+    textAlign: 'center',
+    padding: '0.5rem 0.75rem',
+    maxWidth: '14rem',
   } satisfies SxProps<Theme>,
 };
 
@@ -802,19 +818,49 @@ export const aaActivationTriggerSx = {
 /** Flood panel */
 export const aaFloodPanelSx = {
   container: {
+    // Fixed width so long station names wrap instead of widening the
+    // drawer under the station detail pane, which is placed next to it.
+    width: TABLE_WIDTH + 32,
     padding: '1rem',
-    height: 'calc(100% - 40px)',
+    boxSizing: 'border-box',
+    // Fill the drawer (80vh) and lay out title, table and pagination as a
+    // column so the pagination never sits on top of the table.
+    height: '80vh',
+    display: 'flex',
+    flexDirection: 'column',
   } satisfies SxProps<Theme>,
   title: {
     marginBottom: '1rem',
     fontWeight: 'bold',
   } satisfies SxProps<Theme>,
   tableContainer: {
-    maxHeight: '68vh',
+    flex: '1 1 auto',
+    minHeight: 0,
     overflow: 'auto',
   } satisfies SxProps<Theme>,
   table: {
-    minWidth: TABLE_WIDTH,
+    width: '100%',
+    tableLayout: 'fixed',
+    // Tighter than MUI's default 24px right padding so the status column
+    // has room for longer translations (e.g. Portuguese).
+    '& .MuiTableCell-root': {
+      padding: '6px 8px',
+    },
+    '& .MuiTableCell-root:first-of-type': {
+      paddingLeft: '16px',
+    },
+  } satisfies SxProps<Theme>,
+  stationColumn: {
+    width: '36%',
+  } satisfies SxProps<Theme>,
+  dateColumn: {
+    width: 96,
+  } satisfies SxProps<Theme>,
+  statusLabel: {
+    // Break between phase and level, never inside either one.
+    '& > span': {
+      whiteSpace: 'nowrap',
+    },
   } satisfies SxProps<Theme>,
   headerCell: {
     backgroundColor: '#f1f1f1',
@@ -853,6 +899,7 @@ export const aaFloodPanelSx = {
   firstCell: {
     color: cyanBlue,
     fontWeight: 'bold',
+    overflowWrap: 'anywhere',
     fontSize: '0.875rem',
     textTransform: 'none',
     letterSpacing: 'normal',
@@ -861,11 +908,9 @@ export const aaFloodPanelSx = {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: '1rem',
+    flexShrink: 0,
+    paddingTop: '0.5rem',
     color: '#666',
-    position: 'absolute',
-    width: '90%',
-    bottom: '10px',
   } satisfies SxProps<Theme>,
   paginationText: {
     textTransform: 'none',
@@ -882,121 +927,5 @@ export const aaFloodPanelSx = {
     display: 'flex',
     alignItems: 'center',
     gap: '0.5rem',
-  } satisfies SxProps<Theme>,
-};
-
-export const aaStationChartsSx = {
-  container: {
-    position: 'fixed',
-    top: '56px',
-    left: TABLE_WIDTH + 16,
-    width: CHART_WIDTH,
-    marginLeft: '2rem',
-    maxHeight: '70vh',
-    zIndex: 1000,
-    boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
-  } satisfies SxProps<Theme>,
-  paper: {
-    height: '100%',
-    display: 'flex',
-    flexDirection: 'column',
-  } satisfies SxProps<Theme>,
-  header: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: '1rem 1rem 0 1rem',
-  } satisfies SxProps<Theme>,
-  title: {
-    fontWeight: 'bold',
-    fontSize: '1.2rem',
-    display: 'flex',
-    alignItems: 'center',
-    gap: '0.5rem',
-    paddingBottom: '0.5rem',
-  } satisfies SxProps<Theme>,
-  closeButton: {
-    marginTop: '-1rem',
-  } satisfies SxProps<Theme>,
-  tabs: {
-    minHeight: '34px',
-    borderBottom: '1px solid #D4D4D4',
-    display: 'flex',
-    gap: '4px',
-    margin: '0 1rem',
-  } satisfies SxProps<Theme>,
-  tab: {
-    border: '1px solid #D4D4D4',
-    borderBottom: 'none',
-    borderRadius: '4px 4px 0 0',
-    fontSize: '12px',
-    color: '#000',
-    textTransform: 'none',
-    background: '#F1F1F1',
-    minWidth: '150px',
-  } satisfies SxProps<Theme>,
-  selectedTab: {
-    background: '#FFF',
-    fontWeight: 'bold',
-  } satisfies SxProps<Theme>,
-  tabPanel: {
-    flex: 1,
-    margin: '0 1rem',
-    border: '1px solid #D4D4D4',
-    borderTop: 'none',
-    padding: '0.5rem',
-    overflow: 'auto',
-  } satisfies SxProps<Theme>,
-  chartContainer: {
-    height: '400px',
-    position: 'relative',
-  } satisfies SxProps<Theme>,
-  noDataMessage: {
-    textAlign: 'center',
-    color: '#666',
-    fontStyle: 'italic',
-    padding: '2rem',
-  } satisfies SxProps<Theme>,
-  actionButtons: {
-    display: 'flex',
-    justifyContent: 'flex-start',
-  } satisfies SxProps<Theme>,
-  actionButton: {
-    textTransform: 'none',
-    fontSize: '0.9rem',
-    color: '#333',
-    '&:hover': {
-      backgroundColor: 'rgba(0, 0, 0, 0.04)',
-    },
-  } satisfies SxProps<Theme>,
-  tableContainer: {
-    height: '400px',
-    overflow: 'auto',
-    color: '#000',
-  } satisfies SxProps<Theme>,
-  tableCell: {
-    fontSize: '0.8rem',
-    padding: '8px',
-    color: '#000000',
-  } satisfies SxProps<Theme>,
-  tableHeader: {
-    fontWeight: 'bold',
-    fontSize: '0.8rem',
-    minWidth: '40px',
-    backgroundColor: '#f5f5f5',
-  } satisfies SxProps<Theme>,
-  loadingOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.8)',
-    zIndex: 10,
-    flexDirection: 'column',
-    gap: '1rem',
   } satisfies SxProps<Theme>,
 };

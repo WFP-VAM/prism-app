@@ -4,6 +4,7 @@ import type { SxProps, Theme } from '@mui/material/styles';
 import { datePickerPopperProps } from 'components/Common/datePickerPopperProps';
 import { useSafeTranslation } from 'i18n';
 import DatePicker from 'react-datepicker';
+import { latestSelectableDate } from 'utils/date-utils';
 
 import { analysisPanelParamTextSx, colorBlackSx } from '../formComponentStyles';
 
@@ -34,6 +35,8 @@ function DateSelector({
 }: DateSelectorProps) {
   const { t } = useSafeTranslation();
 
+  const maxDate = latestSelectableDate(availableDates);
+
   const handleDateChange = (date: Date | null) => {
     onDateChange(date?.getTime() || selectedDate);
   };
@@ -48,7 +51,7 @@ function DateSelector({
         dateFormat="PP"
         selected={selectedDate ? new Date(selectedDate) : null}
         onChange={handleDateChange}
-        maxDate={new Date()}
+        maxDate={maxDate}
         todayButton={t('Today')}
         peekNextMonth
         showMonthDropdown

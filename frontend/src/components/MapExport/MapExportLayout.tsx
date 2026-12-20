@@ -23,11 +23,12 @@ import { loadStormIcons } from 'components/MapView/Layers/AnticipatoryActionStor
 import type { COGLayerComponentProps } from 'components/MapView/Layers/COGLayer';
 import GeojsonDataLayer from 'components/MapView/Layers/GeojsonDataLayer';
 import { ensureSDFIconsLoaded } from 'components/MapView/Layers/icon-utils';
+import PmtilesVectorLayer from 'components/MapView/Layers/PmtilesVectorLayer';
 import LegendItemsList from 'components/MapView/Legends/LegendItemsList';
 import { mapStyle } from 'components/MapView/Map/utils';
 import { DiscriminateUnion, LayerType, Panel } from 'config/types';
 import { addNotification } from 'context/notificationStateSlice';
-import maplibregl from 'maplibre-gl';
+import { Map as MaplibreMap, ScaleControl } from 'maplibre-gl';
 import React, {
   ComponentType,
   createElement,
@@ -54,6 +55,7 @@ import {
   stackLayersForMapPaintOrder,
 } from 'utils/map-layer-before-utils';
 import { isBasemapLabelLayer, useAAMarkerScalePercent } from 'utils/map-utils';
+import { initPmtilesProtocol } from 'utils/pmtiles-utils';
 import { scheduleAfterNextPaint } from 'utils/scheduleAfterNextPaint';
 import useResizeObserver from 'utils/useOnResizeObserver';
 
@@ -112,6 +114,7 @@ const componentTypes: LayerComponentsMap<LayerType> = {
   impact: { component: ImpactLayer },
   point_data: { component: PointDataLayer },
   geojson_polygon: { component: GeojsonDataLayer },
+  pmtiles_vector: { component: PmtilesVectorLayer },
   static_raster: { component: StaticRasterLayer },
   composite: { component: CompositeLayer },
   anticipatory_action_drought: {
@@ -125,7 +128,7 @@ const componentTypes: LayerComponentsMap<LayerType> = {
   },
 };
 
-function isMapFullyLoaded(map: maplibregl.Map): boolean {
+function isMapFullyLoaded(map: MaplibreMap): boolean {
   return Boolean(map.isStyleLoaded() && map.areTilesLoaded() && map.loaded());
 }
 
@@ -173,6 +176,8 @@ function MapExportLayout({
   const dispatch = useDispatch();
   const northArrowRef = useRef<HTMLImageElement>(null);
   const baseMapRef = React.useRef<MapRef>(null);
+
+  useEffect(() => initPmtilesProtocol(), []);
 
   // Track container dimensions to calculate proper map size
   const [containerRef, containerDimensions] =
@@ -347,7 +352,7 @@ function MapExportLayout({
   }, [bounds]);
 
   const loadDataLayerAssets = useCallback(
-    async (map: maplibregl.Map | undefined) => {
+    async (map: MaplibreMap | undefined) => {
       if (!map) {
         return;
       }
@@ -364,7 +369,7 @@ function MapExportLayout({
   );
 
   const fitMapToBounds = useCallback(
-    (map: maplibregl.Map | undefined) => {
+    (map: MaplibreMap | undefined) => {
       if (!bounds || !map) {
         return;
       }
@@ -384,7 +389,7 @@ function MapExportLayout({
   );
 
   const startExportReadyTracking = useCallback(
-    (map: maplibregl.Map, onLoadEvent: unknown) => {
+    (map: MaplibreMap, onLoadEvent: unknown) => {
       let hasSignaledReady = false;
       let stableLoadedTicks = 0;
       let pollInterval: ReturnType<typeof setInterval> | undefined;
@@ -457,7 +462,7 @@ function MapExportLayout({
   );
 
   const handleBaseMapLoad = (e: any) => {
-    e.target.addControl(new maplibregl.ScaleControl({}), 'bottom-right');
+    e.target.addControl(new ScaleControl({}), 'bottom-right');
     updateScaleBarAndNorthArrow();
 
     const map = baseMapRef.current?.getMap();

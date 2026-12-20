@@ -1,35 +1,38 @@
 import { Visibility } from '@mui/icons-material';
 import { Box, Divider, Typography } from '@mui/material';
-import { AAFloodColors } from 'components/MapView/LeftPanel/AnticipatoryActionPanel/AnticipatoryActionFloodPanel/constants';
-import { getFloodRiskColor } from 'context/anticipatoryAction/AAFloodStateSlice/utils';
+import { useFilteredFloodStations } from 'components/MapView/Layers/AnticipatoryActionFloodLayer/useFilteredFloodStations';
+import { AAFloodDataSelector } from 'context/anticipatoryAction/AAFloodStateSlice';
+import { dateRangeSelector } from 'context/mapStateSlice/selectors';
 import { useSafeTranslation } from 'i18n';
 import { black } from 'muiTheme';
+import { useSelector } from 'react-redux';
 
 import { aaFloodLegendSx } from '../aaPanelStyles';
+import { FloodStatusIcon } from '../FloodStatusIcon';
+
+const PHASE_SEVERITIES = ['Severe', 'Moderate', 'Bankfull'] as const;
 
 function AAFloodLegend() {
   const { t } = useSafeTranslation();
+  const { stationSummaryData } = useSelector(AAFloodDataSelector);
+  const { startDate } = useSelector(dateRangeSelector);
+  // Summaries are cached across dates. Judge the day on screen, not leftovers
+  // from a date visited earlier.
+  const summaries = useFilteredFloodStations(stationSummaryData, startDate);
+  // Wide legacy files have a severity only. Active and Readiness do not apply.
+  const isLegacy =
+    summaries.length > 0 && summaries.every(station => station.legacy);
 
-  const categories = [
+  const phases = [
     {
-      color: getFloodRiskColor('Severe'),
-      label: 'Severe',
+      label: 'Active',
+      hint: '(activation trigger)',
+      variant: 'alert' as const,
     },
     {
-      color: getFloodRiskColor('Moderate'),
-      label: 'Moderate',
-    },
-    {
-      color: getFloodRiskColor('Bankfull'),
-      label: 'Bankfull',
-    },
-    {
-      color: getFloodRiskColor('Not exceeded'),
-      label: 'Not exceeded',
-    },
-    {
-      color: AAFloodColors.riskLevels.noData,
-      label: 'No data',
+      label: 'Readiness',
+      hint: '(readiness trigger)',
+      variant: 'clock' as const,
     },
   ];
 
@@ -52,17 +55,51 @@ function AAFloodLegend() {
         {t('Riverine flood forecast')}
       </Typography>
 
-      {categories.map(category => (
-        <Box key={category.label} sx={aaFloodLegendSx.itemWrapper}>
-          <Box
-            sx={aaFloodLegendSx.categoryCircle}
-            style={{ backgroundColor: category.color }}
-          />
-          <Typography sx={aaFloodLegendSx.itemText}>
-            {t(category.label)}
-          </Typography>
-        </Box>
-      ))}
+      {isLegacy
+        ? PHASE_SEVERITIES.map(severity => (
+            <Box key={severity} sx={aaFloodLegendSx.itemWrapper}>
+              <FloodStatusIcon riskLevel={severity} size={12} />
+              <Typography sx={aaFloodLegendSx.itemText}>
+                {t(severity)}
+              </Typography>
+            </Box>
+          ))
+        : phases.map(({ label, hint, variant }) => (
+            <div key={label}>
+              <Typography sx={aaFloodLegendSx.groupTitle}>
+                {`${t(label)} `}
+                <Box component="span" sx={aaFloodLegendSx.groupHint}>
+                  {t(hint)}
+                </Box>
+              </Typography>
+              {PHASE_SEVERITIES.map(severity => (
+                <Box
+                  key={`${label}-${severity}`}
+                  sx={aaFloodLegendSx.itemWrapper}
+                >
+                  <FloodStatusIcon
+                    phase={variant === 'alert' ? 'activation' : 'readiness'}
+                    riskLevel={severity}
+                    size={18}
+                  />
+                  <Typography sx={aaFloodLegendSx.itemText}>
+                    {`${t(label)} — ${t(severity)}`}
+                  </Typography>
+                </Box>
+              ))}
+            </div>
+          ))}
+
+      <Box sx={aaFloodLegendSx.itemWrapper} style={{ marginTop: '0.65rem' }}>
+        <FloodStatusIcon riskLevel="Not exceeded" size={12} />
+        <Typography sx={aaFloodLegendSx.itemText}>
+          {t('Not exceeded')}
+        </Typography>
+      </Box>
+      <Box sx={aaFloodLegendSx.itemWrapper}>
+        <FloodStatusIcon riskLevel="No data" size={12} />
+        <Typography sx={aaFloodLegendSx.itemText}>{t('No data')}</Typography>
+      </Box>
 
       <Divider sx={aaFloodLegendSx.divider} />
 

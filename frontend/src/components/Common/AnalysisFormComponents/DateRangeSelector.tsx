@@ -3,6 +3,7 @@ import type { SxProps, Theme } from '@mui/material/styles';
 import { datePickerPopperProps } from 'components/Common/datePickerPopperProps';
 import { useSafeTranslation } from 'i18n';
 import DatePicker from 'react-datepicker';
+import { latestSelectableDate } from 'utils/date-utils';
 
 import {
   analysisPanelParamTextSx,
@@ -37,6 +38,8 @@ function DateRangeSelector({
 }: DateRangeSelectorProps) {
   const { t } = useSafeTranslation();
 
+  const maxDate = latestSelectableDate(availableDates);
+
   const handleStartDateChange = (date: Date | null) => {
     onStartDateChange(date?.getTime() || startDate);
   };
@@ -57,7 +60,7 @@ function DateRangeSelector({
         <DatePicker
           selected={startDate ? new Date(startDate) : null}
           onChange={handleStartDateChange}
-          maxDate={new Date()}
+          maxDate={maxDate}
           todayButton={t('Today')}
           peekNextMonth
           showMonthDropdown
@@ -76,7 +79,7 @@ function DateRangeSelector({
         <DatePicker
           selected={endDate ? new Date(endDate) : null}
           onChange={handleEndDateChange}
-          maxDate={new Date()}
+          maxDate={maxDate}
           todayButton={t('Today')}
           peekNextMonth
           showMonthDropdown

@@ -37,7 +37,7 @@ exports[`ImportDashboardView detects duplicate when imported JSON has different 
           is ready to view.
         </p>
         <button
-          class="MuiButtonBase-root MuiButton-root MuiButton-contained MuiButton-sizeMedium MuiButton-colorPrimary css-274y1b-MuiButtonBase-root-MuiButton-root"
+          class="MuiButtonBase-root MuiButton-root MuiButton-contained MuiButton-sizeMedium MuiButton-colorPrimary css-1cj0z4m-MuiButtonBase-root-MuiButton-root"
           tabindex="0"
           type="button"
         >
@@ -92,7 +92,7 @@ exports[`ImportDashboardView renders idle state 1`] = `
           or
         </p>
         <button
-          class="MuiButtonBase-root MuiButton-root MuiButton-outlined MuiButton-sizeSmall MuiButton-colorPrimary css-1dy68vn-MuiButtonBase-root-MuiButton-root"
+          class="MuiButtonBase-root MuiButton-root MuiButton-outlined MuiButton-sizeSmall MuiButton-colorPrimary css-45ezic-MuiButtonBase-root-MuiButton-root"
           tabindex="0"
           type="button"
         >
@@ -146,7 +146,7 @@ exports[`ImportDashboardView shows already-exists when imported dashboard matche
           is ready to view.
         </p>
         <button
-          class="MuiButtonBase-root MuiButton-root MuiButton-contained MuiButton-sizeMedium MuiButton-colorPrimary css-274y1b-MuiButtonBase-root-MuiButton-root"
+          class="MuiButtonBase-root MuiButton-root MuiButton-contained MuiButton-sizeMedium MuiButton-colorPrimary css-1cj0z4m-MuiButtonBase-root-MuiButton-root"
           tabindex="0"
           type="button"
         >
@@ -201,7 +201,7 @@ exports[`ImportDashboardView shows parse error for invalid JSON 1`] = `
           or
         </p>
         <button
-          class="MuiButtonBase-root MuiButton-root MuiButton-outlined MuiButton-sizeSmall MuiButton-colorPrimary css-1dy68vn-MuiButtonBase-root-MuiButton-root"
+          class="MuiButtonBase-root MuiButton-root MuiButton-outlined MuiButton-sizeSmall MuiButton-colorPrimary css-45ezic-MuiButtonBase-root-MuiButton-root"
           tabindex="0"
           type="button"
         >
@@ -284,7 +284,7 @@ exports[`ImportDashboardView shows success after a valid dashboard file is impor
           is ready to view.
         </p>
         <button
-          class="MuiButtonBase-root MuiButton-root MuiButton-contained MuiButton-sizeMedium MuiButton-colorPrimary css-274y1b-MuiButtonBase-root-MuiButton-root"
+          class="MuiButtonBase-root MuiButton-root MuiButton-contained MuiButton-sizeMedium MuiButton-colorPrimary css-1cj0z4m-MuiButtonBase-root-MuiButton-root"
           tabindex="0"
           type="button"
         >
@@ -339,7 +339,7 @@ exports[`ImportDashboardView shows validation error when JSON fails schema check
           or
         </p>
         <button
-          class="MuiButtonBase-root MuiButton-root MuiButton-outlined MuiButton-sizeSmall MuiButton-colorPrimary css-1dy68vn-MuiButtonBase-root-MuiButton-root"
+          class="MuiButtonBase-root MuiButton-root MuiButton-outlined MuiButton-sizeSmall MuiButton-colorPrimary css-45ezic-MuiButtonBase-root-MuiButton-root"
           tabindex="0"
           type="button"
         >
@@ -377,7 +377,7 @@ exports[`ImportDashboardView shows validation error when JSON fails schema check
         <p
           class="MuiTypography-root MuiTypography-body1 css-1158u9z-MuiTypography-root"
         >
-          Invalid dashboard configuration: firstColumn.0.type: Invalid input
+          Invalid dashboard configuration: firstColumn.0.type: Invalid discriminator value. Expected 'MAP' | 'CHART' | 'TEXT' | 'TABLE'
         </p>
       </div>
     </div>

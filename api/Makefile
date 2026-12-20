@@ -1,13 +1,12 @@
 SHELL := /bin/bash
 
+GIT_SHA ?= $(shell git rev-parse HEAD 2>/dev/null || echo unknown)
+GIT_BRANCH ?= $(shell git rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)
+export GIT_SHA GIT_BRANCH
+
 build:
 	docker compose -f docker-compose.yml -f docker-compose.test.yml build --no-cache
-	docker compose -f docker-compose.yml -f docker-compose.test.yml pull
-
-# CI: use layer cache; (no --no-cache)
-ci-build:
-	docker compose -f docker-compose.yml -f docker-compose.test.yml build
-	docker compose -f docker-compose.yml -f docker-compose.test.yml pull
+	docker compose -f docker-compose.yml -f docker-compose.test.yml pull --ignore-buildable
 
 api:
 	docker compose -f docker-compose.yml -f docker-compose.develop.yml up
@@ -17,11 +16,19 @@ deploy:
 	source set_envs.sh && docker compose build && docker compose -f docker-compose.yml -f docker-compose.deploy.yml up -d --scale export_map_worker=2
 	-source set_envs.sh && ./scripts/health_check.sh
 
+# Same EC2 as prod, separate compose project, local PostGIS, one worker.
+# Does not select the prod project. See api/README.md (Staging).
+deploy-staging:
+	./scripts/deploy_staging.sh
+
 health:
 	source set_envs.sh && ./scripts/health_check.sh
 
 logs:
 	source set_envs.sh && docker compose -f docker-compose.yml -f docker-compose.deploy.yml logs --tail=500 -f --timestamps
+
+logs-staging:
+	source set_envs.sh && source scripts/staging_env.sh && staging_apply_overrides && docker compose logs --tail=500 -f --timestamps
 
 api-lint:
 	poetry run black --check .
@@ -30,17 +37,26 @@ api-lint:
 api-typecheck:
 	docker compose run --no-deps api bash -c "mypy ."
 
+# Starts api and testdb only. The frontend service is behind the "frontend" profile:
+# only the xfail report test uses it. Start it with
+# `docker compose -f docker-compose.yml -f docker-compose.test.yml --profile frontend up -d`.
 test-services:
-	docker compose -f docker-compose.yml -f docker-compose.test.yml up -d --remove-orphans
+	docker compose -f docker-compose.yml -f docker-compose.test.yml up -d --remove-orphans api
 
 # Use exec (not run) so commands share the long-running api container's network — one-off
 # `docker compose run api` containers often cannot reach testdb by hostname.
 # testdb readiness is enforced by docker-compose.test.yml (depends_on + healthcheck); no wait-for-it needed.
+# GitHub sets CI=true on the runner. Pytest runs inside the api container, which
+# does not inherit that variable, so pass it through when present.
+ifneq ($(CI),)
+API_TEST_EXEC_ENV := -e CI
+endif
+
 api-test: test-services
 	docker compose -f docker-compose.yml -f docker-compose.test.yml exec -T api bash -c "cd / && poetry run alembic -c /alembic.ini upgrade head"
-	docker compose -f docker-compose.yml -f docker-compose.test.yml exec -T api bash -c "/wait-for-it.sh frontend:3300 -t 180"
-	docker compose -f docker-compose.yml -f docker-compose.test.yml exec -T api bash -c "cd / && PYTHONPATH=. poetry run pytest -s prism_app/tests -v --tb=long"
-	docker compose -f docker-compose.yml -f docker-compose.test.yml down
+	docker compose -f docker-compose.yml -f docker-compose.test.yml exec -T $(API_TEST_EXEC_ENV) api bash -c "cd / && PYTHONPATH=. poetry run pytest -s prism_app/tests -v --tb=long"
+# --profile frontend: also stop the frontend if it was started by hand.
+	docker compose -f docker-compose.yml -f docker-compose.test.yml --profile frontend down
 
 DEV_COMPOSE=docker compose -f docker-compose.yml -f docker-compose.develop.yml
 

@@ -8,9 +8,9 @@ import {
   AnticipatoryAction,
   AvailableDates,
   DateItem,
-  isMainLayer,
   LayerKey,
   LayerType,
+  shouldIncludeLayerDates,
 } from 'config/types';
 import {
   AALayerIds,
@@ -82,6 +82,10 @@ export function isDateCompatibleLayer(
   if (layer.type === 'point_data') {
     // some point_data layers might not have a date URL (i.e. static data)
     return Boolean(layer.dateUrl);
+  }
+  if (layer.type === 'cog' && layer.path) {
+    // Direct public COG — no timeline.
+    return false;
   }
   if (layer.type === 'wms' || layer.type === 'cog') {
     // some WMS/COG layers might not have a date dimension (i.e. static data)
@@ -209,7 +213,7 @@ const useLayers = () => {
     () =>
       selectedLayers
         .filter(layer => isDateCompatibleLayer(layer, serverAvailableDates))
-        .filter(layer => isMainLayer(layer.id, selectedLayers))
+        .filter(layer => shouldIncludeLayerDates(layer.id, selectedLayers))
         .map(layer => ({
           ...layer,
           dateItems: getPossibleDatesForLayer(layer, serverAvailableDates)

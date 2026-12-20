@@ -1,29 +1,61 @@
-import { Box, Divider, Typography } from '@mui/material';
+import { Visibility, VisibilityOff } from '@mui/icons-material';
+import { Box, Divider, IconButton, Tooltip, Typography } from '@mui/material';
+import {
+  AAFiltersSelector,
+  AAShowPhaseLabelsSelector,
+  setAAShowPhaseLabels,
+} from 'context/anticipatoryAction/AADroughtStateSlice';
 import { useSafeTranslation } from 'i18n';
 import { borderGray } from 'muiTheme';
 import React from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 
 import { aaCommonSx, aaDroughtLegendSx } from '../aaPanelStyles';
-import {
-  getDescriptionText,
-  getLegendPhases,
-} from '../AnticipatoryActionDroughtPanel/utils/countryConfig';
+import { getLegendPhases } from '../AnticipatoryActionDroughtPanel/utils';
+import { getDescriptionText } from '../AnticipatoryActionDroughtPanel/utils/countryConfig';
 import HowToReadModal from '../HowToReadModal';
 
-function AADroughtLegend({ showDescription = true }: AADroughtLegendProps) {
+function AADroughtLegend({
+  showDescription = true,
+  forPrinting = false,
+}: AADroughtLegendProps) {
   const [open, setOpen] = React.useState(false);
+  const dispatch = useDispatch();
+  const showPhaseLabels = useSelector(AAShowPhaseLabelsSelector);
   const { t } = useSafeTranslation();
 
-  const phases = getLegendPhases();
+  // print/export legends share the store, so they follow the filters too
+  const { categories } = useSelector(AAFiltersSelector);
+  const phases = getLegendPhases(categories);
   const descriptionText = getDescriptionText();
+  const phaseLabelsActionLabel = showPhaseLabels
+    ? 'Hide phase labels'
+    : 'Show phase labels';
 
   return (
     <>
       <HowToReadModal open={open} onClose={() => setOpen(false)} />
 
-      <Typography variant="h3" style={{ fontWeight: 'bold' }}>
-        {t('Phases')}
-      </Typography>
+      <Box sx={aaDroughtLegendSx.headerRow}>
+        <Typography variant="h3" style={{ fontWeight: 'bold' }}>
+          {t('Phases')}
+        </Typography>
+        {!forPrinting && (
+          <Tooltip title={t(phaseLabelsActionLabel) as string}>
+            <IconButton
+              size="small"
+              aria-label={t(phaseLabelsActionLabel) as string}
+              onClick={() => dispatch(setAAShowPhaseLabels(!showPhaseLabels))}
+            >
+              {showPhaseLabels ? (
+                <VisibilityOff fontSize="small" />
+              ) : (
+                <Visibility fontSize="small" />
+              )}
+            </IconButton>
+          </Tooltip>
+        )}
+      </Box>
       <Box
         sx={{
           display: 'flex',
@@ -105,5 +137,6 @@ function AADroughtLegend({ showDescription = true }: AADroughtLegendProps) {
 
 interface AADroughtLegendProps {
   showDescription?: boolean;
+  forPrinting?: boolean;
 }
 export default AADroughtLegend;

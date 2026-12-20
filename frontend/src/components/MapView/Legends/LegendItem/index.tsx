@@ -20,6 +20,7 @@ import LayerContentPreview from 'components/MapView/Legends/layerContentPreview'
 import {
   legendBodyTextSx,
   legendCoverageTextSx,
+  legendGradientSx,
   legendItemActionsSx,
   legendItemPaperSx,
   legendOpacitySliderSx,
@@ -74,6 +75,7 @@ const LegendItem = memo(
     forPrinting = false,
     showDescription = true,
     dateCoverage,
+    interpolate = false,
   }: LegendItemProps) => {
     const dispatch = useDispatch();
     const {
@@ -226,6 +228,34 @@ const LegendItem = memo(
       [],
     );
 
+    const renderedGradientLegend = useMemo(() => {
+      if (!interpolate || !legend || legend.length < 2) {
+        return null;
+      }
+      const first = legend[0]!;
+      const last = legend[legend.length - 1]!;
+      const gradient = legend.map(item => item.color).join(', ');
+      return (
+        <Box sx={legendGradientSx.root}>
+          <Box
+            sx={legendGradientSx.bar}
+            style={{
+              opacity: opacity as number,
+              backgroundImage: `linear-gradient(to right, ${gradient})`,
+            }}
+          />
+          <Box sx={legendGradientSx.labels}>
+            <Typography variant="caption" color="textSecondary">
+              {getLegendItemLabel(t, first)}
+            </Typography>
+            <Typography variant="caption" color="textSecondary">
+              {getLegendItemLabel(t, last)}
+            </Typography>
+          </Box>
+        </Box>
+      );
+    }, [interpolate, legend, opacity, t]);
+
     const renderedLegendDefinitionItems = useMemo(
       () =>
         legend?.map((item: LegendDefinitionItem) => (
@@ -249,8 +279,16 @@ const LegendItem = memo(
       if (legendUrl) {
         return <img src={legendUrl} alt={title} />;
       }
+      if (renderedGradientLegend) {
+        return renderedGradientLegend;
+      }
       return renderedLegendDefinitionItems;
-    }, [legendUrl, renderedLegendDefinitionItems, title]);
+    }, [
+      legendUrl,
+      renderedGradientLegend,
+      renderedLegendDefinitionItems,
+      title,
+    ]);
 
     const renderedLegend = useMemo(() => {
       if (!legend) {
@@ -395,6 +433,8 @@ interface LegendItemProps extends PropsWithChildren<{}> {
   forPrinting?: boolean;
   showDescription?: boolean;
   dateCoverage?: DateCoverage;
+  /** Continuous color ramp (end labels + gradient bar) instead of discrete swatches. */
+  interpolate?: boolean;
 }
 
 export default LegendItem;

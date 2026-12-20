@@ -23,11 +23,16 @@ import {
   Action,
   getActionsByPhaseCategoryAndWindow,
 } from './ActionsModal/actions';
-import { dateSorter, districtViewTransform } from './utils';
+import {
+  dateSorter,
+  districtViewTransform,
+  isDistrictActivityHiddenByFilters,
+} from './utils';
 
 interface WindowColumnProps {
   win: (typeof AAWindowKeys)[number];
   transformed: ReturnType<typeof districtViewTransform>;
+  activityHidden: boolean;
   rowKeys: string[];
   openActionsDialog: () => void;
   setModalActions: React.Dispatch<React.SetStateAction<Action[]>>;
@@ -36,6 +41,7 @@ interface WindowColumnProps {
 function WindowColumn({
   win,
   transformed,
+  activityHidden,
   rowKeys,
   openActionsDialog,
   setModalActions,
@@ -63,7 +69,12 @@ function WindowColumn({
           {t(win)}
         </Typography>
       </Box>
-      {!hasWindowData && (
+      {!hasWindowData && activityHidden && (
+        <Typography variant="h3" sx={aaDistrictViewSx.noDataText}>
+          {t('Activity hidden by the current filters')}
+        </Typography>
+      )}
+      {!hasWindowData && !activityHidden && (
         <Typography variant="h3" sx={aaDistrictViewSx.noDataText}>
           {t('No data')}
         </Typography>
@@ -197,8 +208,12 @@ function DistrictView({ dialogs }: DistrictViewProps) {
   ];
 
   const windows = selectedWindow === 'All' ? AAWindowKeys : [selectedWindow];
-  const transformed = windows.map(x =>
-    districtViewTransform(rawAAData[x][selectedDistrict], aaFilters),
+  const districtRows = windows.map(x => rawAAData[x][selectedDistrict]);
+  const transformed = districtRows.map(rows =>
+    districtViewTransform(rows, aaFilters),
+  );
+  const activityHidden = districtRows.map(rows =>
+    isDistrictActivityHiddenByFilters(rows, aaFilters),
   );
   const rowKeys = transformed
     .map(x => Object.keys(x?.transformed || {}))
@@ -218,6 +233,7 @@ function DistrictView({ dialogs }: DistrictViewProps) {
               key={win}
               win={win}
               transformed={transformed[index]}
+              activityHidden={activityHidden[index]}
               rowKeys={rowKeys}
               openActionsDialog={() => setActionsModalOpen(true)}
               setModalActions={setModalActions}

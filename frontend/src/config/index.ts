@@ -1,13 +1,11 @@
 import { PublicClientApplication } from '@azure/msal-browser';
-import { get, has, merge } from 'lodash';
+import { cloneDeep, get, has, isPlainObject, merge, mergeWith } from 'lodash';
 
 import afghanistan from './afghanistan';
 import bhutan from './bhutan';
 import cambodia from './cambodia';
 import cameroon from './cameroon';
 import colombia from './colombia';
-// list countries that have a preprocessed-layer-dates.json file
-// to avoid a failed network call on each layer activation
 import countriesWithPreprocessedDates from './countriesWithPreprocessedDates.json';
 import cuba from './cuba';
 import ecuador from './ecuador';
@@ -33,6 +31,9 @@ import srilanka from './srilanka';
 import sudan from './sudan';
 import tajikistan from './tajikistan';
 import tanzania from './tanzania';
+// list countries that have a preprocessed-layer-dates.json file
+// to avoid a failed network call on each layer activation
+import uganda from './uganda';
 import ukraine from './ukraine';
 import universal from './universal';
 import zambia from './zambia';
@@ -75,6 +76,7 @@ export const configMap = {
   universal,
   zambia,
   zimbabwe,
+  uganda,
 } as const;
 
 export type Country = keyof typeof configMap;
@@ -126,20 +128,53 @@ const appConfig: Record<string, any> = merge(
   configMap[safeCountry].appConfig,
 );
 
+// A country's `chart_data` is merged key by key over the shared one, so arrays
+// it sets (`fields`, `levels`) replace the shared arrays entirely; lodash would
+// otherwise merge them index by index. The result is cloned so resolved layers
+// never share arrays with the shared config.
+export const mergeChartData = (
+  objValue: unknown,
+  srcValue: unknown,
+  key: string,
+) =>
+  key === 'chart_data' && isPlainObject(objValue) && isPlainObject(srcValue)
+    ? cloneDeep({
+        ...(objValue as Record<string, unknown>),
+        ...(srcValue as Record<string, unknown>),
+      })
+    : undefined;
+
+// Charts need admin levels. A layer can define its own `chart_data.levels`;
+// otherwise the country-wide `chartLevels` from prism.json is used. Countries
+// without either don't get charts, even for layers with shared `chart_data`.
+const resolveChartData = (layer: Record<string, any>, chartLevels: unknown) => {
+  if (!layer.chart_data) {
+    return layer;
+  }
+  const levels = layer.chart_data.levels ?? chartLevels;
+  if (!levels) {
+    const { chart_data: _chartData, ...rest } = layer;
+    return rest;
+  }
+  return { ...layer, chart_data: { ...layer.chart_data, levels } };
+};
+
 export function getRawLayers(
   country: Country,
   filter = false,
 ): Record<string, any> {
   const countryLayerIds = JSON.stringify(get(configMap, country, {}));
+  const chartLevels = get(configMap[country], 'appConfig.chartLevels');
 
   return Object.fromEntries(
     Object.entries(
-      merge(
+      mergeWith(
         {},
         // we initialize with country layers to maintain the order
         configMap[country].rawLayers,
         sharedLayers,
         configMap[country].rawLayers,
+        mergeChartData,
       ),
     )
       // Filter layers that appear in the country config
@@ -154,7 +189,7 @@ export function getRawLayers(
 
           layer.legend = sharedLegends[layer.legend] || layer.legend;
         }
-        return [key, layer];
+        return [key, resolveChartData(layer, chartLevels)];
       }),
   );
 }

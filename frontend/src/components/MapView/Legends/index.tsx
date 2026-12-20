@@ -11,6 +11,7 @@ import { leftPanelTabValueSelector } from 'context/leftPanelStateSlice';
 import { useSafeTranslation } from 'i18n';
 import { black, cyanBlue } from 'muiTheme';
 import { memo, useCallback, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useSelector } from 'react-redux';
 
 import LegendItemsList from './LegendItemsList';
@@ -84,7 +85,8 @@ const Legends = memo(() => {
         </IconButton>
       )}
 
-      {open && <LegendItemsList listSx={legendListSx} />}
+      {open &&
+        createPortal(<LegendItemsList listSx={legendListSx} />, document.body)}
     </>
   );
 });

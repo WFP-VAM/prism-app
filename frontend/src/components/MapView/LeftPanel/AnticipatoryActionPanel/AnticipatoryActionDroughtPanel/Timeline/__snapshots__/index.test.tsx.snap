@@ -557,7 +557,7 @@ exports[`renders as expected 1`] = `
       class="MuiBox-root css-jekkxf"
     >
       <button
-        class="MuiButtonBase-root MuiButton-root MuiButton-outlined MuiButton-sizeMedium MuiButton-colorPrimary MuiButton-fullWidth css-1jqm0xi-MuiButtonBase-root-MuiButton-root"
+        class="MuiButtonBase-root MuiButton-root MuiButton-outlined MuiButton-sizeMedium MuiButton-colorPrimary MuiButton-fullWidth css-1k4h0s6-MuiButtonBase-root-MuiButton-root"
         tabindex="0"
         type="button"
       >
@@ -583,7 +583,7 @@ exports[`renders as expected 1`] = `
         </p>
       </button>
       <button
-        class="MuiButtonBase-root MuiButton-root MuiButton-outlined MuiButton-sizeMedium MuiButton-colorPrimary MuiButton-fullWidth css-1jqm0xi-MuiButtonBase-root-MuiButton-root"
+        class="MuiButtonBase-root MuiButton-root MuiButton-outlined MuiButton-sizeMedium MuiButton-colorPrimary MuiButton-fullWidth css-1k4h0s6-MuiButtonBase-root-MuiButton-root"
         tabindex="0"
         type="button"
       >

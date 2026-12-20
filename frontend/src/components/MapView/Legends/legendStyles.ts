@@ -10,8 +10,13 @@ export const legendIconSx = {
   fontSize: '1.5rem',
 } satisfies SxProps<Theme>;
 
-/** Floating legend stack — must beat MuiList-root position:relative */
-export const legendListSx = {
+/**
+ * Floating legend stack — must beat MuiList-root position:relative.
+ * Portaled to document.body, outside the nav stacking context. The flood
+ * station panel sits at appBar, the nav itself at drawer + 1, so the legend
+ * stays under both.
+ */
+export const legendListSx = ((theme: Theme) => ({
   '&&': {
     position: 'fixed',
     right: '1rem',
@@ -19,10 +24,10 @@ export const legendListSx = {
     overflowX: 'hidden',
     overflowY: 'auto',
     maxHeight: '78vh',
-    zIndex: 1100,
+    zIndex: theme.zIndex.appBar - 1,
     pointerEvents: 'auto',
   },
-} satisfies SxProps<Theme>;
+})) satisfies SxProps<Theme>;
 
 export const legendItemPaperSx = {
   '&&': {
@@ -74,6 +79,24 @@ export const loadingBarHiddenSx: SxProps<Theme> = {
   '& .MuiLinearProgress-bar1, & .MuiLinearProgress-bar2': {
     opacity: 0,
   },
+};
+
+export const legendGradientSx = {
+  root: {
+    width: '100%',
+    pt: '2px',
+    pb: '2px',
+  } satisfies SxProps<Theme>,
+  bar: {
+    height: 12,
+    width: '100%',
+    borderRadius: '2px',
+  } satisfies SxProps<Theme>,
+  labels: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    mt: '2px',
+  } satisfies SxProps<Theme>,
 };
 
 export const legendLinkSx = {

@@ -12,7 +12,7 @@ exports[`renders as expected 1`] = `
       <button
         aria-controls="title"
         aria-expanded="false"
-        class="MuiButtonBase-root MuiAccordionSummary-root MuiAccordionSummary-gutters css-objw89-MuiButtonBase-root-MuiAccordionSummary-root"
+        class="MuiButtonBase-root MuiAccordionSummary-root MuiAccordionSummary-gutters css-arx0wd-MuiButtonBase-root-MuiAccordionSummary-root"
         id="level1-title"
         tabindex="0"
         type="button"

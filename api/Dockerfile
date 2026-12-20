@@ -26,9 +26,19 @@ ENV POETRY_VIRTUALENVS_IN_PROJECT=true
 # $POETRY_HOME/bin is where poetry itself is
 ENV PATH="/.venv/bin:$POETRY_HOME/bin:$PATH"
 
+# Changing this value re-runs the apt upgrade below and every later layer.
+# CI passes the ISO week so cached images pick up security updates weekly.
+# The API workflow also runs on a Monday schedule so that refresh happens
+# even when nobody pushes under api/.
+ARG APT_REFRESH=
 # Ubuntu 26.04 GDAL base image does not ship curl; install it before Poetry bootstrap.
+# Apply security updates here too (e.g. GnuPG CVE-2025-68973, libtiff CVE-2025-9900).
+# The upgrade downloads ~100 MB and is slow, so it runs before poetry.lock is copied:
+# a dependency change then does not repeat it.
 RUN --mount=type=cache,target=/var/cache/apt \
+    echo "apt refresh: ${APT_REFRESH}" && \
     DEBIAN_FRONTEND=noninteractive apt-get update --fix-missing && \
+    DEBIAN_FRONTEND=noninteractive apt-get -y upgrade && \
     DEBIAN_FRONTEND=noninteractive apt-get --no-install-recommends install -y python3-pip libpq-dev curl python3-dev build-essential && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
@@ -44,22 +54,25 @@ RUN --mount=type=cache,target=/root/.cache \
 RUN --mount=type=cache,target=/root/.cache \
     poetry install
 
-# Upgrade pip + tooling (CVE-2026-1703 pip, CVE-2026-24049 wheel, CVE-2026-23949 jaraco.context via setuptools vendor refresh)
-RUN poetry run pip install --upgrade 'pip>=26.1.2' 'setuptools>=82.0.0' 'wheel>=0.46.2' 'jaraco.context>=6.1.0'
+# Upgrade pip + tooling (CVE-2026-13346 pip, CVE-2026-24049 wheel, CVE-2026-23949 jaraco.context via setuptools vendor refresh)
+RUN poetry run pip install --upgrade 'pip>=26.2' 'setuptools>=84.1.0' 'wheel>=0.46.2' 'jaraco.context>=6.1.0' 'msgpack>=1.2.4'
 
-# Apply security updates (e.g. GnuPG CVE-2025-68973, libtiff CVE-2025-9900); drop build-only headers
-# (linux-libc-dev); remove GStreamer "bad" codecs not required for headless map export.
-# Purge OpenJDK before upgrade: GDAL ubuntu-full ships it, Python API does not use it, and
-# apt-get upgrade 404s when Ubuntu resolute supersedes the security-pocket JRE .deb.
-# Do not cache /var/lib/apt (package lists): stale lists + superseded pool = 404.
+# pip still vendors msgpack 1.1.2 / lists setuptools 70.3.0 in bom.cdx.json (Trivy).
+COPY docker/patch_pip_vendor_cves.py /tmp/patch_pip_vendor_cves.py
+RUN poetry run python /tmp/patch_pip_vendor_cves.py && rm -f /tmp/patch_pip_vendor_cves.py
+
+# Drop build-only headers (linux-libc-dev) now that poetry install is done; remove
+# GStreamer "bad" codecs not required for headless map export. Security updates were
+# applied in the first apt layer.
 # Must run before Playwright: autoremove after install-deps strips Chromium runtime libraries.
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
-    DEBIAN_FRONTEND=noninteractive apt-get update --fix-missing && \
-    (DEBIAN_FRONTEND=noninteractive apt-get purge -y 'openjdk-*' || true) && \
-    DEBIAN_FRONTEND=noninteractive apt-get -y upgrade && \
-    DEBIAN_FRONTEND=noninteractive apt-get purge -y \
+# The apt lists are gone by now, and without them apt-get fails on names that are not
+# installed (the GStreamer packages may be absent), so purge only what dpkg has installed.
+RUN pkgs="$(dpkg-query -W -f='${db:Status-Status} ${Package}\n' \
       build-essential python3-dev linux-libc-dev libpq-dev \
-      gstreamer1.0-plugins-bad libgstreamer-plugins-bad1.0-0 && \
+      gstreamer1.0-plugins-bad libgstreamer-plugins-bad1.0-0 2>/dev/null \
+      | awk '$1 == "installed" {print $2}')" && \
+    echo "purging:" $pkgs && \
+    DEBIAN_FRONTEND=noninteractive apt-get purge -y $pkgs && \
     rm -f /usr/bin/pebble && \
     DEBIAN_FRONTEND=noninteractive apt-get autoremove -y && \
     apt-get clean && \
@@ -71,7 +84,8 @@ RUN poetry run playwright install chromium
 
 # playwright installs a lot of apt packages to support its browser
 RUN --mount=type=cache,target=/root/.cache \
-    --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt \
+    --mount=type=cache,target=/var/cache/apt \
     DEBIAN_FRONTEND=noninteractive poetry run playwright install-deps chromium
 
 # Verify Chromium launches after install-deps (CI export_maps tests depend on this).
@@ -87,5 +101,11 @@ COPY ./alembic.ini /alembic.ini
 COPY ./alembic /alembic
 
 WORKDIR /prism_app/
+
+# Set by `make deploy` / `make deploy-staging` from the checkout being built.
+ARG GIT_SHA=unknown
+ARG GIT_BRANCH=
+ENV GIT_SHA=${GIT_SHA}
+ENV GIT_BRANCH=${GIT_BRANCH}
 
 EXPOSE 80
