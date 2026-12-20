@@ -44,25 +44,6 @@
     "additional_query_params": {
       "styles": "rfh_16_0_300"
     },
-    "chart_data": {
-      "fields": [
-        { "key": "rfh", "label": "Rainfall", "color": "#233f5f" },
-        { "key": "rfh_avg", "label": "Average", "color": "#bdf2e6" }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dv_adm1_id",
-          "name": "ADM1_EN"
-        },
-        {
-          "level": "2",
-          "id": "dv_adm2_id",
-          "name": "ADM2_EN"
-        }
-      ],
-      "type": "bar"
-    },
     "base_url": "https://api.earthobservation.vam.wfp.org/ows/",
     "date_interval": "days",
     "opacity": 0.7,
@@ -157,37 +138,6 @@
     "additional_query_params": {
       "styles": "rfq_14_20_400"
     },
-    "chart_data": {
-      "fields": [
-        {
-          "key": "rfq",
-          "label": "Rainfall anomaly",
-          "color": "#375692",
-          "minValue": 0,
-          "maxValue": 300
-        },
-        {
-          "key": "rfq_avg",
-          "label": "Normal",
-          "pointRadius": 0,
-          "fallback": 100,
-          "color": "#eb3223"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dv_adm1_id",
-          "name": "ADM1_EN"
-        },
-        {
-          "level": "2",
-          "id": "dv_adm2_id",
-          "name": "ADM2_EN"
-        }
-      ],
-      "type": "line"
-    },
     "base_url": "https://api.earthobservation.vam.wfp.org/ows/",
     "date_interval": "days",
     "opacity": 0.7,
@@ -271,25 +221,6 @@
     "server_layer_name": "r1h_dekad",
     "additional_query_params": {
       "styles": "rfh_16_0_400"
-    },
-    "chart_data": {
-      "fields": [
-        { "key": "r1h", "label": "Rainfall", "color": "#233f5f" },
-        { "key": "r1h_avg", "label": "Average", "color": "#bdf2e6" }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dv_adm1_id",
-          "name": "ADM1_EN"
-        },
-        {
-          "level": "2",
-          "id": "dv_adm2_id",
-          "name": "ADM2_EN"
-        }
-      ],
-      "type": "bar"
     },
     "base_url": "https://api.earthobservation.vam.wfp.org/ows/",
     "date_interval": "days",
@@ -385,37 +316,6 @@
     "additional_query_params": {
       "styles": "rfq_14_20_400"
     },
-    "chart_data": {
-      "fields": [
-        {
-          "key": "r1q",
-          "label": "Rainfall anomaly",
-          "minValue": 0,
-          "maxValue": 300,
-          "color": "#375692"
-        },
-        {
-          "key": "rfq_avg",
-          "label": "Normal",
-          "fallback": 100,
-          "pointRadius": 0,
-          "color": "#eb3223"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dv_adm1_id",
-          "name": "ADM1_EN"
-        },
-        {
-          "level": "2",
-          "id": "dv_adm2_id",
-          "name": "ADM2_EN"
-        }
-      ],
-      "type": "line"
-    },
     "base_url": "https://api.earthobservation.vam.wfp.org/ows/",
     "date_interval": "days",
     "opacity": 0.7,
@@ -499,25 +399,6 @@
     "server_layer_name": "r3h_dekad",
     "additional_query_params": {
       "styles": "rfh_16_0_800"
-    },
-    "chart_data": {
-      "fields": [
-        { "key": "r3h", "label": "Rainfall", "color": "#233f5f" },
-        { "key": "r3h_avg", "label": "Average", "color": "#bdf2e6" }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dv_adm1_id",
-          "name": "ADM1_EN"
-        },
-        {
-          "level": "2",
-          "id": "dv_adm2_id",
-          "name": "ADM2_EN"
-        }
-      ],
-      "type": "bar"
     },
     "base_url": "https://api.earthobservation.vam.wfp.org/ows/",
     "date_interval": "days",
@@ -612,37 +493,6 @@
     "server_layer_name": "r3q_dekad",
     "additional_query_params": {
       "styles": "rfq_14_20_400"
-    },
-    "chart_data": {
-      "fields": [
-        {
-          "key": "r3q",
-          "label": "Rainfall anomaly",
-          "minValue": 0,
-          "maxValue": 300,
-          "color": "#375692"
-        },
-        {
-          "key": "rfq_avg",
-          "label": "Normal",
-          "fallback": 100,
-          "pointRadius": 0,
-          "color": "#eb3223"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dv_adm1_id",
-          "name": "ADM1_EN"
-        },
-        {
-          "level": "2",
-          "id": "dv_adm2_id",
-          "name": "ADM2_EN"
-        }
-      ],
-      "type": "line"
     },
     "base_url": "https://api.earthobservation.vam.wfp.org/ows/",
     "date_interval": "days",
@@ -2319,25 +2169,6 @@
     "additional_query_params": {
       "styles": "vim_14_01_09"
     },
-    "chart_data": {
-      "fields": [
-        { "key": "vim", "label": "NDVI", "color": "#4eac5b" },
-        { "key": "vim_avg", "label": "Average", "color": "#99ff99" }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dv_adm1_id",
-          "name": "ADM1_EN"
-        },
-        {
-          "level": "2",
-          "id": "dv_adm2_id",
-          "name": "ADM2_EN"
-        }
-      ],
-      "type": "line"
-    },
     "base_url": "https://api.earthobservation.vam.wfp.org/ows/",
     "date_interval": "days",
     "wcsConfig": {
@@ -2426,37 +2257,6 @@
     "server_layer_name": "mxd13a2_viq_dekad",
     "additional_query_params": {
       "styles": "viq_13_50_150"
-    },
-    "chart_data": {
-      "fields": [
-        {
-          "key": "viq",
-          "label": "NDVI anomaly",
-          "minValue": 0,
-          "maxValue": 150,
-          "color": "#5e803f"
-        },
-        {
-          "key": "viq_avg",
-          "label": "Normal",
-          "color": "#eb3223",
-          "pointRadius": 0,
-          "fallback": 100
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dv_adm1_id",
-          "name": "ADM1_EN"
-        },
-        {
-          "level": "2",
-          "id": "dv_adm2_id",
-          "name": "ADM2_EN"
-        }
-      ],
-      "type": "line"
     },
     "base_url": "https://api.earthobservation.vam.wfp.org/ows/",
     "date_interval": "days",

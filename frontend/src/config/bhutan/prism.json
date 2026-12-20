@@ -8,6 +8,16 @@
     "admin1_boundaries",
     "admin2_boundaries"
   ],
+  "chartLevels": [
+    {
+      "level": "1",
+      "id": "dv_adm1_id"
+    },
+    {
+      "level": "2",
+      "id": "dv_adm2_id"
+    }
+  ],
   "map": {
     "boundingBox": [88.8, 26.7, 92.1, 28.3]
   },

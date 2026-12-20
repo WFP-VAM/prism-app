@@ -15,6 +15,20 @@
     "admin0_boundaries",
     "admin1_boundaries"
   ],
+  "chartLevels": [
+    {
+      "level": "0",
+      "id": "dv_adm0_id"
+    },
+    {
+      "level": "1",
+      "id": "dv_adm1_id"
+    },
+    {
+      "level": "2",
+      "id": "dv_adm2_id"
+    }
+  ],
   "categories": {
     "rainfall": {
       "forecasts": [
