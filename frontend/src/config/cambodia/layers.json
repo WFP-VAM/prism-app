@@ -570,12 +570,6 @@
       { "value": 4000, "label": "> 4000 mm", "color": "#ffc4ee" }
     ]
   },
-  "spi_1m": {},
-  "spi_2m": {},
-  "spi_3m": {},
-  "spi_6m": {},
-  "spi_9m": {},
-  "spi_1y": {},
   "days_dry": {
     "title": "Days since last rain",
     "type": "wms",
