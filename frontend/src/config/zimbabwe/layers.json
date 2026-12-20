@@ -405,7 +405,6 @@
       "mode": "dekad"
     },
     "chart_data": {
-      "url": "https://api.earthobservation.vam.wfp.org/stats/admin",
       "fields": [
         {
           "key": "rfb",
@@ -416,18 +415,6 @@
           "key": "rfb_avg",
           "label": "Average",
           "color": "#bdf2e6"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "PROVNAMEFU"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "DIST_NAME_"
         }
       ],
       "type": "bar"
@@ -532,7 +519,6 @@
       "mode": "dekad"
     },
     "chart_data": {
-      "url": "https://api.earthobservation.vam.wfp.org/stats/admin",
       "fields": [
         {
           "key": "rfq",
@@ -547,18 +533,6 @@
           "fallback": 100,
           "pointRadius": 0,
           "color": "#eb3223"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "PROVNAMEFU"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "DIST_NAME_"
         }
       ],
       "type": "line"
@@ -658,7 +632,6 @@
       "mode": "dekad"
     },  
     "chart_data": {
-      "url": "https://api.earthobservation.vam.wfp.org/stats/admin",
       "fields": [
         {
           "key": "r1b",
@@ -669,18 +642,6 @@
           "key": "r1b_avg",
           "label": "Average",
           "color": "#bdf2e6"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "PROVNAMEFU"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "DIST_NAME_"
         }
       ],
       "type": "bar"
@@ -790,7 +751,6 @@
       "mode": "dekad"
     },    
     "chart_data": {
-      "url": "https://api.earthobservation.vam.wfp.org/stats/admin",
       "fields": [
         {
           "key": "r1q",
@@ -805,18 +765,6 @@
           "fallback": 100,
           "pointRadius": 0,
           "color": "#eb3223"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "PROVNAMEFU"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "DIST_NAME_"
         }
       ],
       "type": "line"
@@ -916,7 +864,6 @@
       "mode": "dekad"
     },    
     "chart_data": {
-      "url": "https://api.earthobservation.vam.wfp.org/stats/admin",
       "fields": [
         {
           "key": "r3b",
@@ -927,18 +874,6 @@
           "key": "r3b_avg",
           "label": "Average",
           "color": "#bdf2e6"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "PROVNAMEFU"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "DIST_NAME_"
         }
       ],
       "type": "bar"
@@ -1048,7 +983,6 @@
       "mode": "dekad"
     },    
     "chart_data": {
-      "url": "https://api.earthobservation.vam.wfp.org/stats/admin",
       "fields": [
         {
           "key": "r3q",
@@ -1063,18 +997,6 @@
           "fallback": 100,
           "pointRadius": 0,
           "color": "#eb3223"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "PROVNAMEFU"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "DIST_NAME_"
         }
       ],
       "type": "line"
@@ -1165,33 +1087,6 @@
     },
     "base_url": "https://api.earthobservation.vam.wfp.org/ows/",
     "date_interval": "days",
-    "chart_data": {
-      "fields": [
-        {
-          "key": "rfh",
-          "label": "Rainfall",
-          "color": "#233f5f"
-        },
-        {
-          "key": "rfh_avg",
-          "label": "Average",
-          "color": "#bdf2e6"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "PROVNAMEFU"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "DIST_NAME_"
-        }
-      ],
-      "type": "bar"
-    },
     "opacity": 0.7,
     "legend_text": "Estimate of precipitation over a 10-day period derived from [CHIRPS (UCSB Climate Hazards Group)](https://www.chc.ucsb.edu/data/chirps).",
     "legend": [
@@ -1286,37 +1181,6 @@
     },
     "base_url": "https://api.earthobservation.vam.wfp.org/ows/",
     "date_interval": "days",
-    "chart_data": {
-      "fields": [
-        {
-          "key": "rfq",
-          "label": "Rainfall anomaly",
-          "color": "#375692",
-          "minValue": 0,
-          "maxValue": 300
-        },
-        {
-          "key": "rfq_avg",
-          "label": "Normal",
-          "pointRadius": 0,
-          "fallback": 100,
-          "color": "#eb3223"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "PROVNAMEFU"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "DIST_NAME_"
-        }
-      ],
-      "type": "line"
-    },
     "opacity": 0.7,
     "legend_text": "10-day precipitation anomaly compared to the long term average. Derived from [CHIRPS (UCSB Climate Hazards Group)](https://www.chc.ucsb.edu/data/chirps).",
     "legend": [
@@ -1399,33 +1263,6 @@
     "base_url": "https://api.earthobservation.vam.wfp.org/ows/",
     "additional_query_params": {
       "styles": "rfh_16_0_400"
-    },
-    "chart_data": {
-      "fields": [
-        {
-          "key": "r1h",
-          "label": "Rainfall",
-          "color": "#233f5f"
-        },
-        {
-          "key": "r1h_avg",
-          "label": "Average",
-          "color": "#bdf2e6"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "PROVNAMEFU"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "DIST_NAME_"
-        }
-      ],
-      "type": "bar"
     },
     "date_interval": "days",
     "opacity": 0.7,
@@ -1520,37 +1357,6 @@
     "additional_query_params": {
       "styles": "rfq_14_20_400"
     },
-    "chart_data": {
-      "fields": [
-        {
-          "key": "r1q",
-          "label": "Rainfall anomaly",
-          "minValue": 0,
-          "maxValue": 300,
-          "color": "#375692"
-        },
-        {
-          "key": "rfq_avg",
-          "label": "Normal",
-          "fallback": 100,
-          "pointRadius": 0,
-          "color": "#eb3223"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "PROVNAMEFU"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "DIST_NAME_"
-        }
-      ],
-      "type": "line"
-    },
     "base_url": "https://api.earthobservation.vam.wfp.org/ows/",
     "date_interval": "days",
     "opacity": 0.7,
@@ -1634,33 +1440,6 @@
     "server_layer_name": "r3h_dekad",
     "additional_query_params": {
       "styles": "rfh_16_0_800"
-    },
-    "chart_data": {
-      "fields": [
-        {
-          "key": "r3h",
-          "label": "Rainfall",
-          "color": "#233f5f"
-        },
-        {
-          "key": "r3h_avg",
-          "label": "Average",
-          "color": "#bdf2e6"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "PROVNAMEFU"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "DIST_NAME_"
-        }
-      ],
-      "type": "bar"
     },
     "base_url": "https://api.earthobservation.vam.wfp.org/ows/",
     "date_interval": "days",
@@ -1754,37 +1533,6 @@
     "type": "wms",
     "server_layer_name": "r3q_dekad",
     "base_url": "https://api.earthobservation.vam.wfp.org/ows/",
-    "chart_data": {
-      "fields": [
-        {
-          "key": "r3q",
-          "label": "Rainfall anomaly",
-          "minValue": 0,
-          "maxValue": 300,
-          "color": "#375692"
-        },
-        {
-          "key": "rfq_avg",
-          "label": "Normal",
-          "fallback": 100,
-          "pointRadius": 0,
-          "color": "#eb3223"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "PROVNAMEFU"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "DIST_NAME_"
-        }
-      ],
-      "type": "line"
-    },
     "date_interval": "days",
     "opacity": 0.7,
     "legend_text": "3-month precipitation anomaly compared to the long term average. Derived from [CHIRPS (UCSB Climate Hazards Group)](https://www.chc.ucsb.edu/data/chirps).",
@@ -4676,33 +4424,6 @@
       "offset": 0,
       "pixelResolution": 64
     },
-    "chart_data": {
-      "fields": [
-        {
-          "key": "vim",
-          "label": "NDVI",
-          "color": "#4eac5b"
-        },
-        {
-          "key": "vim_avg",
-          "label": "Average",
-          "color": "#99ff99"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "PROVNAMEFU"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "DIST_NAME_"
-        }
-      ],
-      "type": "line"
-    },
     "legend_text": "Normalized Difference Vegetation Index (NDVI) derived from MODIS TERRA/AQUA",
     "legend": [
       {
@@ -4785,37 +4506,6 @@
     "date_interval": "days",
     "additional_query_params": {
       "styles": "viq_13_50_150"
-    },
-    "chart_data": {
-      "fields": [
-        {
-          "key": "viq",
-          "label": "NDVI anomaly",
-          "minValue": 0,
-          "maxValue": 150,
-          "color": "#5e803f"
-        },
-        {
-          "key": "viq_avg",
-          "label": "Normal",
-          "color": "#eb3223",
-          "pointRadius": 0,
-          "fallback": 100
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "PROVNAMEFU"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "DIST_NAME_"
-        }
-      ],
-      "type": "line"
     },
     "opacity": 0.7,
     "legend_text": "NDVI anomaly compared to long term average",

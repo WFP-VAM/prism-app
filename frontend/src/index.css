@@ -21,3 +21,9 @@ a {
   color: inherit;
   text-decoration: none;
 }
+
+/* Keep marker z-index (e.g. AA flood stations ordered by severity) inside the
+   map canvas, so markers never rise above popups or UI drawn over the map. */
+.maplibregl-canvas-container {
+  isolation: isolate;
+}
