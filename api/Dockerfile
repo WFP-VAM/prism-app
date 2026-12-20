@@ -28,6 +28,8 @@ ENV PATH="/.venv/bin:$POETRY_HOME/bin:$PATH"
 
 # Changing this value re-runs the apt upgrade below and every later layer.
 # CI passes the ISO week so cached images pick up security updates weekly.
+# The API workflow also runs on a Monday schedule so that refresh happens
+# even when nobody pushes under api/.
 ARG APT_REFRESH=
 # Ubuntu 26.04 GDAL base image does not ship curl; install it before Poetry bootstrap.
 # Apply security updates here too (e.g. GnuPG CVE-2025-68973, libtiff CVE-2025-9900).

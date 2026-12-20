@@ -3,6 +3,9 @@
 
 services:
   api:
+    # Pin the name so CI can tag the prebuilt image `api-api:latest` even if the
+    # compose project name is not the default `api` (directory name).
+    image: api-api
     depends_on:
       testdb:
         condition: service_healthy

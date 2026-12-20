@@ -12,6 +12,10 @@ on:
     paths:
       - "api/**"
       - ".github/workflows/api.yml"
+  # Weekly apt refresh: APT_REFRESH is the ISO week, so a warm cache still
+  # rebuilds once a week and Trivy sees current packages even with no api/ push.
+  schedule:
+    - cron: "0 6 * * 1"
 
 # Cancel a PR run when a newer commit is pushed. Master runs queue.
 concurrency:
@@ -143,7 +147,11 @@ jobs:
           load: true
           build-args: APT_REFRESH=${{ steps.week.outputs.week }}
           cache-from: type=gha,scope=${{ matrix.image_label }}-image
-          cache-to: type=gha,scope=${{ matrix.image_label }}-image,mode=max
+          # PRs restore the master cache and do not write: PR caches count toward
+          # the 10 GB repo limit and would evict yarn and Docker layers.
+          # ignore-error: a cache write failure must not fail a successful build
+          # (fork PRs and quota errors).
+          cache-to: ${{ github.event_name != 'pull_request' && format('type=gha,scope={0}-image,mode=max,ignore-error=true', matrix.image_label) || '' }}
       - name: Worker entrypoint import smoke
         if: matrix.image_label == 'export-map-worker'
         run: |
@@ -173,8 +181,8 @@ jobs:
       - uses: docker/setup-buildx-action@v3
       # Layer cache in the GitHub Actions cache. Without it every run rebuilt the
       # image from scratch (~7 min, mostly the apt upgrade from a slow mirror).
-      # The tag is the name compose gives the api service, so `make api-test`
-      # starts this image instead of building again.
+      # docker-compose.test.yml pins the api image name to api-api, so
+      # `make api-test` starts this image instead of building again.
       - name: Build api image
         uses: docker/build-push-action@v6
         with:
@@ -184,7 +192,7 @@ jobs:
           load: true
           build-args: APT_REFRESH=${{ steps.week.outputs.week }}
           cache-from: type=gha,scope=api-image
-          cache-to: type=gha,scope=api-image,mode=max
+          cache-to: ${{ github.event_name != 'pull_request' && 'type=gha,scope=api-image,mode=max,ignore-error=true' || '' }}
       - name: Pull test database image
         run: cd api && docker compose -f docker-compose.yml -f docker-compose.test.yml pull testdb
       - name: Run tests

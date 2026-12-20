@@ -28,7 +28,8 @@ RUN pip install --no-cache-dir --upgrade 'pip>=26.2' 'setuptools>=84.1.0' 'wheel
 # dev headers, optional GStreamer "bad" codecs). Before Playwright so autoremove cannot
 # strip browser runtime libraries.
 # Changing APT_REFRESH re-runs this layer. CI passes the ISO week so cached
-# images pick up security updates weekly.
+# images pick up security updates weekly. The API workflow also runs on a
+# Monday schedule so that refresh happens even when nobody pushes under api/.
 ARG APT_REFRESH=
 RUN echo "apt refresh: ${APT_REFRESH}" \
     && apt-get update \

@@ -235,7 +235,7 @@ docker compose run --rm export_map_worker python -m prism_app.workers.alert_runn
 To run python tests outside of docker, run "make localtests". This will set them up to run outside docker, so that
 playwright can run in debug mode, with a visible browser.
 
-- start the frontend in docker with `make test-services`.
+- start testdb, api, and the frontend with `docker compose -f docker-compose.yml -f docker-compose.test.yml --profile frontend up -d` (`make test-services` starts api and testdb only).
 - in a shell (tested in bash only):
 
 ```bash
