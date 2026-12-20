@@ -454,5 +454,21 @@ describe('MapExportLayout', () => {
         getByText(new RegExp(`Publication date: ${expected}`)),
       ).toBeInTheDocument();
     });
+
+    test('uses publicationTimeZone when given (server-side batch export)', () => {
+      // Server clock is UTC (20 Dec); the requester is in New Zealand (21 Dec).
+      jest.setSystemTime(Date.UTC(2026, 11, 20, 20));
+      const { getByText } = render(
+        <Provider store={store}>
+          <ThemeProvider theme={createTheme()}>
+            <MapExportLayout
+              {...defaultProps}
+              publicationTimeZone="Pacific/Auckland"
+            />
+          </ThemeProvider>
+        </Provider>,
+      );
+      expect(getByText(/Publication date: 12-21-2026/)).toBeInTheDocument();
+    });
   });
 });
