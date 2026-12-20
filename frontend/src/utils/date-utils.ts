@@ -351,6 +351,26 @@ export const getFormattedDate = (
   }
 };
 
+/**
+ * Date and time in the user's local time zone, with the zone name.
+ * Example: "Dec 21, 2026, 9:00 AM GMT+13" (US English).
+ */
+export const formatPublicationDateTime = (
+  date: Date,
+  dateLocale: string = 'default',
+  // Defaults to the requester's time zone. Only tests should pass this.
+  timeZone?: string,
+): string =>
+  date.toLocaleString(dateLocale === 'default' ? undefined : dateLocale, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZoneName: 'short',
+    timeZone,
+  });
+
 export const getTimeInMilliseconds = (date: string | number) =>
   new Date(date).getTime();
 
