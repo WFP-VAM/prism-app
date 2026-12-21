@@ -6,12 +6,7 @@ export GIT_SHA GIT_BRANCH
 
 build:
 	docker compose -f docker-compose.yml -f docker-compose.test.yml build --no-cache
-	docker compose -f docker-compose.yml -f docker-compose.test.yml pull
-
-# CI: use layer cache; (no --no-cache)
-ci-build:
-	docker compose -f docker-compose.yml -f docker-compose.test.yml build
-	docker compose -f docker-compose.yml -f docker-compose.test.yml pull
+	docker compose -f docker-compose.yml -f docker-compose.test.yml pull --ignore-buildable
 
 api:
 	docker compose -f docker-compose.yml -f docker-compose.develop.yml up
@@ -57,8 +52,11 @@ api-lint:
 api-typecheck:
 	docker compose run --no-deps api bash -c "mypy ."
 
+# Starts api and testdb only. The frontend service is behind the "frontend" profile:
+# only the xfail report test uses it. Start it with
+# `docker compose -f docker-compose.yml -f docker-compose.test.yml --profile frontend up -d`.
 test-services:
-	docker compose -f docker-compose.yml -f docker-compose.test.yml up -d --remove-orphans
+	docker compose -f docker-compose.yml -f docker-compose.test.yml up -d --remove-orphans api
 
 # Use exec (not run) so commands share the long-running api container's network — one-off
 # `docker compose run api` containers often cannot reach testdb by hostname.
@@ -71,9 +69,9 @@ endif
 
 api-test: test-services
 	docker compose -f docker-compose.yml -f docker-compose.test.yml exec -T api bash -c "cd / && poetry run alembic -c /alembic.ini upgrade head"
-	docker compose -f docker-compose.yml -f docker-compose.test.yml exec -T api bash -c "/wait-for-it.sh frontend:3300 -t 180"
 	docker compose -f docker-compose.yml -f docker-compose.test.yml exec -T $(API_TEST_EXEC_ENV) api bash -c "cd / && PYTHONPATH=. poetry run pytest -s prism_app/tests -v --tb=long"
-	docker compose -f docker-compose.yml -f docker-compose.test.yml down
+# --profile frontend: also stop the frontend if it was started by hand.
+	docker compose -f docker-compose.yml -f docker-compose.test.yml --profile frontend down
 
 DEV_COMPOSE=docker compose -f docker-compose.yml -f docker-compose.develop.yml
 

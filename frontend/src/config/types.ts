@@ -371,7 +371,9 @@ type LayerStyleProps = {
 export type DatasetLevel = {
   level: string; // Administrative boundary level.
   id: string; // Geojson property field for admin boundary id.
-  name: string; // Geojson property field for admin boundary name.
+  // Geojson property field for admin boundary name. Defaults to the boundary
+  // layer's admin_level_names for this level.
+  name?: string;
 };
 
 export enum ChartType {
@@ -389,8 +391,10 @@ export type DatasetField = {
   pointRadius?: number;
 };
 
+// Built from a layer's `chart_data` (usually in shared/layers.json). `levels`
+// falls back to the country's `chartLevels` in prism.json; see getRawLayers.
 type DatasetProps = {
-  url: string;
+  url?: string; // Defaults to CHART_API_URL.
   levels: DatasetLevel[];
   type: ChartType;
   fields: DatasetField[]; // Dataset fields from json response.
