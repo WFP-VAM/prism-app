@@ -22,6 +22,10 @@ services:
       - HDC_TOKEN
       # Alerts database
       - PRISM_ALERTS_DATABASE_URL
+      # Alert confirmation emails
+      - PRISM_ALERTS_EMAIL_HOST=${PRISM_ALERTS_EMAIL_HOST:-}
+      - PRISM_ALERTS_EMAIL_USER=${PRISM_ALERTS_EMAIL_USER:-}
+      - PRISM_ALERTS_EMAIL_PASSWORD=${PRISM_ALERTS_EMAIL_PASSWORD:-}
       - GIT_SHA=${GIT_SHA:-}
       - GIT_BRANCH=${GIT_BRANCH:-}
     ports:
