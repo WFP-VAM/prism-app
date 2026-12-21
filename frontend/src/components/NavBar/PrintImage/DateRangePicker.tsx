@@ -5,15 +5,17 @@ import {
   Theme,
   Typography,
 } from '@material-ui/core';
+import DatePickerPopperPortal from 'components/Common/DatePickerPopperPortal';
 import { WMSLayerProps } from 'config/types';
 import { LayerDefinitions } from 'config/utils';
 import { availableDatesSelector } from 'context/serverStateSlice';
-import { useContext, useMemo } from 'react';
+import { useCallback, useContext, useMemo } from 'react';
 import DatePicker from 'react-datepicker';
 import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 import {
   pickerDateToUtcNoon,
+  pickerDayKey,
   utcTimestampToPickerDate,
 } from 'utils/date-utils';
 import { getPossibleDatesForLayer } from 'utils/server-utils';
@@ -52,6 +54,17 @@ function DateRangePicker() {
     [layerDates],
   );
 
+  // includeDates scans the whole list for every calendar cell, which is slow
+  // for long daily series. A Set of day keys is O(1) per cell.
+  const includedDayKeys = useMemo(
+    () => new Set(pickerDates.map(pickerDayKey)),
+    [pickerDates],
+  );
+  const filterDate = useCallback(
+    (date: Date) => includedDayKeys.has(pickerDayKey(date)),
+    [includedDayKeys],
+  );
+
   const minDate = pickerDates[0];
   const maxDate = pickerDates[pickerDates.length - 1];
 
@@ -87,7 +100,9 @@ function DateRangePicker() {
             selected={startDate ? utcTimestampToPickerDate(startDate) : null}
             onChange={handleStartDateChange}
             maxDate={endDate ? utcTimestampToPickerDate(endDate) : maxDate}
-            includeDates={pickerDates}
+            filterDate={filterDate}
+            openToDate={maxDate}
+            popperContainer={DatePickerPopperPortal}
             peekNextMonth
             showMonthDropdown
             showYearDropdown
@@ -107,7 +122,9 @@ function DateRangePicker() {
             selected={endDate ? utcTimestampToPickerDate(endDate) : null}
             onChange={handleEndDateChange}
             minDate={startDate ? utcTimestampToPickerDate(startDate) : minDate}
-            includeDates={pickerDates}
+            filterDate={filterDate}
+            openToDate={maxDate}
+            popperContainer={DatePickerPopperPortal}
             peekNextMonth
             showMonthDropdown
             showYearDropdown
