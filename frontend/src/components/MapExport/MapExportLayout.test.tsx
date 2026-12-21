@@ -4,6 +4,7 @@ import { createTheme, ThemeProvider } from '@material-ui/core';
 import { render } from '@testing-library/react';
 import { store } from 'context/store';
 import { Provider } from 'react-redux';
+import timezoneMock from 'timezone-mock';
 
 import MapExportLayout from './MapExportLayout';
 import { AspectRatio, MapExportToggles } from './types';
@@ -422,5 +423,52 @@ describe('MapExportLayout', () => {
       </Provider>,
     );
     expect(getByText(/Test Title - 09-30-2024/)).toBeInTheDocument();
+  });
+
+  describe('publication date across timezones', () => {
+    // 21 Dec 2026, 09:00 in New Zealand (UTC+13) is still 20 Dec in UTC.
+    // The publication date is the user's local day.
+    afterEach(() => {
+      timezoneMock.unregister();
+      jest.setSystemTime(new Date('2024-12-01'));
+    });
+
+    test.each([
+      ['UTC', Date.UTC(2026, 11, 21, 12), '12-21-2026'],
+      ['Etc/GMT-13', Date.UTC(2026, 11, 20, 20), '12-21-2026'],
+      ['Etc/GMT-14', Date.UTC(2026, 11, 20, 11), '12-21-2026'],
+      ['US/Pacific', Date.UTC(2026, 11, 22, 7), '12-21-2026'],
+    ] as const)('shows the local day in %s', (timezone, now, expected) => {
+      jest.setSystemTime(now);
+      if (timezone !== 'UTC') {
+        timezoneMock.register(timezone);
+      }
+      const { getByText } = render(
+        <Provider store={store}>
+          <ThemeProvider theme={createTheme()}>
+            <MapExportLayout {...defaultProps} />
+          </ThemeProvider>
+        </Provider>,
+      );
+      expect(
+        getByText(new RegExp(`Publication date: ${expected}`)),
+      ).toBeInTheDocument();
+    });
+
+    test('uses publicationTimeZone when given (server-side batch export)', () => {
+      // Server clock is UTC (20 Dec); the requester is in New Zealand (21 Dec).
+      jest.setSystemTime(Date.UTC(2026, 11, 20, 20));
+      const { getByText } = render(
+        <Provider store={store}>
+          <ThemeProvider theme={createTheme()}>
+            <MapExportLayout
+              {...defaultProps}
+              publicationTimeZone="Pacific/Auckland"
+            />
+          </ThemeProvider>
+        </Provider>,
+      );
+      expect(getByText(/Publication date: 12-21-2026/)).toBeInTheDocument();
+    });
   });
 });

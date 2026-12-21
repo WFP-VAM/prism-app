@@ -226,6 +226,8 @@ export const formatTimePeriodString = (
     year: 'numeric',
     month: 'short',
     day: 'numeric',
+    // Chart requests use the UTC day, so the label must too.
+    timeZone: 'UTC',
   };
   const formatDate = (d: number) => {
     const dd = new Date(d);
