@@ -6,6 +6,7 @@ import {
   datesAreEqualWithoutTime,
   dateWithoutTime,
   dayKeyInTimeZone,
+  earliestPickerDate,
   findClosestDate,
   formatPublicationDateTime,
   generateDateItemsRange,
@@ -15,6 +16,7 @@ import {
   getTimeInMilliseconds,
   latestSelectableDate,
   pickerDateToUtcNoon,
+  pickerDayFilter,
   pickerDayKey,
   StartEndDate,
   todayOrLatestPickerDate,
@@ -279,6 +281,35 @@ describe('todayOrLatestPickerDate', () => {
   test('returns null when every date is after today or there are none', () => {
     expect(todayOrLatestPickerDate([picker(6)], now)).toBeNull();
     expect(todayOrLatestPickerDate([], now)).toBeNull();
+  });
+});
+
+describe('pickerDayFilter and earliestPickerDate', () => {
+  afterEach(() => {
+    timezoneMock.unregister();
+  });
+
+  const picker = (day: number) =>
+    utcTimestampToPickerDate(Date.UTC(2024, 5, day, 12));
+
+  test.each(['US/Pacific', 'Etc/GMT-12', 'Etc/GMT-13', 'Etc/GMT-14'] as const)(
+    'enables only the available UTC days in %s',
+    timezone => {
+      timezoneMock.register(timezone);
+      const filter = pickerDayFilter([picker(3), picker(1)]);
+      // Calendar cells are local midnight.
+      const cell = (day: number) => new Date(2024, 5, day);
+      expect(filter(cell(1))).toBe(true);
+      expect(filter(cell(2))).toBe(false);
+      expect(filter(cell(3))).toBe(true);
+    },
+  );
+
+  test('finds the earliest date in any order', () => {
+    expect(pickerDayKey(earliestPickerDate([picker(3), picker(1)])!)).toBe(
+      Date.UTC(2024, 5, 1),
+    );
+    expect(earliestPickerDate([])).toBeUndefined();
   });
 });
 

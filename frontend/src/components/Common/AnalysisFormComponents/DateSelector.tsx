@@ -10,8 +10,10 @@ import { useSafeTranslation } from 'i18n';
 import { useMemo, useRef } from 'react';
 import DatePicker from 'react-datepicker';
 import {
+  earliestPickerDate,
   latestSelectableDate,
   pickerDateToUtcNoon,
+  pickerDayFilter,
   todayOrLatestPickerDate,
   utcTimestampToPickerDate,
 } from 'utils/date-utils';
@@ -44,6 +46,10 @@ function DateSelector({
   const maxDate = utcTimestampToPickerDate(
     latestSelectableDate(availableDates).getTime(),
   );
+  // includeDates scans every date for each calendar cell, which is slow for
+  // long daily series. minDate keeps it from paging back past the first date.
+  const filterDate = useMemo(() => pickerDayFilter(pickerDates), [pickerDates]);
+  const minDate = useMemo(() => earliestPickerDate(pickerDates), [pickerDates]);
 
   const handleDateChange = (date: Date | null) => {
     // The cell's local day is the UTC day. Store 12:00 UTC, not local midnight.
@@ -73,6 +79,7 @@ function DateSelector({
         dateFormat="PP"
         selected={selectedDate ? utcTimestampToPickerDate(selectedDate) : null}
         onChange={handleDateChange}
+        minDate={minDate}
         maxDate={maxDate}
         peekNextMonth
         showMonthDropdown
@@ -92,7 +99,7 @@ function DateSelector({
           />
         }
         popperClassName={classes.calendarPopper}
-        includeDates={pickerDates}
+        filterDate={filterDate}
       >
         <DatePickerTodayButton onClick={handleTodayClick} />
       </DatePicker>

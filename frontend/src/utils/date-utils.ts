@@ -94,6 +94,28 @@ export const pickerDayKey = (date: Date): number =>
   Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
 
 /**
+ * filterDate for a picker limited to `pickerDates`. includeDates scans every
+ * date for each calendar cell, which is slow for long daily series; a Set of
+ * day keys is one lookup per cell.
+ */
+export const pickerDayFilter = (
+  pickerDates: ReadonlyArray<Date>,
+): ((date: Date) => boolean) => {
+  const dayKeys = new Set(pickerDates.map(pickerDayKey));
+  return (date: Date) => dayKeys.has(pickerDayKey(date));
+};
+
+/** Earliest of `pickerDates`, or undefined if there are none. */
+export const earliestPickerDate = (
+  pickerDates: ReadonlyArray<Date>,
+): Date | undefined =>
+  pickerDates.reduce<Date | undefined>(
+    (earliest, date) =>
+      earliest && earliest.getTime() <= date.getTime() ? earliest : date,
+    undefined,
+  );
+
+/**
  * Picker date for the Today button of a picker limited to `pickerDates`:
  * the latest of them on or before today's UTC day, or null if there is none.
  */

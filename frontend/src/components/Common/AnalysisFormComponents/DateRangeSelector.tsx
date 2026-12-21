@@ -4,8 +4,10 @@ import { useSafeTranslation } from 'i18n';
 import { RefObject, useMemo, useRef } from 'react';
 import DatePicker from 'react-datepicker';
 import {
+  earliestPickerDate,
   latestSelectableDate,
   pickerDateToUtcNoon,
+  pickerDayFilter,
   todayOrLatestPickerDate,
   utcTimestampToPickerDate,
 } from 'utils/date-utils';
@@ -40,6 +42,10 @@ function DateRangeSelector({
   const maxDate = utcTimestampToPickerDate(
     latestSelectableDate(availableDates).getTime(),
   );
+  // includeDates scans every date for each calendar cell, which is slow for
+  // long daily series. minDate keeps it from paging back past the first date.
+  const filterDate = useMemo(() => pickerDayFilter(pickerDates), [pickerDates]);
+  const minDate = useMemo(() => earliestPickerDate(pickerDates), [pickerDates]);
 
   // The cell's local day is the UTC day. Store 12:00 UTC, not local midnight.
   const handleStartDateChange = (date: Date | null) => {
@@ -83,6 +89,7 @@ function DateRangeSelector({
           ref={startPickerRef}
           selected={startDate ? utcTimestampToPickerDate(startDate) : null}
           onChange={handleStartDateChange}
+          minDate={minDate}
           maxDate={maxDate}
           peekNextMonth
           showMonthDropdown
@@ -91,7 +98,7 @@ function DateRangeSelector({
           disabled={disabled}
           customInput={<Input className={classes.analysisPanelParamText} />}
           popperClassName={classes.calendarPopper}
-          includeDates={pickerDates}
+          filterDate={filterDate}
         >
           {todayButton(handleStartDateChange, startPickerRef)}
         </DatePicker>
@@ -104,6 +111,7 @@ function DateRangeSelector({
           ref={endPickerRef}
           selected={endDate ? utcTimestampToPickerDate(endDate) : null}
           onChange={handleEndDateChange}
+          minDate={minDate}
           maxDate={maxDate}
           peekNextMonth
           showMonthDropdown
@@ -112,7 +120,7 @@ function DateRangeSelector({
           disabled={disabled}
           customInput={<Input className={classes.analysisPanelParamText} />}
           popperClassName={classes.calendarPopper}
-          includeDates={pickerDates}
+          filterDate={filterDate}
         >
           {todayButton(handleEndDateChange, endPickerRef)}
         </DatePicker>

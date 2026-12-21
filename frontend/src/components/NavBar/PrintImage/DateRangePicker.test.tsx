@@ -73,4 +73,35 @@ describe('batch export DateRangePicker across timezones', () => {
       expect(dateRange.endDate).toBe(june3);
     },
   );
+
+  test('reopens on the selected month, not the latest one', () => {
+    const january2023 = Date.UTC(2023, 0, 10, 12);
+    render(
+      <PrintConfigContext.Provider
+        value={
+          {
+            printConfig: {
+              selectedLayerId: 'rain',
+              dateRange: { startDate: january2023, endDate: null },
+              setDateRange: jest.fn(),
+            },
+          } as any
+        }
+      >
+        <DateRangePicker />
+      </PrintConfigContext.Provider>,
+    );
+
+    const [startInput, endInput] = screen.getAllByRole('textbox');
+    fireEvent.click(startInput);
+    expect(
+      screen.getByRole('gridcell', { name: /January 10th, 2023/ }),
+    ).toBeInTheDocument();
+
+    // With no end date yet, the end picker opens on the latest data.
+    fireEvent.click(endInput);
+    expect(
+      screen.getAllByRole('gridcell', { name: /June 3rd, 2024/ }).length,
+    ).toBeGreaterThan(0);
+  });
 });
