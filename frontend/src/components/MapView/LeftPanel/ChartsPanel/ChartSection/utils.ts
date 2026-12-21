@@ -1,4 +1,6 @@
 // returns startDate and endDate as part of result
+// Works on UTC days: at 12:00 UTC the local day is already the next one at
+// UTC+12 and beyond, so local setDate would land on the 10th, 20th and 31st.
 export function generateDateStrings(startDate: Date, endDate: Date) {
   const result = [];
   const interval = [1, 11, 21];
@@ -8,7 +10,7 @@ export function generateDateStrings(startDate: Date, endDate: Date) {
 
   while (currentDate <= endDate) {
     for (let i = 0; i < 3; i++) {
-      currentDate.setDate(interval[i]);
+      currentDate.setUTCDate(interval[i]);
       const formattedDate = currentDate.toISOString().split('T')[0];
 
       if (currentDate > startDate && currentDate <= endDate) {
@@ -16,8 +18,8 @@ export function generateDateStrings(startDate: Date, endDate: Date) {
       }
     }
 
-    currentDate.setDate(1);
-    currentDate.setMonth(currentDate.getMonth() + 1);
+    currentDate.setUTCDate(1);
+    currentDate.setUTCMonth(currentDate.getUTCMonth() + 1);
   }
 
   return result;

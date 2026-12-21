@@ -12,7 +12,10 @@ import { useContext, useMemo } from 'react';
 import DatePicker from 'react-datepicker';
 import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
-import { dateWithoutTime } from 'utils/date-utils';
+import {
+  pickerDateToUtcNoon,
+  utcTimestampToPickerDate,
+} from 'utils/date-utils';
 import { getPossibleDatesForLayer } from 'utils/server-utils';
 
 import PrintConfigContext from './printConfig.context';
@@ -41,23 +44,16 @@ function DateRangePicker() {
     );
   }, [selectedLayer, availableDates]);
 
-  const includedDates = useMemo(
-    () => new Set(layerDates.map(dateWithoutTime)),
+  // Layer dates are 12:00 UTC, which is already the next local day at UTC+12
+  // and beyond. The calendar shows and compares local days, so give it local
+  // dates with the UTC year, month and day.
+  const pickerDates = useMemo(
+    () => layerDates.map(utcTimestampToPickerDate),
     [layerDates],
   );
 
-  const minDate = useMemo(
-    () => (layerDates.length > 0 ? new Date(layerDates[0]) : undefined),
-    [layerDates],
-  );
-
-  const maxDate = useMemo(
-    () =>
-      layerDates.length > 0
-        ? new Date(layerDates[layerDates.length - 1])
-        : undefined,
-    [layerDates],
-  );
+  const minDate = pickerDates[0];
+  const maxDate = pickerDates[pickerDates.length - 1];
 
   if (!printConfig) {
     return null;
@@ -66,12 +62,16 @@ function DateRangePicker() {
   const { dateRange, setDateRange } = printConfig;
   const { startDate, endDate } = dateRange;
 
+  // Store 12:00 UTC on the picked day, like layer dates.
+  const toTimestamp = (date: Date | null) =>
+    date ? pickerDateToUtcNoon(date).getTime() : null;
+
   const handleStartDateChange = (date: Date | null) => {
-    setDateRange(prev => ({ ...prev, startDate: date?.getTime() ?? null }));
+    setDateRange(prev => ({ ...prev, startDate: toTimestamp(date) }));
   };
 
   const handleEndDateChange = (date: Date | null) => {
-    setDateRange(prev => ({ ...prev, endDate: date?.getTime() ?? null }));
+    setDateRange(prev => ({ ...prev, endDate: toTimestamp(date) }));
   };
 
   return (
@@ -84,12 +84,10 @@ function DateRangePicker() {
           <DatePicker
             locale={t('date_locale')}
             dateFormat="dd/MM/yyyy"
-            selected={startDate ? new Date(startDate) : null}
+            selected={startDate ? utcTimestampToPickerDate(startDate) : null}
             onChange={handleStartDateChange}
-            maxDate={endDate ? new Date(endDate) : maxDate}
-            filterDate={(date: Date) =>
-              includedDates.has(dateWithoutTime(date))
-            }
+            maxDate={endDate ? utcTimestampToPickerDate(endDate) : maxDate}
+            includeDates={pickerDates}
             peekNextMonth
             showMonthDropdown
             showYearDropdown
@@ -106,12 +104,10 @@ function DateRangePicker() {
           <DatePicker
             locale={t('date_locale')}
             dateFormat="dd/MM/yyyy"
-            selected={endDate ? new Date(endDate) : null}
+            selected={endDate ? utcTimestampToPickerDate(endDate) : null}
             onChange={handleEndDateChange}
-            minDate={startDate ? new Date(startDate) : minDate}
-            filterDate={(date: Date) =>
-              includedDates.has(dateWithoutTime(date))
-            }
+            minDate={startDate ? utcTimestampToPickerDate(startDate) : minDate}
+            includeDates={pickerDates}
             peekNextMonth
             showMonthDropdown
             showYearDropdown
