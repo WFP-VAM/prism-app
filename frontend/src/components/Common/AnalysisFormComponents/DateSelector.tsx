@@ -5,6 +5,7 @@ import {
   Typography,
 } from '@material-ui/core';
 import { DateRangeRounded } from '@material-ui/icons';
+import DatePickerTodayButton from 'components/Common/DatePickerTodayButton';
 import { useSafeTranslation } from 'i18n';
 import { useMemo, useRef } from 'react';
 import DatePicker from 'react-datepicker';
@@ -93,13 +94,7 @@ function DateSelector({
         popperClassName={classes.calendarPopper}
         includeDates={pickerDates}
       >
-        <button
-          type="button"
-          className="react-datepicker__today-button"
-          onClick={handleTodayClick}
-        >
-          {t('Today')}
-        </button>
+        <DatePickerTodayButton onClick={handleTodayClick} />
       </DatePicker>
     </div>
   );

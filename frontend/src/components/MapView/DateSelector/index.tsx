@@ -10,6 +10,7 @@ import {
   useTheme,
 } from '@material-ui/core';
 import { ChevronLeft, ChevronRight } from '@material-ui/icons';
+import DatePickerTodayButton from 'components/Common/DatePickerTodayButton';
 import { getTimelineOffset } from 'components/MapView/LeftPanel/AnticipatoryActionPanel/AnticipatoryActionDroughtPanel/utils/countryConfig';
 import {
   AnticipatoryAction,
@@ -829,17 +830,13 @@ const DateSelector = memo(() => {
             }
           >
             {/* Built-in Today selects the local day. The calendar shows UTC days. */}
-            <button
-              type="button"
-              className="react-datepicker__today-button"
+            <DatePickerTodayButton
               onClick={() =>
                 handleDatePickerChangeAndClose(
                   utcTimestampToPickerDate(today.getTime()),
                 )
               }
-            >
-              {t('Today')}
-            </button>
+            />
           </DatePicker>
 
           {!smUp && (

@@ -1,4 +1,5 @@
 import { Input, makeStyles, Typography } from '@material-ui/core';
+import DatePickerTodayButton from 'components/Common/DatePickerTodayButton';
 import { useSafeTranslation } from 'i18n';
 import { RefObject, useMemo, useRef } from 'react';
 import DatePicker from 'react-datepicker';
@@ -58,9 +59,7 @@ function DateRangeSelector({
     onChange: (date: Date) => void,
     pickerRef: RefObject<DatePicker | null>,
   ) => (
-    <button
-      type="button"
-      className="react-datepicker__today-button"
+    <DatePickerTodayButton
       onClick={() => {
         const date = todayOrLatestPickerDate(pickerDates);
         if (date) {
@@ -68,9 +67,7 @@ function DateRangeSelector({
         }
         pickerRef.current?.setOpen(false);
       }}
-    >
-      {t('Today')}
-    </button>
+    />
   );
 
   return (
