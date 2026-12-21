@@ -114,7 +114,7 @@
     "maplibre-gl": "^6.4.1",
     "marked": "^4.0.10",
     "max-inscribed-circle": "^2.0.1",
-    "papaparse": "^5.2.0",
+    "papaparse": "^5.7.1",
     "pbf": "^3.2.1",
     "pmtiles": "^4.2.1",
     "posthog-js": "^1.386.8",
