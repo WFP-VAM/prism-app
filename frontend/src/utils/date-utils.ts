@@ -94,6 +94,24 @@ export const pickerDayKey = (date: Date): number =>
   Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
 
 /**
+ * Picker date for the Today button of a picker limited to `pickerDates`:
+ * the latest of them on or before today's UTC day, or null if there is none.
+ */
+export const todayOrLatestPickerDate = (
+  pickerDates: ReadonlyArray<Date>,
+  now: number = Date.now(),
+): Date | null => {
+  const todayKey = pickerDayKey(utcTimestampToPickerDate(now));
+  return pickerDates.reduce<Date | null>((latest, date) => {
+    const key = pickerDayKey(date);
+    if (key > todayKey || (latest && key <= pickerDayKey(latest))) {
+      return latest;
+    }
+    return date;
+  }, null);
+};
+
+/**
  * Latest date a calendar may select.
  * Today when the list is empty or every date is in the past.
  * The latest available date when that date is still ahead (forecasts).

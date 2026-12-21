@@ -91,3 +91,83 @@ describe('analysis DateRangeSelector across timezones', () => {
     },
   );
 });
+
+// 20:00 UTC on 4 Jun is already 5 Jun at UTC+12 and beyond. Today's UTC day
+// (4 Jun) has no data, so Today picks the latest available date, 3 Jun.
+const june4Evening = Date.UTC(2024, 5, 4, 20);
+
+describe('analysis date pickers Today button', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  test.each(timezones)(
+    'DateSelector picks the latest available UTC day and closes in %s',
+    timezone => {
+      timezoneMock.register(timezone);
+      jest.spyOn(Date, 'now').mockReturnValue(june4Evening);
+      const onDateChange = jest.fn();
+      render(
+        <DateSelector
+          selectedDate={june1}
+          onDateChange={onDateChange}
+          availableDates={availableDates}
+        />,
+      );
+
+      fireEvent.click(screen.getByRole('textbox'));
+      fireEvent.click(screen.getByRole('button', { name: 'Today' }));
+
+      expect(onDateChange).toHaveBeenCalledWith(june3);
+      expect(screen.queryByRole('gridcell')).not.toBeInTheDocument();
+    },
+  );
+
+  test.each(timezones)(
+    'DateRangeSelector picks the latest available UTC day and closes in %s',
+    timezone => {
+      timezoneMock.register(timezone);
+      jest.spyOn(Date, 'now').mockReturnValue(june4Evening);
+      const onStartDateChange = jest.fn();
+      const onEndDateChange = jest.fn();
+      render(
+        <DateRangeSelector
+          startDate={june1}
+          endDate={june1}
+          onStartDateChange={onStartDateChange}
+          onEndDateChange={onEndDateChange}
+          availableDates={availableDates}
+        />,
+      );
+
+      const [startInput, endInput] = screen.getAllByRole('textbox');
+      fireEvent.click(startInput);
+      fireEvent.click(screen.getByRole('button', { name: 'Today' }));
+      expect(onStartDateChange).toHaveBeenCalledWith(june3);
+      expect(screen.queryByRole('gridcell')).not.toBeInTheDocument();
+
+      fireEvent.click(endInput);
+      fireEvent.click(screen.getByRole('button', { name: 'Today' }));
+      expect(onEndDateChange).toHaveBeenCalledWith(june3);
+      expect(screen.queryByRole('gridcell')).not.toBeInTheDocument();
+    },
+  );
+
+  test('does nothing but close when no date is on or before today', () => {
+    jest.spyOn(Date, 'now').mockReturnValue(Date.UTC(2024, 4, 31, 12));
+    const onDateChange = jest.fn();
+    render(
+      <DateSelector
+        selectedDate={june1}
+        onDateChange={onDateChange}
+        availableDates={availableDates}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('textbox'));
+    fireEvent.click(screen.getByRole('button', { name: 'Today' }));
+
+    expect(onDateChange).not.toHaveBeenCalled();
+    expect(screen.queryByRole('gridcell')).not.toBeInTheDocument();
+  });
+});

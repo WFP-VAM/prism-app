@@ -1,10 +1,11 @@
 import { Input, makeStyles, Typography } from '@material-ui/core';
 import { useSafeTranslation } from 'i18n';
-import { useMemo } from 'react';
+import { RefObject, useMemo, useRef } from 'react';
 import DatePicker from 'react-datepicker';
 import {
   latestSelectableDate,
   pickerDateToUtcNoon,
+  todayOrLatestPickerDate,
   utcTimestampToPickerDate,
 } from 'utils/date-utils';
 
@@ -48,12 +49,25 @@ function DateRangeSelector({
     onEndDateChange(date ? pickerDateToUtcNoon(date).getTime() : endDate);
   };
 
-  // Built-in Today selects the local day. The calendar shows UTC days.
-  const todayButton = (onClick: (date: Date) => void) => (
+  const startPickerRef = useRef<DatePicker>(null);
+  const endPickerRef = useRef<DatePicker>(null);
+
+  // Built-in Today selects the local day, and does nothing when that day has
+  // no data. Select today's UTC day, or the latest available date before it.
+  const todayButton = (
+    onChange: (date: Date) => void,
+    pickerRef: RefObject<DatePicker | null>,
+  ) => (
     <button
       type="button"
       className="react-datepicker__today-button"
-      onClick={() => onClick(utcTimestampToPickerDate(Date.now()))}
+      onClick={() => {
+        const date = todayOrLatestPickerDate(pickerDates);
+        if (date) {
+          onChange(date);
+        }
+        pickerRef.current?.setOpen(false);
+      }}
     >
       {t('Today')}
     </button>
@@ -69,6 +83,7 @@ function DateRangeSelector({
           {t('Start')}
         </Typography>
         <DatePicker
+          ref={startPickerRef}
           selected={startDate ? utcTimestampToPickerDate(startDate) : null}
           onChange={handleStartDateChange}
           maxDate={maxDate}
@@ -81,7 +96,7 @@ function DateRangeSelector({
           popperClassName={classes.calendarPopper}
           includeDates={pickerDates}
         >
-          {todayButton(handleStartDateChange)}
+          {todayButton(handleStartDateChange, startPickerRef)}
         </DatePicker>
       </div>
       <div className={classes.dateRangePicker}>
@@ -89,6 +104,7 @@ function DateRangeSelector({
           {t('End')}
         </Typography>
         <DatePicker
+          ref={endPickerRef}
           selected={endDate ? utcTimestampToPickerDate(endDate) : null}
           onChange={handleEndDateChange}
           maxDate={maxDate}
@@ -101,7 +117,7 @@ function DateRangeSelector({
           popperClassName={classes.calendarPopper}
           includeDates={pickerDates}
         >
-          {todayButton(handleEndDateChange)}
+          {todayButton(handleEndDateChange, endPickerRef)}
         </DatePicker>
       </div>
     </div>

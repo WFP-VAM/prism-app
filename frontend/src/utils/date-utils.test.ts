@@ -17,6 +17,7 @@ import {
   pickerDateToUtcNoon,
   pickerDayKey,
   StartEndDate,
+  todayOrLatestPickerDate,
   utcTimestampToPickerDate,
 } from './date-utils';
 
@@ -245,6 +246,40 @@ describe('date picker days across timezones', () => {
       expect(pickerDateToUtcNoon(pickerDay).getTime()).toBe(layerDisplayMs);
     },
   );
+});
+
+describe('todayOrLatestPickerDate', () => {
+  afterEach(() => {
+    timezoneMock.unregister();
+  });
+
+  // 20:00 UTC on 4 Jun is 5 Jun at UTC+12 and beyond.
+  const now = Date.UTC(2024, 5, 4, 20);
+  const picker = (day: number) =>
+    utcTimestampToPickerDate(Date.UTC(2024, 5, day, 12));
+
+  test.each(['US/Pacific', 'Etc/GMT-12', 'Etc/GMT-13', 'Etc/GMT-14'] as const)(
+    "uses today's UTC day in %s",
+    timezone => {
+      timezoneMock.register(timezone);
+      const dates = [picker(1), picker(4), picker(5)];
+      expect(pickerDayKey(todayOrLatestPickerDate(dates, now)!)).toBe(
+        Date.UTC(2024, 5, 4),
+      );
+    },
+  );
+
+  test('falls back to the latest date before today, in any order', () => {
+    const dates = [picker(3), picker(1), picker(6)];
+    expect(pickerDayKey(todayOrLatestPickerDate(dates, now)!)).toBe(
+      Date.UTC(2024, 5, 3),
+    );
+  });
+
+  test('returns null when every date is after today or there are none', () => {
+    expect(todayOrLatestPickerDate([picker(6)], now)).toBeNull();
+    expect(todayOrLatestPickerDate([], now)).toBeNull();
+  });
 });
 
 describe('getFormattedDate across timezones', () => {

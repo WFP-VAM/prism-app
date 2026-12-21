@@ -6,11 +6,12 @@ import {
 } from '@material-ui/core';
 import { DateRangeRounded } from '@material-ui/icons';
 import { useSafeTranslation } from 'i18n';
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import DatePicker from 'react-datepicker';
 import {
   latestSelectableDate,
   pickerDateToUtcNoon,
+  todayOrLatestPickerDate,
   utcTimestampToPickerDate,
 } from 'utils/date-utils';
 
@@ -48,12 +49,25 @@ function DateSelector({
     onDateChange(date ? pickerDateToUtcNoon(date).getTime() : selectedDate);
   };
 
+  const datePickerRef = useRef<DatePicker>(null);
+
+  // Built-in Today selects the local day, and does nothing when that day has
+  // no data. Select today's UTC day, or the latest available date before it.
+  const handleTodayClick = () => {
+    const date = todayOrLatestPickerDate(pickerDates);
+    if (date) {
+      handleDateChange(date);
+    }
+    datePickerRef.current?.setOpen(false);
+  };
+
   return (
     <div className={classes.datePickerContainer}>
       <Typography className={classes.colorBlack} variant="body2">
         {`${label || t('Date')}: `}
       </Typography>
       <DatePicker
+        ref={datePickerRef}
         locale={t('date_locale')}
         dateFormat="PP"
         selected={selectedDate ? utcTimestampToPickerDate(selectedDate) : null}
@@ -79,11 +93,10 @@ function DateSelector({
         popperClassName={classes.calendarPopper}
         includeDates={pickerDates}
       >
-        {/* Built-in Today selects the local day. The calendar shows UTC days. */}
         <button
           type="button"
           className="react-datepicker__today-button"
-          onClick={() => handleDateChange(utcTimestampToPickerDate(Date.now()))}
+          onClick={handleTodayClick}
         >
           {t('Today')}
         </button>
