@@ -80,6 +80,21 @@ const menuProps: Partial<MenuProps> = {
 // Chart configuration
 const chartLayers = getWMSLayersWithChart();
 
+// Remount keys must use admin codes. Boundary name fields differ by country
+// (`admin1Name`, `adm1_name`, `Adm1_Name`, …), so name-based keys stay unchanged
+// on a same-level location switch and the old chart can report stale ticks.
+const chartRemountKey = (
+  layerId: string,
+  startDate: number | null | undefined,
+  endDate: number | null | undefined,
+  adminLevel: AdminLevelType,
+  admin0Key: AdminCodeString,
+  admin1Key: AdminCodeString,
+  admin2Key: AdminCodeString,
+  admin3Key: AdminCodeString,
+) =>
+  `${layerId}-${startDate}-${endDate}-${adminLevel}-${admin0Key}-${admin1Key}-${admin2Key}-${admin3Key}`;
+
 // Time constants
 const yearsToFetchDataFor = 5;
 const oneYearInTicks = 34;
@@ -368,7 +383,16 @@ const ChartsPanel = memo(() => {
           }}
         >
           <ChartSection
-            key={`${chartLayer.id}-${startDate1}-${endDate1}-${adminLevel}-${adminProperties?.admin0Name || ''}-${adminProperties?.admin1Name || ''}-${adminProperties?.admin2Name || ''}`}
+            key={chartRemountKey(
+              chartLayer.id,
+              startDate1,
+              endDate1,
+              adminLevel,
+              admin0Key,
+              admin1Key,
+              admin2Key,
+              admin3Key,
+            )}
             setChartSelectedDateRange={setChartSelectedDateRange}
             setMaxDataTicks={setMaxDataTicks}
             chartMaxDateRange={chartMaxDateRange}
@@ -405,7 +429,16 @@ const ChartsPanel = memo(() => {
                 }}
               >
                 <ChartSection
-                  key={`${layer.id}-${startDate1}-${endDate1}-${adminLevel}-${adminProperties?.admin0Name || ''}-${adminProperties?.admin1Name || ''}-${adminProperties?.admin2Name || ''}`}
+                  key={chartRemountKey(
+                    layer.id,
+                    startDate1,
+                    endDate1,
+                    adminLevel,
+                    admin0Key,
+                    admin1Key,
+                    admin2Key,
+                    admin3Key,
+                  )}
                   chartMaxDateRange={
                     comparePeriods ? undefined : chartMaxDateRange
                   }
@@ -474,7 +507,16 @@ const ChartsPanel = memo(() => {
               <ChartSection
                 // Remount when the compared location or period changes, as the
                 // main charts do, so the slider reset is not undone.
-                key={`${layer.id}-${comparedStartDate}-${comparedEndDate}-${comparedAdminLevel}-${comparedAdminProperties?.admin0Name || ''}-${comparedAdminProperties?.admin1Name || ''}-${comparedAdminProperties?.admin2Name || ''}`}
+                key={chartRemountKey(
+                  layer.id,
+                  comparedStartDate,
+                  comparedEndDate,
+                  comparedAdminLevel,
+                  compareLocations ? secondAdmin0Key : admin0Key,
+                  compareLocations ? secondAdmin1Key : admin1Key,
+                  compareLocations ? secondAdmin2Key : admin2Key,
+                  compareLocations ? secondAdmin3Key : admin3Key,
+                )}
                 chartMaxDateRange={
                   comparePeriods ? undefined : chartMaxDateRange
                 }
@@ -576,6 +618,10 @@ const ChartsPanel = memo(() => {
       ) : null;
     return [locationBox, ...titles, ...zipped];
   }, [
+    admin0Key,
+    admin1Key,
+    admin2Key,
+    admin3Key,
     adminLevel,
     adminProperties,
     chartMaxDateRange,
@@ -587,6 +633,10 @@ const ChartsPanel = memo(() => {
     endDate2,
     maxChartValues,
     minChartValues,
+    secondAdmin0Key,
+    secondAdmin1Key,
+    secondAdmin2Key,
+    secondAdmin3Key,
     secondAdminLevel,
     secondAdminProperties,
     secondSelectedAdmin1Area,
