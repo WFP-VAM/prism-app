@@ -114,7 +114,7 @@
     "maplibre-gl": "^6.4.1",
     "marked": "^4.0.10",
     "max-inscribed-circle": "^2.0.1",
-    "papaparse": "^5.2.0",
+    "papaparse": "^5.7.1",
     "pbf": "^3.2.1",
     "pmtiles": "^4.2.1",
     "posthog-js": "^1.386.8",
@@ -141,17 +141,17 @@
     "node-notifier": "^10.0.1",
     "canvas": "link:./node_modules/.cache/null",
     "glob": "^14.0.6",
-    "js-yaml": "^4.1.1",
+    "js-yaml": "^4.3.2",
     "@isaacs/brace-expansion": ">=5.0.1",
     "**/glob/minimatch": "^11.0.8",
     "**/glob/minimatch/brace-expansion": "^5.0.12",
     "moment": "^2.31.0",
     "diff": ">=5.2.2",
     "string-width": "4.2.3",
-    "form-data": "^3.0.4",
+    "form-data": "^3.0.5",
     "@babel/helpers": "^7.26.10",
     "systeminformation": "^5.27.14",
-    "qs": "^6.14.1",
+    "qs": "^6.17.0",
     "lodash": "^4.18.0",
     "dompurify": "^3.5.1",
     "zod": "^4.6.6",
@@ -161,7 +161,8 @@
     "browserslist": "^4.28.7",
     "fflate": "0.8.3",
     "image-size": "2.1.0",
-    "fast-xml-parser": "^5.12.1"
+    "fast-xml-parser": "^5.12.1",
+    "underscore": "^1.13.8"
   },
   "_resolutionsNotes": {
     "@developmentseed/geotiff": "Align with @developmentseed/deck.gl-geotiff@0.6.1 — duplicate 0.6/0.7 copies break tsc (DecoderPool private fields).",
@@ -269,7 +270,7 @@
     "ts-jest": "^29.1.1",
     "ts-node": "^10.9.2",
     "typescript": "5.9.3",
-    "vite": "^6.4.5",
+    "vite": "^6.4.6",
     "vite-plugin-node-polyfills": "^0.21.0"
   },
   "engines": {
