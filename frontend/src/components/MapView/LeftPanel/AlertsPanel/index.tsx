@@ -136,15 +136,16 @@ function AlertsPanel() {
     const response = await fetchApiData(ALERT_API_URL, request, dispatch);
     setAlertWaiting(false);
 
-    if ((response as unknown) === 'Success') {
-      // TODO response isn't typed correctly because fetchApiData is too strict.
-      dispatch(
-        addNotification({
-          message: 'Success',
-          type: 'success',
-        }),
-      );
-    }
+    // fetchApiData throws on an error status, so any response is a success. The
+    // alert only starts once the recipient confirms it by email.
+    // TODO response isn't typed correctly because fetchApiData is too strict.
+    const { detail } = response as unknown as { detail?: string };
+    dispatch(
+      addNotification({
+        message: t(detail || 'Check your email to confirm the alert.'),
+        type: 'success',
+      }),
+    );
   }, [
     aboveThreshold,
     alertName,
@@ -153,6 +154,7 @@ function AlertsPanel() {
     email,
     generateGeoJsonForRegionNames,
     hazardLayerId,
+    t,
   ]);
 
   const renderedAlertForm = useMemo(

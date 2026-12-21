@@ -97,6 +97,16 @@ def render_threshold_mail(
     return html, text
 
 
+def render_alert_confirmation_mail(
+    *, confirm_url: str, expiry_days: int
+) -> tuple[str, str]:
+    """Double opt-in email. Contains no text supplied by whoever made the request."""
+    ctx = {"confirm_url": confirm_url, "expiry_days": expiry_days}
+    html = _env.get_template("alert_confirm.html.j2").render(**ctx)
+    text = _env.get_template("alert_confirm.txt.j2").render(**ctx)
+    return html, text
+
+
 def render_schedule_export_mail(
     *,
     heading_title: str,

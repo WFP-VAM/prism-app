@@ -1,6 +1,6 @@
 {
   "email": "prism+test@ovio.org",
-  "prism_url": "https://prism-mongolia.org/",
+  "prism_url": "https://prism.moz.wfp.org/",
   "alert_name": "Test",
   "min": 4,
   "max": 14,

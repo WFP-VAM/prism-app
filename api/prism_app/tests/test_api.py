@@ -7,6 +7,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 import rasterio
 from fastapi.testclient import TestClient
+from prism_app import alert_signup
 from prism_app.database.alert_model import AlertModel
 from prism_app.database.database import AlertsDataBase, AuthDataBase
 from prism_app.database.kobo_user_model import KoboUser
@@ -38,6 +39,8 @@ def migrate_test_db():
           "created_at" TIMESTAMP NOT NULL DEFAULT now(),
           "updated_at" TIMESTAMP NOT NULL DEFAULT now(),
           "last_triggered" TIMESTAMP,
+          "token" character varying NOT NULL UNIQUE,
+          "confirmed_at" TIMESTAMP,
           CONSTRAINT "PK_ad91cad659a3536465d564a4b2f" PRIMARY KEY ("id")
         )"""
     q2 = """CREATE TABLE IF NOT EXISTS "kobo_users" (
@@ -54,6 +57,15 @@ def migrate_test_db():
         )"""
     with Session(bind=alerts_db.engine) as session:
         session.execute(text(q1))
+        # Older scratch databases: add the double opt-in columns.
+        session.execute(
+            text('ALTER TABLE "alert" ADD COLUMN IF NOT EXISTS "token" varchar')
+        )
+        session.execute(
+            text(
+                'ALTER TABLE "alert" ADD COLUMN IF NOT EXISTS "confirmed_at" timestamp'
+            )
+        )
         session.execute(text(q2))
         session.commit()
 
@@ -66,18 +78,27 @@ def add_test_users(migrate_test_db):  # noqa: F811
 client = TestClient(app)
 
 
+@pytest.fixture(autouse=True)
+def _no_alert_emails():
+    """Capture confirmation emails instead of sending them; reset the IP limit."""
+    alert_signup.ip_limiter.reset()
+    with patch("prism_app.alert_signup.smtp_mailer.send_email") as send:
+        yield send
+    alert_signup.ip_limiter.reset()
+
+
 def _minimal_alert_payload(email: str, alert_name: str) -> dict:
     """Valid body for POST /alerts (Pydantic AlertsModel + DB integer min/max)."""
     return {
         "email": email,
-        "prism_url": "https://example.org/prism",
+        "prism_url": "https://prism.wfp.org/?country=moz",
         "alert_name": alert_name,
         "alert_config": {
             "id": "test-layer",
             "type": "wms",
             "title": "Test",
             "serverLayerName": "layer",
-            "baseUrl": "https://example.org/ows/",
+            "baseUrl": "https://api.earthobservation.vam.wfp.org/ows/",
             "wcsConfig": {},
         },
         "zones": {
@@ -90,26 +111,40 @@ def _minimal_alert_payload(email: str, alert_name: str) -> dict:
     }
 
 
-def test_post_alerts_persists_and_coerces_bounds(migrate_test_db):
+def _create(email: str, name: str = "n") -> AlertModel:
+    r = client.post("/alerts", json=_minimal_alert_payload(email, name))
+    assert r.status_code == 202, r.text
+    rows = AlertsDataBase().read(AlertModel.email == email)
+    return sorted(rows, key=lambda a: a.id)[-1]
+
+
+def _email(prefix: str) -> str:
+    return f"{prefix}-{uuid.uuid4().hex[:8]}@example.com"
+
+
+def test_post_alerts_persists_inactive_and_coerces_bounds(
+    migrate_test_db, _no_alert_emails
+):
     """SQLModel insert via API; float bounds become integers in DB."""
-    token = uuid.uuid4().hex[:8]
-    email = f"alerts-api-test-{token}@example.com"
-    name = f"pytest_alert_{token}"
-    payload = _minimal_alert_payload(email, name)
-
-    response = client.post("/alerts", json=payload)
-    assert response.status_code == 200
-
-    db = AlertsDataBase()
-    rows = list(db.read(AlertModel.email == email))
-    assert len(rows) == 1
-    row = rows[0]
-    assert row.alert_name == name
+    email = _email("alerts-api-test")
+    row = _create(email, "pytest_alert")
+    assert row.alert_name == "pytest_alert"
     assert row.min == 1
     assert row.max == 10
-    assert row.active is True
+    assert row.active is False
+    assert row.confirmed_at is None
+    assert row.token and len(row.token) >= 32
     assert row.zones is not None
     assert row.alert_config["id"] == "test-layer"
+
+    # One confirmation email, to the given address, with the token link and no
+    # text from the request.
+    assert _no_alert_emails.call_count == 1
+    kwargs = _no_alert_emails.call_args.kwargs
+    assert kwargs["to_addrs"] == email
+    assert f"/alerts/confirm?token={row.token}" in kwargs["text_body"]
+    assert "pytest_alert" not in kwargs["text_body"]
+    assert "pytest_alert" not in kwargs["html_body"]
 
 
 def test_post_alerts_validation_requires_min_or_max(migrate_test_db):
@@ -120,63 +155,130 @@ def test_post_alerts_validation_requires_min_or_max(migrate_test_db):
     assert response.status_code == 422
 
 
-def test_get_alert_by_id_success(migrate_test_db):
-    token = uuid.uuid4().hex[:8]
-    email = f"alerts-get-{token}@example.com"
-    name = f"pytest_get_{token}"
-    assert (
-        client.post("/alerts", json=_minimal_alert_payload(email, name)).status_code
-        == 200
-    )
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("prism_url", "https://attacker.example/login"),
+        ("prism_url", "http://prism.wfp.org/"),
+        ("baseUrl", "https://attacker.example/wms"),
+        ("baseUrl", "http://169.254.169.254/latest/"),
+        ("alert_name", "x" * 201),
+    ],
+)
+def test_post_alerts_rejects_untrusted_links(migrate_test_db, field, value):
+    email = _email("alerts-reject")
+    payload = _minimal_alert_payload(email, "n")
+    if field == "baseUrl":
+        payload["alert_config"]["baseUrl"] = value
+    else:
+        payload[field] = value
+    assert client.post("/alerts", json=payload).status_code == 422
+    assert AlertsDataBase().read(AlertModel.email == email) == []
 
-    db = AlertsDataBase()
-    row = db.read(AlertModel.email == email)[0]
-    assert row.id is not None
 
-    r = client.get(f"/alerts/{row.id}", params={"email": email})
+def test_confirm_flow(migrate_test_db):
+    row = _create(_email("alerts-confirm"))
+
+    # GET shows a form and changes nothing (mail scanners prefetch links).
+    page = client.get("/alerts/confirm", params={"token": row.token})
+    assert page.status_code == 200
+    assert 'method="post"' in page.text
+    assert AlertsDataBase().readone(row.id).active is False
+
+    r = client.post("/alerts/confirm", data={"token": row.token})
+    assert r.status_code == 200
+    assert "Alert confirmed" in r.text
+    confirmed = AlertsDataBase().readone(row.id)
+    assert confirmed.active is True
+    assert confirmed.confirmed_at is not None
+
+    again = client.post("/alerts/confirm", data={"token": row.token})
+    assert "already confirmed" in again.text
+
+
+def test_confirm_rejects_bad_or_expired_token(migrate_test_db):
+    assert client.get("/alerts/confirm", params={"token": "nope"}).status_code == 404
+    assert client.post("/alerts/confirm", data={"token": ""}).status_code == 404
+
+    row = _create(_email("alerts-expired"))
+    with patch("prism_app.alert_signup.is_confirmation_expired", return_value=True):
+        r = client.post("/alerts/confirm", data={"token": row.token})
+    assert r.status_code == 404
+    assert AlertsDataBase().readone(row.id).active is False
+
+
+def test_confirm_page_escapes_token(migrate_test_db):
+    r = client.get("/alerts/confirm", params={"token": '"><script>x</script>'})
+    assert "<script>" not in r.text
+
+
+def test_unsubscribe_flow(migrate_test_db):
+    row = _create(_email("alerts-unsub"))
+    client.post("/alerts/confirm", data={"token": row.token})
+
+    page = client.get("/alerts/unsubscribe", params={"token": row.token})
+    assert page.status_code == 200
+    assert AlertsDataBase().readone(row.id).active is True
+
+    r = client.post("/alerts/unsubscribe", data={"token": row.token})
+    assert r.status_code == 200
+    assert AlertsDataBase().readone(row.id).active is False
+
+
+def test_pending_limit_per_email(migrate_test_db):
+    email = _email("alerts-pending")
+    for _ in range(alert_signup.MAX_PENDING_PER_EMAIL_PER_DAY):
+        _create(email)
+    r = client.post("/alerts", json=_minimal_alert_payload(email, "n"))
+    assert r.status_code == 429
+    # Case changes don't get around it.
+    r = client.post("/alerts", json=_minimal_alert_payload(email.upper(), "n"))
+    assert r.status_code == 429
+
+
+def test_ip_limit(migrate_test_db):
+    for i in range(alert_signup.MAX_SIGNUPS_PER_IP_PER_HOUR):
+        _create(_email(f"alerts-ip{i}"))
+    r = client.post("/alerts", json=_minimal_alert_payload(_email("ip-x"), "n"))
+    assert r.status_code == 429
+
+
+def test_get_alert_by_id_with_token(migrate_test_db):
+    email = _email("alerts-get")
+    row = _create(email, "pytest_get")
+
+    r = client.get(f"/alerts/{row.id}", params={"token": row.token})
     assert r.status_code == 200
     body = r.json()
     assert body["email"] == email
-    assert body["alert_name"] == name
-    assert body["active"] is True
+    assert body["alert_name"] == "pytest_get"
+    assert "token" not in body
 
 
-def test_get_alert_by_id_forbidden_wrong_email(migrate_test_db):
-    token = uuid.uuid4().hex[:8]
-    email = f"alerts-owner-{token}@example.com"
-    assert (
-        client.post("/alerts", json=_minimal_alert_payload(email, "n")).status_code
-        == 200
-    )
-    row = AlertsDataBase().read(AlertModel.email == email)[0]
-
-    r = client.get(f"/alerts/{row.id}", params={"email": "other@example.com"})
-    assert r.status_code == 403
+def test_get_alert_by_id_email_no_longer_reads(migrate_test_db):
+    email = _email("alerts-owner")
+    row = _create(email)
+    assert client.get(f"/alerts/{row.id}", params={"email": email}).status_code == 403
+    assert client.get(f"/alerts/{row.id}", params={"token": "wrong"}).status_code == 403
 
 
 def test_get_alert_by_id_not_found(migrate_test_db):
-    r = client.get("/alerts/999999999", params={"email": "anyone@example.com"})
+    r = client.get("/alerts/999999999", params={"token": "x"})
     assert r.status_code == 404
 
 
-def test_get_alert_deactivate(migrate_test_db):
-    token = uuid.uuid4().hex[:8]
-    email = f"alerts-deact-{token}@example.com"
-    assert (
-        client.post("/alerts", json=_minimal_alert_payload(email, "d")).status_code
-        == 200
-    )
-    row = AlertsDataBase().read(AlertModel.email == email)[0]
+def test_legacy_email_deactivate_link_still_works(migrate_test_db):
+    email = _email("alerts-deact")
+    row = _create(email)
+    client.post("/alerts/confirm", data={"token": row.token})
 
     r = client.get(
-        f"/alerts/{row.id}",
-        params={"email": email, "deactivate": True},
+        f"/alerts/{row.id}", params={"email": "other@example.com", "deactivate": True}
     )
+    assert r.status_code == 403
+    r = client.get(f"/alerts/{row.id}", params={"email": email, "deactivate": True})
     assert r.status_code == 200
-
-    refreshed = AlertsDataBase().readone(row.id)
-    assert refreshed is not None
-    assert refreshed.active is False
+    assert AlertsDataBase().readone(row.id).active is False
 
 
 def test_auth_database_read_returns_users(migrate_test_db):

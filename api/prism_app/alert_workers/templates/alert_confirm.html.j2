@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Confirm your PRISM alert</title>
+</head>
+<body style="font-family: Arial, sans-serif; margin: 0; padding: 0; background-color: #f4f4f4; color:black;">
+    <div style="color:black; max-width: 600px; margin: 20px auto; background: #ffffff; padding: 40px; font-size: 14px;">
+        <p style="font-size: 20px; font-weight: 500; text-align: center;">PRISM</p>
+        <h1 style="font-size: 22px; font-weight: 700; color: #333; margin: 0 0 16px;">Confirm your alert subscription</h1>
+        <p>Someone asked WFP PRISM to send threshold alert emails to this address.</p>
+        <p>To start receiving them, open the link below and press "Confirm".</p>
+        <p style="text-align: center; margin: 24px 0;">
+            <a href="{{ confirm_url }}" style="display: inline-block; background: rgba(99, 178, 189, 1); color: black; padding: 12px 20px; text-decoration: none; border-radius: 5px; font-weight: 600;">Review and confirm</a>
+        </p>
+        <p style="background-color: rgba(241, 241, 241, 1); padding: 16px;">
+            If you didn't ask for this, ignore this email. Nothing will be sent and the request expires in {{ expiry_days }} days.
+        </p>
+    </div>
+</body>
+</html>
