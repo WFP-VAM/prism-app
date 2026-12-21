@@ -472,7 +472,9 @@ const ChartsPanel = memo(() => {
               }}
             >
               <ChartSection
-                key={`${startDate1}-${endDate1}`}
+                // Remount when the compared location or period changes, as the
+                // main charts do, so the slider reset is not undone.
+                key={`${layer.id}-${comparedStartDate}-${comparedEndDate}-${comparedAdminLevel}-${comparedAdminProperties?.admin0Name || ''}-${comparedAdminProperties?.admin1Name || ''}-${comparedAdminProperties?.admin2Name || ''}`}
                 chartMaxDateRange={
                   comparePeriods ? undefined : chartMaxDateRange
                 }
