@@ -1,7 +1,17 @@
 import timezoneMock from 'timezone-mock';
+import { fetchWithTimeout } from 'utils/fetch-with-timeout';
 
 import { timezones } from '../../test/helpers';
-import { createTableData, TableDataFormat } from './datasetStateSlice';
+import {
+  CHART_DATA_PREFIXES,
+  createTableData,
+  loadAdminBoundaryDataset,
+  TableDataFormat,
+} from './datasetStateSlice';
+
+jest.mock('utils/fetch-with-timeout', () => ({
+  fetchWithTimeout: jest.fn(),
+}));
 
 const f = () => {
   const ret = createTableData(
@@ -273,3 +283,36 @@ const createTableDataTestEwsData = {
     columns: ['Date', 'd1'],
   },
 };
+
+describe('loadAdminBoundaryDataset', () => {
+  test('keeps one row per date when HDC repeats dates', async () => {
+    // HDC sometimes returns every date twice for an admin unit.
+    (fetchWithTimeout as jest.Mock).mockResolvedValue({
+      json: async () => ({
+        date: ['2024-06-01', '2024-06-01', '2024-06-11', '2024-06-11'],
+        data: { rfh: [1, 1, 2, 2] },
+      }),
+    });
+
+    const tableData = await loadAdminBoundaryDataset(
+      {
+        boundaryProps: {},
+        url: 'https://hdc.example/api',
+        serverLayerName: 'rfh_dekad',
+        id: 'rainfall',
+        datasetFields: [{ key: 'rfh', label: 'Rainfall', color: '#000' }],
+        level: '2',
+        adminCode: 1,
+        startDate: Date.UTC(2024, 5, 1),
+        endDate: Date.UTC(2024, 5, 20),
+      },
+      jest.fn(),
+    );
+
+    // Header row plus one row per unique date.
+    expect(tableData?.rows).toHaveLength(3);
+    expect(
+      tableData?.rows.slice(1).map(row => row[CHART_DATA_PREFIXES.date]),
+    ).toEqual(['2024-06-01', '2024-06-11']);
+  });
+});

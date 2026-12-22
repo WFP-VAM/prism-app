@@ -1,6 +1,6 @@
 import { createAsyncThunk, createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { ChartType, DatasetField } from 'config/types';
-import { orderBy } from 'lodash';
+import { orderBy, uniqBy } from 'lodash';
 import { getFormattedDate, getTimeInMilliseconds } from 'utils/date-utils';
 import {
   EWSSensorData,
@@ -340,7 +340,13 @@ export const loadAdminBoundaryDataset = async (
     dispatch,
   );
 
-  const tableData = createTableData(results, TableDataFormat.DATE);
+  // The HDC API sometimes returns every date twice for an admin unit (e.g.
+  // Namaacha, Mozambique). Duplicate rows inflate the row count, which the
+  // charts slider uses to slice by index, leaving other charts empty.
+  const tableData = createTableData(
+    uniqBy(results, item => item.date),
+    TableDataFormat.DATE,
+  );
   return new Promise<TableData>(resolve => {
     resolve(tableData);
   });
