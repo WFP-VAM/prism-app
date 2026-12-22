@@ -1,7 +1,7 @@
 import type { AdminCodeString } from 'config/types';
 import type { LngLatBounds } from 'maplibre-gl';
 import type { AdminAreaRef } from 'utils/adminAreaSelection';
-import { getFormattedDate } from 'utils/date-utils';
+import { getFormattedDate, getRequesterTimeZone } from 'utils/date-utils';
 import type { DateCompatibleLayer } from 'utils/server-utils';
 
 import { calculateExportDimensions } from '../mapDimensionsUtils';
@@ -93,6 +93,7 @@ export function useMapExportTemplate(input: UseMapExportTemplateInput) {
       printSelectedLayer,
       ...printTemplateFields(input),
       language: input.language,
+      timeZone: getRequesterTimeZone(),
     });
   }
 
@@ -111,6 +112,7 @@ export function useMapExportTemplate(input: UseMapExportTemplateInput) {
       ...scheduleExportFields(input),
       mapBounds: input.mapBounds,
       language: input.language,
+      timeZone: getRequesterTimeZone(),
     });
   }
 

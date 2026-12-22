@@ -5,9 +5,18 @@ import {
   Typography,
 } from '@material-ui/core';
 import { DateRangeRounded } from '@material-ui/icons';
+import DatePickerTodayButton from 'components/Common/DatePickerTodayButton';
 import { useSafeTranslation } from 'i18n';
+import { useMemo, useRef } from 'react';
 import DatePicker from 'react-datepicker';
-import { latestSelectableDate } from 'utils/date-utils';
+import {
+  earliestPickerDate,
+  latestSelectableDate,
+  pickerDateToUtcNoon,
+  pickerDayFilter,
+  todayOrLatestPickerDate,
+  utcTimestampToPickerDate,
+} from 'utils/date-utils';
 import { useDatePickerLocale } from 'utils/dateLocale';
 
 interface DateSelectorProps {
@@ -29,10 +38,36 @@ function DateSelector({
   const { t } = useSafeTranslation();
   const datePickerLocale = useDatePickerLocale();
 
-  const maxDate = latestSelectableDate(availableDates);
+  // Available dates are 12:00 UTC, which is already the next local day at
+  // UTC+12 and beyond. The picker shows local days, so give it local dates
+  // with the same year, month and day as in UTC.
+  const pickerDates = useMemo(
+    () => availableDates.map(d => utcTimestampToPickerDate(d.getTime())),
+    [availableDates],
+  );
+  const maxDate = utcTimestampToPickerDate(
+    latestSelectableDate(availableDates).getTime(),
+  );
+  // includeDates scans every date for each calendar cell, which is slow for
+  // long daily series. minDate keeps it from paging back past the first date.
+  const filterDate = useMemo(() => pickerDayFilter(pickerDates), [pickerDates]);
+  const minDate = useMemo(() => earliestPickerDate(pickerDates), [pickerDates]);
 
   const handleDateChange = (date: Date | null) => {
-    onDateChange(date?.getTime() || selectedDate);
+    // The cell's local day is the UTC day. Store 12:00 UTC, not local midnight.
+    onDateChange(date ? pickerDateToUtcNoon(date).getTime() : selectedDate);
+  };
+
+  const datePickerRef = useRef<DatePicker>(null);
+
+  // Built-in Today selects the local day, and does nothing when that day has
+  // no data. Select today's UTC day, or the latest available date before it.
+  const handleTodayClick = () => {
+    const date = todayOrLatestPickerDate(pickerDates);
+    if (date) {
+      handleDateChange(date);
+    }
+    datePickerRef.current?.setOpen(false);
   };
 
   return (
@@ -41,12 +76,13 @@ function DateSelector({
         {`${label || t('Date')}: `}
       </Typography>
       <DatePicker
+        ref={datePickerRef}
         locale={datePickerLocale}
         dateFormat="PP"
-        selected={selectedDate ? new Date(selectedDate) : null}
+        selected={selectedDate ? utcTimestampToPickerDate(selectedDate) : null}
         onChange={handleDateChange}
+        minDate={minDate}
         maxDate={maxDate}
-        todayButton={t('Today')}
         peekNextMonth
         showMonthDropdown
         showYearDropdown
@@ -65,8 +101,10 @@ function DateSelector({
           />
         }
         popperClassName={classes.calendarPopper}
-        includeDates={availableDates}
-      />
+        filterDate={filterDate}
+      >
+        <DatePickerTodayButton onClick={handleTodayClick} />
+      </DatePicker>
     </div>
   );
 }

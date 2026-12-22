@@ -10,6 +10,8 @@ import {
   useTheme,
 } from '@material-ui/core';
 import { ChevronLeft, ChevronRight } from '@material-ui/icons';
+import DatePickerPopperPortal from 'components/Common/DatePickerPopperPortal';
+import DatePickerTodayButton from 'components/Common/DatePickerTodayButton';
 import { getTimelineOffset } from 'components/MapView/LeftPanel/AnticipatoryActionPanel/AnticipatoryActionDroughtPanel/utils/countryConfig';
 import {
   AnticipatoryAction,
@@ -24,12 +26,10 @@ import { getAAConfig } from 'context/anticipatoryAction/config';
 import { leftPanelTabValueSelector } from 'context/leftPanelStateSlice';
 import { RootState } from 'context/store';
 import { format } from 'date-fns';
-import { locales, useSafeTranslation } from 'i18n';
+import { locales } from 'i18n';
 import { findIndex, get } from 'lodash';
 import {
-  type FC,
   memo,
-  type ReactNode,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -38,7 +38,6 @@ import {
   useState,
 } from 'react';
 import DatePicker from 'react-datepicker';
-import { createPortal } from 'react-dom';
 import Draggable, { DraggableEvent } from 'react-draggable';
 import { useSelector } from 'react-redux';
 import {
@@ -74,12 +73,6 @@ type Point = {
   x: number;
   y: number;
 };
-
-/** Renders popper in body so Floating UI + map stacking/ancestors do not swallow pointer events. */
-const DatePickerPopperPortal: FC<{ children?: ReactNode }> = ({ children }) =>
-  typeof document !== 'undefined'
-    ? createPortal(<>{children}</>, document.body)
-    : null;
 
 const TIMELINE_ID = 'dateTimelineSelector';
 const POINTER_ID = 'datePointerSelector';
@@ -168,8 +161,6 @@ const DateSelector = memo(() => {
     setTimeLineNode(node);
   }, []);
   const [timeLineWidth, setTimeLineWidth] = useState(0);
-
-  const { t } = useSafeTranslation();
 
   const locale = useDatePickerLocale();
   const { updateHistory } = useUrlHistory();
@@ -827,17 +818,13 @@ const DateSelector = memo(() => {
             }
           >
             {/* Built-in Today selects the local day. The calendar shows UTC days. */}
-            <button
-              type="button"
-              className="react-datepicker__today-button"
+            <DatePickerTodayButton
               onClick={() =>
                 handleDatePickerChangeAndClose(
                   utcTimestampToPickerDate(today.getTime()),
                 )
               }
-            >
-              {t('Today')}
-            </button>
+            />
           </DatePicker>
 
           {!smUp && (

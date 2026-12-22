@@ -229,6 +229,7 @@ const ExportView = memo(() => {
         footerText={exportParams.footerText}
         footerTextSize={exportParams.footerTextSize}
         layerDate={exportParams.date}
+        publicationTimeZone={exportParams.publicationTimeZone}
         logo={logo}
         logoPosition={exportParams.logoPosition}
         logoScale={exportParams.logoScale}

@@ -72,6 +72,9 @@ export interface ExportParams {
 
   // Admin boundary selection for regional clip
   selectedBoundaries: AdminCodeString[];
+
+  // Requester's IANA time zone for the publication date
+  publicationTimeZone: string | null;
 }
 
 export interface MapExportLayoutProps {
@@ -86,6 +89,9 @@ export interface MapExportLayoutProps {
   footerText: string;
   footerTextSize: number;
   layerDate?: number | string | null; // Date for {date} placeholder substitution in title and footer
+  // IANA time zone for the footer's publication date. Defaults to the local
+  // time zone; batch and scheduled exports pass the requester's.
+  publicationTimeZone?: string | null;
 
   // Logo
   logo?: string;

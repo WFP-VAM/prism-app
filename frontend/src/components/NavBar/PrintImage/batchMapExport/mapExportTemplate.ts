@@ -9,6 +9,7 @@ import { getMapExportPageOrigin } from 'utils/constants';
 import { EXPORT_DATE_LOCALE_PARAM, resolveDateLocale } from 'utils/dateLocale';
 import {
   EXPORT_LANGUAGE_PARAM,
+  EXPORT_TIME_ZONE_PARAM,
   toExportLanguageParam,
 } from 'utils/exportLanguage';
 import type { ScheduleExportOptions } from 'utils/mapExportSchedulesApi';
@@ -40,6 +41,8 @@ export type BuildScheduleExportOptionsInput = MapExportPrintTemplate & {
   viewportHeight: number;
   adminAreaRefs: AdminAreaRef[];
   language?: string;
+  /** Requester's IANA time zone for the publication date. */
+  timeZone?: string;
 };
 
 export type ExportPageLocation = {
@@ -158,6 +161,9 @@ export function buildBatchExportUrls(
         );
       }
       params.set(EXPORT_DATE_LOCALE_PARAM, resolveDateLocale(input.language));
+      if (input.timeZone) {
+        params.set(EXPORT_TIME_ZONE_PARAM, input.timeZone);
+      }
       return `${input.origin}${input.exportPath}?${params.toString()}`;
     });
 }
@@ -165,6 +171,7 @@ export function buildBatchExportUrls(
 function scheduleQueryParamsFromTemplate(
   template: MapExportPrintTemplate & { mapBounds: LngLatBounds },
   language?: string,
+  timeZone?: string,
 ): ScheduleExportOptions['queryParams'] {
   const queryParams: ScheduleExportOptions['queryParams'] = {
     bounds: boundsString(template.mapBounds),
@@ -198,6 +205,10 @@ function scheduleQueryParamsFromTemplate(
   }
   queryParams.dateLocale = resolveDateLocale(language);
 
+  if (timeZone) {
+    queryParams.timeZone = timeZone;
+  }
+
   return queryParams;
 }
 
@@ -207,7 +218,11 @@ export function buildScheduleExportOptions(
   const options: ScheduleExportOptions = {
     origin: input.origin,
     exportPath: input.exportPath,
-    queryParams: scheduleQueryParamsFromTemplate(input, input.language),
+    queryParams: scheduleQueryParamsFromTemplate(
+      input,
+      input.language,
+      input.timeZone,
+    ),
     viewportWidth: input.viewportWidth,
     viewportHeight: input.viewportHeight,
   };
@@ -233,6 +248,9 @@ export function buildScheduleExportUrl(
     params.set(EXPORT_LANGUAGE_PARAM, toExportLanguageParam(input.language));
   }
   params.set(EXPORT_DATE_LOCALE_PARAM, resolveDateLocale(input.language));
+  if (input.timeZone) {
+    params.set(EXPORT_TIME_ZONE_PARAM, input.timeZone);
+  }
   const query = params.toString();
   // Append without URLSearchParams so cron/backend see literal ``{date}`` / ``{layer_id}``.
   const queryWithPlaceholders = query

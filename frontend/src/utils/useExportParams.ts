@@ -7,6 +7,7 @@ import {
 import { AdminCodeString } from 'config/types';
 import { useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
+import { EXPORT_TIME_ZONE_PARAM } from 'utils/exportLanguage';
 
 import {
   defineParam,
@@ -115,6 +116,11 @@ const exportParamsSchema = {
         ),
       };
     }),
+  ),
+
+  publicationTimeZone: defineParam(
+    EXPORT_TIME_ZONE_PARAM,
+    param.stringOrNull(),
   ),
 
   selectedBoundaries: defineParam(

@@ -7,9 +7,14 @@ import {
   Typography,
 } from '@material-ui/core';
 import { DateRangeRounded } from '@material-ui/icons';
+import DatePickerTodayButton from 'components/Common/DatePickerTodayButton';
 import { useSafeTranslation } from 'i18n';
-import React, { memo } from 'react';
+import React, { memo, RefObject, useRef } from 'react';
 import DatePicker from 'react-datepicker';
+import {
+  pickerDateToUtcNoon,
+  utcTimestampToPickerDate,
+} from 'utils/date-utils';
 import { useDatePickerLocale } from 'utils/dateLocale';
 
 const useStyles = makeStyles(() =>
@@ -54,6 +59,25 @@ const TimePeriodSelector = memo(
     const styles = useStyles();
     const { t } = useSafeTranslation();
     const datePickerLocale = useDatePickerLocale();
+    const startPickerRef = useRef<DatePicker>(null);
+    const endPickerRef = useRef<DatePicker>(null);
+    const today = utcTimestampToPickerDate(Date.now());
+
+    // The calendar shows local days. Store 12:00 UTC on the picked day, so
+    // that chart requests, which use the UTC day, ask for the day picked.
+    const handleStartDateChange = (date: Date | null) =>
+      setStartDate(date ? pickerDateToUtcNoon(date).getTime() : startDate);
+    const handleEndDateChange = (date: Date | null) =>
+      setEndDate(date ? pickerDateToUtcNoon(date).getTime() : endDate);
+
+    // Built-in Today selects the local day. Select today's UTC day.
+    const selectToday = (
+      onChange: (date: Date) => void,
+      pickerRef: RefObject<DatePicker | null>,
+    ) => {
+      onChange(utcTimestampToPickerDate(Date.now()));
+      pickerRef.current?.setOpen(false);
+    };
 
     return (
       <Box className={styles.wrapper} style={wrapperStyle}>
@@ -70,12 +94,10 @@ const TimePeriodSelector = memo(
             <DatePicker
               locale={datePickerLocale}
               dateFormat="PP"
-              selected={startDate ? new Date(startDate) : null}
-              onChange={(date: Date | null) =>
-                setStartDate(date?.getTime() ?? startDate)
-              }
-              maxDate={new Date()}
-              todayButton={t('Today')}
+              ref={startPickerRef}
+              selected={startDate ? utcTimestampToPickerDate(startDate) : null}
+              onChange={handleStartDateChange}
+              maxDate={today}
               peekNextMonth
               showMonthDropdown
               showYearDropdown
@@ -92,7 +114,13 @@ const TimePeriodSelector = memo(
                 />
               }
               popperClassName={styles.calendarPopper}
-            />
+            >
+              <DatePickerTodayButton
+                onClick={() =>
+                  selectToday(handleStartDateChange, startPickerRef)
+                }
+              />
+            </DatePicker>
           </Box>
 
           <Box p={2} style={{ borderBottom: '1px solid #858585' }}>
@@ -102,12 +130,10 @@ const TimePeriodSelector = memo(
             <DatePicker
               locale={datePickerLocale}
               dateFormat="PP"
-              selected={endDate ? new Date(endDate) : null}
-              onChange={(date: Date | null) =>
-                setEndDate(date?.getTime() ?? endDate)
-              }
-              maxDate={new Date()}
-              todayButton={t('Today')}
+              ref={endPickerRef}
+              selected={endDate ? utcTimestampToPickerDate(endDate) : null}
+              onChange={handleEndDateChange}
+              maxDate={today}
               peekNextMonth
               showMonthDropdown
               showYearDropdown
@@ -124,7 +150,11 @@ const TimePeriodSelector = memo(
                 />
               }
               popperClassName={styles.calendarPopper}
-            />
+            >
+              <DatePickerTodayButton
+                onClick={() => selectToday(handleEndDateChange, endPickerRef)}
+              />
+            </DatePicker>
           </Box>
         </Box>
       </Box>

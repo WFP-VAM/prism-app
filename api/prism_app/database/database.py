@@ -1,6 +1,7 @@
 """Alert database access functions."""
 
 import base64
+import datetime
 import hashlib
 import logging
 import os
@@ -9,11 +10,12 @@ from typing import List, Optional
 
 from prism_app.database.alert_model import AlertModel
 from prism_app.database.kobo_user_model import KoboUser
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine, func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.sql import text
 from sqlalchemy.sql.expression import ColumnElement
+from sqlmodel import col
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -96,6 +98,52 @@ class AlertsDataBase:
             return session.scalars(
                 select(AlertModel).where(AlertModel.id == id)
             ).first()
+
+    def read_by_token(self, token: str) -> Optional[AlertModel]:
+        """Return the alert with this confirm/unsubscribe token, or None."""
+        if not token:
+            return None
+        with self._session_factory() as session:
+            return session.scalars(
+                select(AlertModel).where(col(AlertModel.token) == token)
+            ).first()
+
+    def count_for_email(
+        self, email: str, *, pending_since: datetime.datetime
+    ) -> tuple[int, int]:
+        """(unconfirmed alerts created since ``pending_since``, active alerts)."""
+        address = func.lower(AlertModel.email) == email.lower()
+        with self._session_factory() as session:
+            pending = session.scalar(
+                select(func.count())
+                .select_from(AlertModel)
+                .where(
+                    address,
+                    col(AlertModel.confirmed_at).is_(None),
+                    col(AlertModel.created_at) >= pending_since,
+                )
+            )
+            active = session.scalar(
+                select(func.count())
+                .select_from(AlertModel)
+                .where(address, col(AlertModel.active).is_(True))
+            )
+        return int(pending or 0), int(active or 0)
+
+    def confirm(self, alert: AlertModel) -> bool:
+        """Activate an alert after the recipient confirmed it."""
+        try:
+            with self._session_factory() as session:
+                row = session.get(AlertModel, alert.id)
+                if row is None:
+                    return False
+                row.confirmed_at = datetime.datetime.now()
+                row.active = True
+                session.commit()
+                return True
+        except SQLAlchemyError as e:
+            logger.error("Failed to confirm alert: %s", e)
+            return False
 
     def deactivate(self, alert: AlertModel) -> bool:
         """

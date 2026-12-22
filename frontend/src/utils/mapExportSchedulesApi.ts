@@ -27,6 +27,8 @@ export type ScheduleExportQueryParams = {
   language?: string;
   /** Resolved date locale for formatting export dates (see ``EXPORT_DATE_LOCALE_PARAM``). */
   dateLocale?: string;
+  /** Requester's IANA time zone for the publication date. */
+  timeZone?: string;
 };
 
 export type ScheduleAdminArea = {

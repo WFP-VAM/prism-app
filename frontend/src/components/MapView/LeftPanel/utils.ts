@@ -224,19 +224,10 @@ export const formatTimePeriodString = (
   }
 
   // Same DD-MMM-YYYY style as other display dates, including the LTR isolate.
-  // Picker dates are local midnight, so take the local calendar day and format
-  // that instant at UTC noon. UTC parts would show the previous day east of UTC.
-  const formatDate = (d: number) => {
-    const dd = new Date(d);
-    const utcNoon = Date.UTC(dd.getFullYear(), dd.getMonth(), dd.getDate(), 12);
-    return (
-      getFormattedDate(
-        utcNoon,
-        DateFormat.DayFirstHyphenMonthName,
-        dateLocale,
-      ) ?? ''
-    );
-  };
+  // Picker values are stored at 12:00 UTC on the picked day, and chart
+  // requests use the UTC day, so format in UTC.
+  const formatDate = (d: number) =>
+    getFormattedDate(d, DateFormat.DayFirstHyphenMonthName, dateLocale) ?? '';
 
   return `${formatDate(startDate)} - ${formatDate(endDate)}`;
 };

@@ -1,7 +1,10 @@
 import type { AspectRatio } from 'components/MapExport/types';
 import type { LngLatBounds } from 'maplibre-gl';
 import { resolveDateLocale } from 'utils/dateLocale';
-import { EXPORT_LANGUAGE_PARAM } from 'utils/exportLanguage';
+import {
+  EXPORT_LANGUAGE_PARAM,
+  EXPORT_TIME_ZONE_PARAM,
+} from 'utils/exportLanguage';
 import type { DateCompatibleLayer } from 'utils/server-utils';
 
 import {
@@ -108,6 +111,19 @@ describe('buildBatchExportUrls', () => {
     );
   });
 
+  test('includes the requester time zone on each export URL', () => {
+    const urls = buildBatchExportUrls({
+      ...sharedTemplate,
+      formattedDates: ['2024-05-01', '2024-05-11'],
+      timeZone: 'Pacific/Auckland',
+    });
+    urls.forEach(url => {
+      expect(new URL(url).searchParams.get(EXPORT_TIME_ZONE_PARAM)).toBe(
+        'Pacific/Auckland',
+      );
+    });
+  });
+
   test('uses 2-letter language param for Arabic i18n key', () => {
     const urls = buildBatchExportUrls({
       ...sharedTemplate,
@@ -150,9 +166,13 @@ describe('buildScheduleExportUrl', () => {
       viewportWidth: 1200,
       viewportHeight: 900,
       language: 'pt',
+      timeZone: 'Pacific/Auckland',
     });
 
     const parsed = new URL(url);
+    expect(parsed.searchParams.get(EXPORT_TIME_ZONE_PARAM)).toBe(
+      'Pacific/Auckland',
+    );
     expect(parsed.searchParams.get('date')).toBe('{date}');
     expect(parsed.searchParams.get('hazardLayerIds')).toBe('{layer_id}');
     expect(parsed.searchParams.get('language')).toBe('pt');
@@ -190,9 +210,11 @@ describe('buildScheduleExportOptions', () => {
       viewportWidth: 1200,
       viewportHeight: 900,
       language: 'pt',
+      timeZone: 'Pacific/Auckland',
     });
 
     expect(options.queryParams.language).toBe('pt');
+    expect(options.queryParams.timeZone).toBe('Pacific/Auckland');
 
     expect(options.origin).toBe('https://prism.example.org');
     expect(options.queryParams.bounds).toBe('30,-26,41,-10');
