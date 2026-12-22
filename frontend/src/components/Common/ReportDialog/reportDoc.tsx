@@ -13,6 +13,7 @@ import { TableRow as AnalysisTableRow } from 'context/analysisResultStateSlice';
 import { useSafeTranslation } from 'i18n';
 import { memo, useMemo } from 'react';
 import { Column } from 'utils/analysis-utils';
+import { formatPublicationDateTime } from 'utils/date-utils';
 
 import ReportDocLegend from './ReportDocLegend';
 import ReportDocTable from './ReportDocTable';
@@ -92,7 +93,12 @@ const ReportDoc = memo(
 
     const styles = makeStyles(theme, i18n.language);
 
-    const date = useMemo(() => new Date().toUTCString(), []);
+    // Publication date and time in the requester's local time zone, named so
+    // that readers elsewhere can tell which zone it is.
+    const date = useMemo(
+      () => formatPublicationDateTime(new Date(), t('date_locale')),
+      [t],
+    );
 
     const tableName = useMemo(
       () =>

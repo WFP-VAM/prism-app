@@ -62,9 +62,76 @@ export const pickerDateToUtcNoon = (date: Date): Date =>
     Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 12, 0, 0, 0),
   );
 
+/** IANA time zone of the browser, e.g. "Pacific/Auckland". */
+export const getRequesterTimeZone = (): string | undefined =>
+  Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+/**
+ * UTC midnight of the calendar day that `date` falls on in `timeZone`.
+ * Uses the local time zone when `timeZone` is missing or invalid.
+ */
+export const dayKeyInTimeZone = (date: Date, timeZone?: string | null) => {
+  if (timeZone) {
+    try {
+      const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone,
+        year: 'numeric',
+        month: 'numeric',
+        day: 'numeric',
+      }).formatToParts(date);
+      const part = (type: string) =>
+        Number(parts.find(p => p.type === type)?.value);
+      return Date.UTC(part('year'), part('month') - 1, part('day'));
+    } catch {
+      // Invalid time zone: fall back to the local day.
+    }
+  }
+  return pickerDayKey(date);
+};
+
 /** UTC-midnight key for the calendar day shown by a date-picker cell. */
 export const pickerDayKey = (date: Date): number =>
   Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+
+/**
+ * filterDate for a picker limited to `pickerDates`. includeDates scans every
+ * date for each calendar cell, which is slow for long daily series; a Set of
+ * day keys is one lookup per cell.
+ */
+export const pickerDayFilter = (
+  pickerDates: ReadonlyArray<Date>,
+): ((date: Date) => boolean) => {
+  const dayKeys = new Set(pickerDates.map(pickerDayKey));
+  return (date: Date) => dayKeys.has(pickerDayKey(date));
+};
+
+/** Earliest of `pickerDates`, or undefined if there are none. */
+export const earliestPickerDate = (
+  pickerDates: ReadonlyArray<Date>,
+): Date | undefined =>
+  pickerDates.reduce<Date | undefined>(
+    (earliest, date) =>
+      earliest && earliest.getTime() <= date.getTime() ? earliest : date,
+    undefined,
+  );
+
+/**
+ * Picker date for the Today button of a picker limited to `pickerDates`:
+ * the latest of them on or before today's UTC day, or null if there is none.
+ */
+export const todayOrLatestPickerDate = (
+  pickerDates: ReadonlyArray<Date>,
+  now: number = Date.now(),
+): Date | null => {
+  const todayKey = pickerDayKey(utcTimestampToPickerDate(now));
+  return pickerDates.reduce<Date | null>((latest, date) => {
+    const key = pickerDayKey(date);
+    if (key > todayKey || (latest && key <= pickerDayKey(latest))) {
+      return latest;
+    }
+    return date;
+  }, null);
+};
 
 /**
  * Latest date a calendar may select.
@@ -350,6 +417,26 @@ export const getFormattedDate = (
       throw new Error(`Invalid format: ${format}`);
   }
 };
+
+/**
+ * Date and time in the user's local time zone, with the zone name.
+ * Example: "Dec 21, 2026, 9:00 AM GMT+13" (US English).
+ */
+export const formatPublicationDateTime = (
+  date: Date,
+  dateLocale: string = 'default',
+  // Defaults to the requester's time zone. Only tests should pass this.
+  timeZone?: string,
+): string =>
+  date.toLocaleString(dateLocale === 'default' ? undefined : dateLocale, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZoneName: 'short',
+    timeZone,
+  });
 
 export const getTimeInMilliseconds = (date: string | number) =>
   new Date(date).getTime();

@@ -3,6 +3,7 @@ import 'react-datepicker/dist/react-datepicker.css';
 import { ChevronLeft, ChevronRight } from '@mui/icons-material';
 import { Box, Button, Grid, useMediaQuery, useTheme } from '@mui/material';
 import { datePickerPopperProps } from 'components/Common/datePickerPopperProps';
+import DatePickerTodayButton from 'components/Common/DatePickerTodayButton';
 import {
   dateContainerSx,
   dateLabelContainerSx,
@@ -826,17 +827,13 @@ const DateSelector = memo(() => {
             }
           >
             {/* Built-in Today selects the local day. The calendar shows UTC days. */}
-            <button
-              type="button"
-              className="react-datepicker__today-button"
+            <DatePickerTodayButton
               onClick={() =>
                 handleDatePickerChangeAndClose(
                   utcTimestampToPickerDate(today.getTime()),
                 )
               }
-            >
-              {t('Today')}
-            </button>
+            />
           </DatePicker>
 
           {!smUp && (

@@ -651,7 +651,19 @@
     },
     "opacity": 0.7,
     "legend_text": "1-month Standardized Precipitation Index calculated from dekadal CHIRPS data",
-    "legend": "spi"
+    "legend": "spi",
+    "chart_data": {
+      "type": "line",
+      "fields": [
+        {
+          "key": "r1s",
+          "label": "SPI 1-month",
+          "minValue": -3,
+          "maxValue": 3,
+          "color": "#375692"
+        }
+      ]
+    }
   },
   "spi_2m": {
     "title": "SPI - 2-month",
@@ -675,7 +687,19 @@
     },
     "opacity": 0.7,
     "legend_text": "2-month Standardized Precipitation Index calculated from dekadal CHIRPS data",
-    "legend": "spi"
+    "legend": "spi",
+    "chart_data": {
+      "type": "line",
+      "fields": [
+        {
+          "key": "r2s",
+          "label": "SPI 2-month",
+          "minValue": -3,
+          "maxValue": 3,
+          "color": "#375692"
+        }
+      ]
+    }
   },
   "spi_3m": {
     "title": "SPI - 3-month",
@@ -699,7 +723,19 @@
     },
     "opacity": 0.7,
     "legend_text": "3-month Standardized Precipitation Index calculated from dekadal CHIRPS data",
-    "legend": "spi"
+    "legend": "spi",
+    "chart_data": {
+      "type": "line",
+      "fields": [
+        {
+          "key": "r3s",
+          "label": "SPI 3-month",
+          "minValue": -3,
+          "maxValue": 3,
+          "color": "#375692"
+        }
+      ]
+    }
   },
   "spi_6m": {
     "title": "SPI - 6-month",
@@ -723,7 +759,19 @@
     },
     "opacity": 0.7,
     "legend_text": "6-month Standardized Precipitation Index calculated from dekadal CHIRPS data",
-    "legend": "spi"
+    "legend": "spi",
+    "chart_data": {
+      "type": "line",
+      "fields": [
+        {
+          "key": "r6s",
+          "label": "SPI 6-month",
+          "minValue": -3,
+          "maxValue": 3,
+          "color": "#375692"
+        }
+      ]
+    }
   },
   "spi_9m": {
     "title": "SPI - 9-month",
@@ -771,7 +819,19 @@
     },
     "opacity": 0.7,
     "legend_text": "1-year Standardized Precipitation Index calculated from dekadal CHIRPS data",
-    "legend": "spi"
+    "legend": "spi",
+    "chart_data": {
+      "type": "line",
+      "fields": [
+        {
+          "key": "rys",
+          "label": "SPI 1-year",
+          "minValue": -3,
+          "maxValue": 3,
+          "color": "#375692"
+        }
+      ]
+    }
   },
   "days_dry": {
     "title": "Days since last rain",

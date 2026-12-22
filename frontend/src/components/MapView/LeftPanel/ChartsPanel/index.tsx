@@ -88,6 +88,21 @@ const menuProps: Partial<MenuProps> = {
 // Chart configuration
 const chartLayers = getWMSLayersWithChart();
 
+// Remount keys must use admin codes. Boundary name fields differ by country
+// (`admin1Name`, `adm1_name`, `Adm1_Name`, …), so name-based keys stay unchanged
+// on a same-level location switch and the old chart can report stale ticks.
+const chartRemountKey = (
+  layerId: string,
+  startDate: number | null | undefined,
+  endDate: number | null | undefined,
+  adminLevel: AdminLevelType,
+  admin0Key: AdminCodeString,
+  admin1Key: AdminCodeString,
+  admin2Key: AdminCodeString,
+  admin3Key: AdminCodeString,
+) =>
+  `${layerId}-${startDate}-${endDate}-${adminLevel}-${admin0Key}-${admin1Key}-${admin2Key}-${admin3Key}`;
+
 // Time constants
 const yearsToFetchDataFor = 5;
 const oneYearInTicks = 34;
@@ -168,6 +183,14 @@ const ChartsPanel = memo(() => {
   const [selectedLayerTitles, setSelectedLayerTitles] = useState<
     string[] | any[]
   >([]);
+  // Layers used to grey out areas with no HDC id; all chart layers until the
+  // user picks some.
+  const locationChartLayers = useMemo(() => {
+    const selected = chartLayers.filter(layer =>
+      selectedLayerTitles.includes(layer.title),
+    );
+    return selected.length > 0 ? selected : chartLayers;
+  }, [selectedLayerTitles]);
 
   const [startDate1, setStartDate1] = useState<number | null>(
     new Date().getTime() - oneYearInMs * yearsToFetchDataFor,
@@ -208,16 +231,33 @@ const ChartsPanel = memo(() => {
     setChartMaxDateRange(['', '']);
   }
 
-  // Reset slider when charts' date changes
+  // Reset slider whenever the set of displayed charts changes (dates, layers,
+  // locations or compare mode). maxDataTicks and chartMaxDateRange only ever
+  // grow while charts report into them, so stale values from a previous
+  // selection would otherwise slice new datasets at the wrong rows and render
+  // empty charts. Mounted charts re-report because their effects depend on
+  // chartMaxDateRange.
+  const selectedLayersKey = selectedLayerTitles.join('|');
   useEffect(() => {
     resetSlider();
-  }, [startDate1, endDate1]);
-
-  useEffect(() => {
-    if (selectedLayerTitles.length === 0) {
-      resetSlider();
-    }
-  }, [selectedLayerTitles.length]);
+  }, [
+    startDate1,
+    endDate1,
+    selectedLayersKey,
+    compareLocations,
+    adminProperties,
+    secondAdminProperties,
+    adminLevel,
+    admin0Key,
+    admin1Key,
+    admin2Key,
+    admin3Key,
+    secondAdminLevel,
+    secondAdmin0Key,
+    secondAdmin1Key,
+    secondAdmin2Key,
+    secondAdmin3Key,
+  ]);
 
   useEffect(() => {
     const start = maxDataTicks - oneYearInTicks;
@@ -338,7 +378,16 @@ const ChartsPanel = memo(() => {
           }}
         >
           <ChartSection
-            key={`${chartLayer.id}-${startDate1}-${endDate1}-${adminLevel}-${adminProperties?.admin0Name || ''}-${adminProperties?.admin1Name || ''}-${adminProperties?.admin2Name || ''}`}
+            key={chartRemountKey(
+              chartLayer.id,
+              startDate1,
+              endDate1,
+              adminLevel,
+              admin0Key,
+              admin1Key,
+              admin2Key,
+              admin3Key,
+            )}
             setChartSelectedDateRange={setChartSelectedDateRange}
             setMaxDataTicks={setMaxDataTicks}
             chartMaxDateRange={chartMaxDateRange}
@@ -375,7 +424,16 @@ const ChartsPanel = memo(() => {
                 }}
               >
                 <ChartSection
-                  key={`${layer.id}-${startDate1}-${endDate1}-${adminLevel}-${adminProperties?.admin0Name || ''}-${adminProperties?.admin1Name || ''}-${adminProperties?.admin2Name || ''}`}
+                  key={chartRemountKey(
+                    layer.id,
+                    startDate1,
+                    endDate1,
+                    adminLevel,
+                    admin0Key,
+                    admin1Key,
+                    admin2Key,
+                    admin3Key,
+                  )}
                   chartMaxDateRange={
                     comparePeriods ? undefined : chartMaxDateRange
                   }
@@ -442,7 +500,18 @@ const ChartsPanel = memo(() => {
               }}
             >
               <ChartSection
-                key={`${startDate1}-${endDate1}`}
+                // Remount when the compared location or period changes, as the
+                // main charts do, so the slider reset is not undone.
+                key={chartRemountKey(
+                  layer.id,
+                  comparedStartDate,
+                  comparedEndDate,
+                  comparedAdminLevel,
+                  compareLocations ? secondAdmin0Key : admin0Key,
+                  compareLocations ? secondAdmin1Key : admin1Key,
+                  compareLocations ? secondAdmin2Key : admin2Key,
+                  compareLocations ? secondAdmin3Key : admin3Key,
+                )}
                 chartMaxDateRange={
                   comparePeriods ? undefined : chartMaxDateRange
                 }
@@ -544,6 +613,10 @@ const ChartsPanel = memo(() => {
       ) : null;
     return [locationBox, ...titles, ...zipped];
   }, [
+    admin0Key,
+    admin1Key,
+    admin2Key,
+    admin3Key,
     adminLevel,
     adminProperties,
     chartMaxDateRange,
@@ -554,6 +627,10 @@ const ChartsPanel = memo(() => {
     endDate2,
     maxChartValues,
     minChartValues,
+    secondAdmin0Key,
+    secondAdmin1Key,
+    secondAdmin2Key,
+    secondAdmin3Key,
     secondAdminLevel,
     secondAdminProperties,
     secondSelectedAdmin1Area,
@@ -713,6 +790,7 @@ const ChartsPanel = memo(() => {
               admin2Key={admin2Key}
               admin3Key={admin3Key}
               countryAdm0Id={countryAdmin0Id}
+              chartLayers={locationChartLayers}
               stacked
               hideLabel={compareLocations}
               onAdmin0Change={(key, properties, level) => {
@@ -772,6 +850,7 @@ const ChartsPanel = memo(() => {
                 admin2Key={secondAdmin2Key}
                 admin3Key={secondAdmin3Key}
                 countryAdm0Id={countryAdmin0Id}
+                chartLayers={locationChartLayers}
                 stacked
                 hideLabel
                 onAdmin0Change={(key, properties, level) => {

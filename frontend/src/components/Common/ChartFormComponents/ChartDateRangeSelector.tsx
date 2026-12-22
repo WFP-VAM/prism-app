@@ -1,9 +1,14 @@
 import { Box, Input, Typography } from '@mui/material';
 import type { SxProps, Theme } from '@mui/material/styles';
 import { datePickerPopperProps } from 'components/Common/datePickerPopperProps';
+import DatePickerTodayButton from 'components/Common/DatePickerTodayButton';
 import { useSafeTranslation } from 'i18n';
-import { useEffect, useState } from 'react';
+import { RefObject, useEffect, useRef, useState } from 'react';
 import DatePicker from 'react-datepicker';
+import {
+  pickerDateToUtcNoon,
+  utcTimestampToPickerDate,
+} from 'utils/date-utils';
 
 import {
   chartPanelParamTextSx,
@@ -78,14 +83,27 @@ function ChartDateRangeSelector({
     }
   }, [startDate, endDate, t]);
 
+  // The calendar shows local days. Store 12:00 UTC on the picked day, so that
+  // chart requests, which use the UTC day, ask for the day that was picked.
   const handleStartDateChange = (date: Date | null) => {
-    const newStartDate = date?.getTime() || startDate;
-    onStartDateChange(newStartDate);
+    onStartDateChange(date ? pickerDateToUtcNoon(date).getTime() : startDate);
   };
 
   const handleEndDateChange = (date: Date | null) => {
-    const newEndDate = date?.getTime() || endDate;
-    onEndDateChange(newEndDate);
+    onEndDateChange(date ? pickerDateToUtcNoon(date).getTime() : endDate);
+  };
+
+  const startPickerRef = useRef<DatePicker>(null);
+  const endPickerRef = useRef<DatePicker>(null);
+  const today = utcTimestampToPickerDate(Date.now());
+
+  // Built-in Today selects the local day. Select today's UTC day.
+  const selectToday = (
+    onChange: (date: Date) => void,
+    pickerRef: RefObject<DatePicker | null>,
+  ) => {
+    onChange(utcTimestampToPickerDate(Date.now()));
+    pickerRef.current?.setOpen(false);
   };
 
   return (
@@ -106,10 +124,10 @@ function ChartDateRangeSelector({
           <DatePicker
             locale={t('date_locale')}
             dateFormat="PP"
-            selected={startDate ? new Date(startDate) : null}
+            ref={startPickerRef}
+            selected={startDate ? utcTimestampToPickerDate(startDate) : null}
             onChange={handleStartDateChange}
-            maxDate={new Date()}
-            todayButton={t('Today')}
+            maxDate={today}
             peekNextMonth
             showMonthDropdown
             showYearDropdown
@@ -117,7 +135,11 @@ function ChartDateRangeSelector({
             disabled={disabled}
             customInput={<Input sx={chartPanelParamTextSx} />}
             {...datePickerPopperProps}
-          />
+          >
+            <DatePickerTodayButton
+              onClick={() => selectToday(handleStartDateChange, startPickerRef)}
+            />
+          </DatePicker>
         </Box>
         <Box sx={dateFieldSx}>
           <Typography sx={fieldLabelSx} variant="body2">
@@ -126,10 +148,10 @@ function ChartDateRangeSelector({
           <DatePicker
             locale={t('date_locale')}
             dateFormat="PP"
-            selected={endDate ? new Date(endDate) : null}
+            ref={endPickerRef}
+            selected={endDate ? utcTimestampToPickerDate(endDate) : null}
             onChange={handleEndDateChange}
-            maxDate={new Date()}
-            todayButton={t('Today')}
+            maxDate={today}
             peekNextMonth
             showMonthDropdown
             showYearDropdown
@@ -137,7 +159,11 @@ function ChartDateRangeSelector({
             disabled={disabled}
             customInput={<Input sx={chartPanelParamTextSx} />}
             {...datePickerPopperProps}
-          />
+          >
+            <DatePickerTodayButton
+              onClick={() => selectToday(handleEndDateChange, endPickerRef)}
+            />
+          </DatePicker>
         </Box>
       </Box>
       {dateError && (
