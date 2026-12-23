@@ -1,5 +1,6 @@
 import { extractTranslationItems } from 'config/config.test.utils';
 import {
+  ar,
   enAU,
   enCA,
   enGB,
@@ -43,6 +44,7 @@ const datePickerLocales = {
   es,
   ru,
   mn,
+  ar,
 };
 Object.entries(datePickerLocales).forEach(([name, locale]) =>
   registerLocale(name, locale),

@@ -72,7 +72,8 @@ describe('toDatePickerLocale', () => {
     expect(toDatePickerLocale('en-GB')).toBe('en-GB');
     expect(toDatePickerLocale('fr-CA')).toBe('fr');
     expect(toDatePickerLocale('so')).toBe('en-GB');
-    expect(toDatePickerLocale('ar')).toBe('en-GB');
+    expect(toDatePickerLocale('ar')).toBe('ar');
+    expect(toDatePickerLocale('ar-EG')).toBe('ar');
   });
 
   it('maps unregistered English variants by day/month order, not to en-US', () => {
