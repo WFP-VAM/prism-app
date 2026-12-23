@@ -40,18 +40,10 @@
   "rainfall_dekad": {},
   "rain_anomaly_dekad": {},
   "rain_anomaly_1month": {},
-  "rain_anomaly_3month": {
-    "legend": "rain_anomaly_3month"
-  },
-  "rain_anomaly_6month": {
-    "legend": "rain_anomaly_3month"
-  },
-  "rain_anomaly_9month": {
-    "legend": "rain_anomaly_3month"
-  },
-  "rain_anomaly_1year": {
-    "legend": "rain_anomaly_3month"
-  },
+  "rain_anomaly_3month": {},
+  "rain_anomaly_6month": {},
+  "rain_anomaly_9month": {},
+  "rain_anomaly_1year": {},
   "rainfall_agg_1month": {
     "title": "1-month rainfall aggregate (mm)",
     "legend_text": "Total aggregate precipitation over a 1-month period, rolling every 10 days. Derived from [CHIRPS (UCSB Climate Hazards Group)](https://www.chc.ucsb.edu/data/chirps)."

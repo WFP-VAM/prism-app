@@ -60,7 +60,8 @@
   "rain_anomaly_dekad": {
     "additional_query_params": {
       "styles": "ryq_14_50_200"
-    }
+    },
+    "legend": "ryq_14_50_200"
   },
   "rainfall_agg_1month": {
     "legend_text": "Total aggregate precipitation over a 1-month period, rolling every 10 days. Derived from [CHIRPS (UCSB Climate Hazards Group)](https://www.chc.ucsb.edu/data/chirps)."

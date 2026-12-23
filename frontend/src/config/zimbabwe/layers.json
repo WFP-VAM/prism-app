@@ -277,34 +277,21 @@
   "rainfall_agg_3month": {
     "legend_text": "CHIRPS 3 month dekadal rainfall aggregations"
   },
-  "rain_anomaly_3month": {
-    "legend": "rain_anomaly_3month"
-  },
-  "rain_anomaly_6month": {
-    "legend": "rain_anomaly_3month"
-  },
-  "rain_anomaly_9month": {
-    "legend": "rain_anomaly_3month"
-  },
-  "rain_anomaly_1year": {
-    "legend": "rain_anomaly_3month"
-  },
+  "rain_anomaly_3month": {},
+  "rain_anomaly_6month": {},
+  "rain_anomaly_9month": {},
+  "rain_anomaly_1year": {},
   "rainfall_agg_2month": {
     "additional_query_params": {
       "styles": "rfh_16_0_600"
-    }
+    },
+    "legend": "rfh_16_0_600"
   },
-  "rain_anomaly_2month": {
-    "legend": "rain_anomaly_3month"
-  },
+  "rain_anomaly_2month": {},
   "rainfall_agg_4month": {},
-  "rain_anomaly_4month": {
-    "legend": "rain_anomaly_3month"
-  },
+  "rain_anomaly_4month": {},
   "rainfall_agg_5month": {},
-  "rain_anomaly_5month": {
-    "legend": "rain_anomaly_3month"
-  },
+  "rain_anomaly_5month": {},
   "rainfall_agg_6month": {
     "legend_text": "CHIRPS 6 month dekadal rainfall aggregations"
   },

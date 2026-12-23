@@ -52,7 +52,8 @@
     "additional_query_params": {
       "styles": "rfh_16_0_600"
     },
-    "legend_text": "CHIRPS 2 month dekadal rainfall aggregations (mm)"
+    "legend_text": "CHIRPS 2 month dekadal rainfall aggregations (mm)",
+    "legend": "rfh_16_0_600"
   },
   "rainfall_agg_3month": {},
   "rainfall_agg_6month": {},
