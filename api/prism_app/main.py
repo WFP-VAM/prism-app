@@ -5,20 +5,35 @@ import json
 import logging
 import os
 import re
+import secrets
 from datetime import date
 from typing import Annotated, Any, Optional
 from urllib.parse import ParseResult, urlencode, urlparse, urlunparse
 
 import httpx
 import rasterio  # type: ignore
-from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request, Response
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi import (
+    BackgroundTasks,
+    Depends,
+    FastAPI,
+    Form,
+    HTTPException,
+    Path,
+    Query,
+    Request,
+    Response,
+)
 from fastapi.responses import (
     FileResponse,
+    HTMLResponse,
     JSONResponse,
     RedirectResponse,
     StreamingResponse,
 )
+from prism_app import alert_signup
+from prism_app.aa_alerts.latest_sent import DEFAULT_LIMIT as AA_ALERTS_DEFAULT_LIMIT
+from prism_app.aa_alerts.latest_sent import MAX_LIMIT as AA_ALERTS_MAX_LIMIT
+from prism_app.aa_alerts.latest_sent import SentAAAlert, list_latest_sent_aa_alerts
 from prism_app.aa_drought.published_datasets import get_served_aa_drought_csv
 from prism_app.admin import register_alerts_admin_views
 from prism_app.admin_map_export import PrismAdmin, register_map_export_admin_views
@@ -27,6 +42,7 @@ from prism_app.auth.access_pages import access_not_configured_response
 from prism_app.auth.admin_oidc_auth import PrismAdminAuthProvider
 from prism_app.auth.admin_settings import get_admin_auth_settings
 from prism_app.auth.deps import require_permissions, require_prism_session
+from prism_app.auth.origins import CSRFOriginMiddleware, TieredCORSMiddleware
 from prism_app.auth.permission_codes import ADMIN_ACCESS
 from prism_app.auth.permission_scopes import PermissionScopes, scopes_for_api
 from prism_app.auth_legacy import optional_validate_user, validate_user
@@ -35,6 +51,9 @@ from prism_app.dashboard.published_dashboards import (
     merge_published_dashboard_rows_for_country,
 )
 from prism_app.database.alert_model import AlchemyEncoder, AlertModel
+from prism_app.database.anticipatory_action_alerts_model import (
+    AnticipatoryActionAlertType,
+)
 from prism_app.database.database import DB_URI, AlertsDataBase
 from prism_app.database.kobo_user_model import KoboUser
 from prism_app.database.user_model import User
@@ -88,23 +107,14 @@ app = FastAPI(
     "between rasters and polygons.",
 )
 
-cors_origins = [
-    "http://localhost:3000",
-    "*",
-]
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=cors_origins,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-    # Expose byte-range response headers so that COG readers in the browser
-    # (e.g. deck.gl-geotiff) can see Content-Range and Accept-Ranges.
-    expose_headers=["Content-Range", "Accept-Ranges", "Content-Length"],
-)
-
 _admin_session_settings = get_admin_auth_settings()
+
+# Credentialed CORS only for trusted PRISM frontends; anonymous CORS for the rest
+# (public endpoints such as /stats). See prism_app/auth/origins.py.
+app.add_middleware(
+    TieredCORSMiddleware,
+    session_cookie_name=_admin_session_settings.session_cookie_name,
+)
 
 app.add_middleware(
     SessionMiddleware,
@@ -114,6 +124,11 @@ app.add_middleware(
     path="/",
     same_site=_admin_session_settings.session_cookie_samesite,  # type: ignore[arg-type]
     https_only=_admin_session_settings.session_cookie_secure,
+)
+# The session cookie is SameSite=None: refuse cookie-carrying writes from other sites.
+app.add_middleware(
+    CSRFOriginMiddleware,
+    session_cookie_name=_admin_session_settings.session_cookie_name,
 )
 app.include_router(export_map_jobs_router)
 app.include_router(export_map_schedules_router)
@@ -260,6 +275,46 @@ def get_aa_drought_csv(
         content=csv_text,
         media_type="text/csv",
         headers={"Cache-Control": "public, max-age=300"},
+    )
+
+
+@app.get(
+    "/aa/alerts/latest",
+    response_model=list[SentAAAlert],
+    responses={
+        401: {"description": "Not authenticated"},
+        403: {"description": "Missing prism.admin.access permission"},
+        503: {"description": "Alerts database unavailable"},
+    },
+    summary="Latest sent AA alerts (admin only)",
+)
+def get_latest_sent_aa_alerts(
+    _prism: _AdminSession,
+    limit: int = Query(
+        AA_ALERTS_DEFAULT_LIMIT,
+        ge=1,
+        le=AA_ALERTS_MAX_LIMIT,
+        description="Maximum number of alerts to return",
+    ),
+    type: Optional[AnticipatoryActionAlertType] = Query(
+        None, description="Only return alerts of this hazard type"
+    ),
+    country: Optional[str] = Query(
+        None, min_length=1, description="Only return alerts for this country"
+    ),
+) -> list[SentAAAlert]:
+    """Return the most recently sent anticipatory action alerts, newest first.
+
+    Each item has the send date, the alert info (country, hazard type, PRISM
+    link and last processed states) and the number of contacts it was sent to.
+    Recipient email addresses are never returned.
+    """
+    if not alert_db.active or alert_db.engine is None:
+        raise HTTPException(
+            status_code=503, detail="Alerts data is temporarily unavailable"
+        )
+    return list_latest_sent_aa_alerts(
+        alert_db.engine, limit=limit, alert_type=type, country=country
     )
 
 
@@ -494,61 +549,161 @@ def get_kobo_forms(
     return form_responses
 
 
+@app.post("/alerts", status_code=202)
+def post_alerts(
+    alerts_model: AlertsModel, request: Request, background_tasks: BackgroundTasks
+):
+    """Request a threshold alert. It starts once the recipient confirms by email."""
+    if not alert_db.active:
+        raise HTTPException(status_code=503, detail="Alerts are not available.")
+    if not alert_signup.ip_limiter.allow(alert_signup.client_ip(request)):
+        raise HTTPException(
+            status_code=429, detail="Too many alert requests. Try again later."
+        )
+    email = str(alerts_model.email)
+    pending, active = alert_db.count_for_email(
+        email, pending_since=alert_signup.pending_since()
+    )
+    if pending >= alert_signup.MAX_PENDING_PER_EMAIL_PER_DAY:
+        raise HTTPException(
+            status_code=429,
+            detail="Too many unconfirmed alerts for this email. Check your inbox.",
+        )
+    if active >= alert_signup.MAX_ACTIVE_PER_EMAIL:
+        raise HTTPException(
+            status_code=429, detail="This email already has the maximum of alerts."
+        )
+
+    data = alerts_model.model_dump(mode="json")
+    for key in ("min", "max"):
+        if data.get(key) is not None:
+            data[key] = int(data[key])
+    alert = AlertModel(**data, active=False, confirmed_at=None)
+    alert_db.write(alert)
+    background_tasks.add_task(
+        alert_signup.send_confirmation_email, alert.email, alert.token
+    )
+    return JSONResponse(
+        content={
+            "status": "pending_confirmation",
+            "detail": "Check your email to confirm the alert.",
+        },
+        status_code=202,
+    )
+
+
+@app.get("/alerts/confirm", response_class=HTMLResponse)
+def confirm_alert_page(token: str = ""):
+    """Landing page of the confirmation link. Never changes state on GET."""
+    alert = alert_db.read_by_token(token) if alert_db.active else None
+    if alert is None:
+        return alert_signup.invalid_link_page()
+    if alert.confirmed_at is not None:
+        return alert_signup.message_page(
+            "Alert already confirmed", "This alert is already confirmed."
+        )
+    if alert_signup.is_confirmation_expired(alert.created_at):
+        return alert_signup.invalid_link_page()
+    return alert_signup.form_page(
+        "Confirm your PRISM alert",
+        "Press Confirm to start receiving PRISM threshold alert emails at this address.",
+        action="/alerts/confirm",
+        token=token,
+        button="Confirm",
+    )
+
+
+@app.post("/alerts/confirm", response_class=HTMLResponse)
+def confirm_alert(token: Annotated[str, Form()] = ""):
+    alert = alert_db.read_by_token(token) if alert_db.active else None
+    if alert is None:
+        return alert_signup.invalid_link_page()
+    if alert.confirmed_at is not None:
+        return alert_signup.message_page(
+            "Alert already confirmed", "This alert is already confirmed."
+        )
+    if alert_signup.is_confirmation_expired(alert.created_at):
+        return alert_signup.invalid_link_page()
+    if not alert_db.confirm(alert):
+        raise HTTPException(status_code=500, detail="Failed to confirm alert")
+    return alert_signup.message_page(
+        "Alert confirmed",
+        "You will get an email when the data crosses your thresholds. "
+        "Each email has a link to unsubscribe.",
+    )
+
+
+@app.get("/alerts/unsubscribe", response_class=HTMLResponse)
+def unsubscribe_alert_page(token: str = ""):
+    alert = alert_db.read_by_token(token) if alert_db.active else None
+    if alert is None:
+        return alert_signup.invalid_link_page()
+    if not alert.active:
+        return alert_signup.message_page(
+            "Already unsubscribed", "This alert is not active."
+        )
+    return alert_signup.form_page(
+        "Unsubscribe from this PRISM alert",
+        "Press Unsubscribe to stop emails for this alert.",
+        action="/alerts/unsubscribe",
+        token=token,
+        button="Unsubscribe",
+    )
+
+
+@app.post("/alerts/unsubscribe", response_class=HTMLResponse)
+def unsubscribe_alert(token: Annotated[str, Form()] = ""):
+    alert = alert_db.read_by_token(token) if alert_db.active else None
+    if alert is None:
+        return alert_signup.invalid_link_page()
+    if alert.active and not alert_db.deactivate(alert):
+        raise HTTPException(status_code=500, detail="Failed to deactivate alert")
+    return alert_signup.message_page(
+        "Unsubscribed", "You will not get more emails for this alert."
+    )
+
+
 @app.get(
     "/alerts/{id}",
     responses={
-        403: {"description": "Access denied. Email addresses do not match."},
+        403: {"description": "Access denied."},
         404: {"description": "No alert was found with the given id"},
     },
 )
 def alert_by_id(
-    email: EmailStr,
-    deactivate: Optional[bool] = None,
     id: int = Path(description="The ID of the alert (an integer)"),
+    token: Optional[str] = None,
+    email: Optional[EmailStr] = None,
+    deactivate: Optional[bool] = None,
 ) -> Response:
-    """Get alert with an ID."""
+    """Read an alert with its token.
 
+    ``?email=…&deactivate=true`` still works so that unsubscribe links in emails
+    sent before tokens existed keep working.
+    """
     alert = alert_db.readone(id)
     if alert is None:
         raise HTTPException(status_code=404, detail=f"No alert was found with id {id}")
 
-    # secure endpoint with simple email verification
-    if email.lower() != alert.email.lower():
-        raise HTTPException(
-            status_code=403, detail="Access denied. Email addresses do not match."
-        )
+    if token is not None:
+        if not secrets.compare_digest(token, alert.token or ""):
+            raise HTTPException(status_code=403, detail="Access denied.")
+    elif email is not None and deactivate:
+        if email.lower() != alert.email.lower():
+            raise HTTPException(status_code=403, detail="Access denied.")
+    else:
+        raise HTTPException(status_code=403, detail="Access denied.")
 
-    # TODO: this modifies data server-side, it should be a PUT or PATCH op, not a GET
     if deactivate:
-        success = alert_db.deactivate(alert)
-        if not success:
+        if not alert_db.deactivate(alert):
             raise HTTPException(status_code=500, detail="Failed to deactivate alert")
-
         return JSONResponse(content="Alert successfully deactivated.", status_code=200)
 
     # Encode with AlchemyEncoder, then pass a dict so JSONResponse does not re-encode a string
     # as a top-level JSON string (which would make clients get str instead of object from .json()).
-    return JSONResponse(
-        content=json.loads(json.dumps(alert, cls=AlchemyEncoder)),
-    )
-
-
-@app.post("/alerts")
-def post_alerts(alerts_model: AlertsModel):
-    """Post new alerts."""
-    try:
-        data = alerts_model.model_dump(mode="json")
-        for key in ("min", "max"):
-            if data.get(key) is not None:
-                data[key] = int(data[key])
-        sqla_alert_model = AlertModel(**data)
-        alert_db.write(sqla_alert_model)
-
-    except rasterio.errors.RasterioError as e:
-        logger.error(e)
-        raise e
-
-    return JSONResponse(content="Success", status_code=200)
+    content = json.loads(json.dumps(alert, cls=AlchemyEncoder))
+    content.pop("token", None)
+    return JSONResponse(content=content)
 
 
 @timed

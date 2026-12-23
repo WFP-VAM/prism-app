@@ -3,6 +3,7 @@
 import datetime
 import json
 import logging
+import secrets
 from typing import Any
 
 from sqlalchemy import TIMESTAMP, Boolean, Column, DateTime, Identity, Integer, String
@@ -49,6 +50,16 @@ class AlertModel(SQLModel, table=True):
         sa_column=Column(DateTime, nullable=False, onupdate=datetime.datetime.now),
     )
     last_triggered: datetime.datetime | None = Field(
+        default=None,
+        sa_column=Column(TIMESTAMP(timezone=False), nullable=True),
+    )
+    # Secret for the confirm / manage / unsubscribe links (never the email).
+    token: str = Field(
+        default_factory=lambda: secrets.token_urlsafe(32),
+        sa_column=Column(String, nullable=False, unique=True),
+    )
+    # Set when the recipient confirms the subscription (double opt-in).
+    confirmed_at: datetime.datetime | None = Field(
         default=None,
         sa_column=Column(TIMESTAMP(timezone=False), nullable=True),
     )

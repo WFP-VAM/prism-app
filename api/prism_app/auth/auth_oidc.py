@@ -13,6 +13,7 @@ import jwt
 from authlib.integrations.base_client.errors import OAuthError
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse, Response
+from prism_app.allowed_hosts import is_frontend_host, log_untrusted_host
 from prism_app.auth.access_pages import (
     access_denied_response,
     oidc_session_interrupted_response,
@@ -55,7 +56,6 @@ from prism_app.auth.prism_auth_service import (
     is_active,
     touch_last_login,
 )
-from prism_app.utils import EXPORT_ALLOWED_DOMAINS, is_domain_allowed
 
 logger = logging.getLogger(__name__)
 
@@ -133,7 +133,7 @@ def _consume_sign_out_csrf(request: Request, submitted: str | None) -> bool:
 
 
 def _is_allowed_frontend_redirect_origin(origin: str) -> bool:
-    """True when origin hostname matches map-export allowlist (plus localhost)."""
+    """True when origin hostname is a PRISM frontend (plus localhost)."""
     p = urlparse(origin)
     if p.scheme not in ("http", "https") or not p.netloc:
         return False
@@ -142,9 +142,10 @@ def _is_allowed_frontend_redirect_origin(origin: str) -> bool:
         return False
     if hostname in ("localhost", "127.0.0.1", "::1"):
         return True
-    if not EXPORT_ALLOWED_DOMAINS:
-        return False
-    return is_domain_allowed(hostname, EXPORT_ALLOWED_DOMAINS)
+    if is_frontend_host(hostname):
+        return True
+    log_untrusted_host("login-redirect", hostname)
+    return False
 
 
 def _is_frontend_print_modal_return(norm_path: str, query: str) -> bool:
@@ -159,7 +160,7 @@ def _safe_next(next_raw: str | None, default: str = "/admin/") -> str:
     """Resolve post-login redirect: same host only, no protocol-relative or path traversal escapes.
 
     ``/admin`` (and subpaths) and ``/access-not-configured`` are allowed for the
-    admin app. For the React app, only hostnames in ``EXPORT_ALLOWED_DOMAINS``
+    admin app. For the React app, only PRISM frontend hostnames (prism_app/allowed_hosts.py)
     (plus localhost) may receive the print-modal return intent.
     """
     if not next_raw:

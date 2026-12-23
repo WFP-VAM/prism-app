@@ -11,6 +11,9 @@ from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 import httpx
 from prism_app.alert_workers import db, layer_days, mail_render, settings, smtp_mailer
 from prism_app.alert_workers.wcs_url import create_get_coverage_url
+from prism_app.allowed_hosts import log_untrusted_host
+from prism_app.auth.origins import host_of, is_trusted_origin
+from prism_app.outbound import UnsafeURLError, check_outbound_url
 from shapely import ops
 from shapely.geometry import shape as sh_shape
 
@@ -126,6 +129,25 @@ def layer_available_timestamps(
     return days.get(name, [])
 
 
+def is_safe_alert_row(alert: dict[str, Any]) -> bool:
+    """Only process alerts whose data source and email link point at known hosts.
+
+    Rows created before POST /alerts required login may point anywhere.
+    """
+    cfg = alert.get("alert_config") or {}
+    base_url = str(cfg.get("baseUrl") or "")
+    try:
+        check_outbound_url(base_url)
+    except UnsafeURLError:
+        log_untrusted_host("alert-worker", host_of(base_url))
+        return False
+    p = urlparse(str(alert.get("prism_url") or ""))
+    if is_trusted_origin(f"{p.scheme}://{p.netloc}"):
+        return True
+    log_untrusted_host("alert-worker", p.hostname)
+    return False
+
+
 def _as_naive_utc(dt: datetime) -> datetime:
     if dt.tzinfo:
         return dt.astimezone(timezone.utc).replace(tzinfo=None)
@@ -137,6 +159,9 @@ def process_alert_row(
 ) -> None:
     cfg = alert["alert_config"]
     aid = alert["id"]
+    if not alert.get("token") or not is_safe_alert_row(alert):
+        logger.warning("Alert %s skipped: untrusted data source or link", aid)
+        return
     last_triggered = alert.get("last_triggered")
     created_at = alert["created_at"]
     if isinstance(created_at, datetime):
@@ -174,7 +199,7 @@ def process_alert_row(
     max_date_aware = max_date.replace(tzinfo=timezone.utc)
     msg = calculate_alert(max_date_aware, alert, api_url=api_url, client=client)
     hazard_id = cfg["id"]
-    deactivate = f"{api_url}/alerts/{aid}?{urlencode({'deactivate': 'true', 'email': alert['email']})}"
+    deactivate = f"{api_url}/alerts/unsubscribe?{urlencode({'token': alert['token']})}"
     url_params = format_prism_url(
         alert["prism_url"],
         {
