@@ -70,14 +70,26 @@ export const isLayerKey = (layerKey: string | MenuGroup) => {
 };
 
 /**
- * Check if a layer is without group, or is the main layer in the group
- * @param layerId
- * @param layers
+ * Whether a selected layer should contribute its dates to the timeline and
+ * the default date.
+ *
+ * Ungrouped layers and a group's main layer always count. A non-main layer
+ * counts only when that group's main layer is not also selected.
  */
-export const isMainLayer = (layerId: string, layers: LayerType[]) =>
-  !layers
-    .filter(sl => sl.group)
-    .some(sl => sl.group?.layers?.find(l => l.id === layerId && !l.main));
+export const shouldIncludeLayerDates = (
+  layerId: string,
+  layers: LayerType[],
+) => {
+  const selectedIds = new Set(layers.map(layer => layer.id));
+  return !layers.some(({ group }) => {
+    const item = group?.layers?.find(layer => layer.id === layerId);
+    return (
+      !!item &&
+      !item.main &&
+      !!group?.layers.some(layer => layer.main && selectedIds.has(layer.id))
+    );
+  });
+};
 
 /**
  * Decorator to mark a property on a class type as optional. This allows us to get a list of all required keys at
@@ -359,7 +371,9 @@ type LayerStyleProps = {
 export type DatasetLevel = {
   level: string; // Administrative boundary level.
   id: string; // Geojson property field for admin boundary id.
-  name: string; // Geojson property field for admin boundary name.
+  // Geojson property field for admin boundary name. Defaults to the boundary
+  // layer's admin_level_names for this level.
+  name?: string;
 };
 
 export enum ChartType {
@@ -377,8 +391,10 @@ export type DatasetField = {
   pointRadius?: number;
 };
 
+// Built from a layer's `chart_data` (usually in shared/layers.json). `levels`
+// falls back to the country's `chartLevels` in prism.json; see getRawLayers.
 type DatasetProps = {
-  url: string;
+  url?: string; // Defaults to CHART_API_URL.
   levels: DatasetLevel[];
   type: ChartType;
   fields: DatasetField[]; // Dataset fields from json response.

@@ -3,6 +3,7 @@
 import logging
 import os
 import re
+import tempfile
 from collections import defaultdict
 from datetime import datetime
 from json import dump, load
@@ -22,9 +23,14 @@ from prism_app.models import (
     WfsParamsModel,
     WfsResponse,
 )
+from prism_app.outbound import validate_parquet_zones_path
 from prism_app.raster_utils import calculate_pixel_area, gdal_calc, reproj_match
 from prism_app.timer import timed
-from prism_app.validation import VALID_OPERATORS
+from prism_app.validation import (
+    VALID_OPERATORS,
+    InvalidMaskCalcExpr,
+    validate_mask_calc_expr,
+)
 from rasterio.warp import Resampling
 from rasterstats import zonal_stats  # type: ignore
 from shapely.errors import GEOSException  # type: ignore
@@ -70,6 +76,52 @@ def get_wfs_response(wfs_params: WfsParamsModel) -> WfsResponse:
     return WfsResponse(filter_property_key=wfs_params.key, path=wfs_response_path)
 
 
+PARQUET_ZONES_TABLE = "filtered_zones"
+
+
+def is_parquet_zones_path(zones_filepath: str) -> bool:
+    return zones_filepath.lower().endswith(".parquet")
+
+
+def build_parquet_zones_query(
+    admin_level: Optional[int] = None,
+    bbox: Optional[tuple[float, float, float, float]] = None,
+    simplify_tolerance: Optional[float] = None,
+    iso3_filter: Optional[str] = None,
+) -> tuple[str, dict[str, Any]]:
+    """SQL (with named parameters) that loads filtered zones into a temp table.
+
+    The SQL text is fixed: caller values only ever travel as bound parameters.
+    The caller must add the ``zones_path`` parameter.
+    """
+    params: dict[str, Any] = {}
+    query = f"CREATE TEMP TABLE {PARQUET_ZONES_TABLE} AS SELECT *"
+    if simplify_tolerance is not None:
+        query += (
+            " exclude(geometry), ST_Simplify(geometry, $simplify_tolerance) AS geometry"
+        )
+        params["simplify_tolerance"] = float(simplify_tolerance)
+    query += " FROM read_parquet($zones_path, hive_partitioning=true)"
+    conditions: list[str] = []
+    if admin_level is not None:
+        conditions.append("admin_level = $admin_level")
+        params["admin_level"] = int(admin_level)
+    if iso3_filter is not None:
+        conditions.append("iso3 = $iso3")
+        params["iso3"] = str(iso3_filter)
+    if bbox is not None:
+        conditions.append(
+            "ST_Contains(ST_MakeEnvelope($minx, $miny, $maxx, $maxy), geometry)"
+        )
+        minx, miny, maxx, maxy = bbox
+        params.update(
+            minx=float(minx), miny=float(miny), maxx=float(maxx), maxy=float(maxy)
+        )
+    if conditions:
+        query += " WHERE " + " AND ".join(conditions)
+    return query, params
+
+
 def _read_zones(
     zones_filepath: FilePath,
     admin_level: Optional[int] = None,
@@ -97,42 +149,37 @@ def _read_zones(
     dict
         A GeoJSON-style dictionary: {"type": "FeatureCollection", "features": [...]}
     """
-    # Check if filepath contains .json or .geojson (case insensitive)
-    filepath_lower = zones_filepath.lower()
-    if ".parquet" in filepath_lower:
+    if is_parquet_zones_path(zones_filepath):
+        # The path comes from the caller: only allow known S3 prefixes (never local
+        # files or other buckets), and pass every value as a bound parameter.
+        validate_parquet_zones_path(zones_filepath)
+        sql, params = build_parquet_zones_query(
+            admin_level=admin_level,
+            bbox=bbox,
+            simplify_tolerance=simplify_tolerance,
+            iso3_filter=iso3_filter,
+        )
+        params["zones_path"] = zones_filepath
         con = setup_duckdb_connection()
-        # Create a temporary view for the filtered data
-        view_name = "filtered_zones"
-        query = f"CREATE VIEW {view_name} AS SELECT *"
-        if simplify_tolerance is not None:
-            query += f" exclude(geometry), ST_Simplify(geometry, {simplify_tolerance}) AS geometry"
-        query += f" FROM read_parquet('{zones_filepath}', hive_partitioning=true)"
-        conditions: list[str] = []
-        if admin_level is not None:
-            conditions.append(f"admin_level = {admin_level}")
-        if iso3_filter is not None:
-            safe_iso3 = iso3_filter.replace("'", "''")
-            conditions.append(f"iso3 = '{safe_iso3}'")
-        if bbox is not None:
-            minx, miny, maxx, maxy = bbox
-            conditions.append(
-                f"ST_Contains(ST_MakeEnvelope({minx}, {miny}, {maxx}, {maxy}), geometry)"
-            )
-        if conditions:
-            query += " WHERE " + " AND ".join(conditions)
-        con.execute(query)
-        # Export to temp GeoJSON using GDAL extension
-        temp_geojson = os.path.join(caching.CACHE_DIRECTORY, "temp_zones.geojson")
-        con.sql(f"""
-            COPY {view_name} TO '{temp_geojson}'
-            WITH (FORMAT GDAL, DRIVER 'GeoJSON', LAYER_CREATION_OPTIONS 'WRITE_BBOX=YES')
-            """)
-
-        with open(temp_geojson, "r") as f:
-            geojson_data = load(f)
-
-        con.close()
-        os.remove(temp_geojson)
+        fd, temp_geojson = tempfile.mkstemp(
+            dir=caching.CACHE_DIRECTORY, prefix="temp_zones_", suffix=".geojson"
+        )
+        os.close(fd)
+        os.remove(temp_geojson)  # GDAL refuses to overwrite an existing file
+        try:
+            con.execute(sql, params)
+            # Export to temp GeoJSON using GDAL extension. The file name is
+            # generated here (mkstemp), never taken from the request.
+            con.execute(f"""
+                COPY {PARQUET_ZONES_TABLE} TO '{temp_geojson}'
+                WITH (FORMAT GDAL, DRIVER 'GeoJSON', LAYER_CREATION_OPTIONS 'WRITE_BBOX=YES')
+                """)
+            with open(temp_geojson, "r") as f:
+                geojson_data = load(f)
+        finally:
+            con.close()
+            if os.path.exists(temp_geojson):
+                os.remove(temp_geojson)
         return geojson_data
 
     else:
@@ -166,15 +213,15 @@ def _group_zones(
     """Group zones by a key id and merge polygons."""
     safe_filename = zones_filepath.replace("/", "_").replace("s3://", "")
     cache_filename = safe_filename.replace("parquet", "json")
-    grouped_basename = (
-        "{zones}.{simplify_tolerance}.{group_by}.{admin_level}.{iso3}".format(
-            zones=cache_filename,
-            group_by=group_by,
-            simplify_tolerance=simplify_tolerance,
-            admin_level=admin_level if admin_level is not None else "all",
-            iso3=iso3_filter if iso3_filter is not None else "all",
-        )
+    grouped_key = "{zones}.{simplify_tolerance}.{group_by}.{admin_level}.{iso3}".format(
+        zones=cache_filename,
+        group_by=group_by,
+        simplify_tolerance=simplify_tolerance,
+        admin_level=admin_level if admin_level is not None else "all",
+        iso3=iso3_filter if iso3_filter is not None else "all",
     )
+    # group_by and iso3 come from the request: never use them raw in a file name.
+    grouped_basename = f"grouped_{caching._safe_filename(grouped_key)}.json"
     output_filename: FilePath = os.path.join(caching.CACHE_DIRECTORY, grouped_basename)
     if is_file_valid(output_filename):
         return output_filename
@@ -418,6 +465,8 @@ def calculate_stats(
 
     # Add mask option for flood exposure analysis
     if mask_geotiff:
+        if mask_calc_expr:
+            validate_mask_calc_expr(mask_calc_expr)
         # Extract readable layer identifiers
         geotiff_layer = _extract_layer_identifier(geotiff)
         mask_layer = _extract_layer_identifier(mask_geotiff)
@@ -452,6 +501,8 @@ def calculate_stats(
                     output_file_path=masked_pop_geotiff,
                     calc_expr=mask_calc_expr,
                 )
+            except InvalidMaskCalcExpr:
+                raise
             # catch errors in gdal_calc, try a reproj
             except Exception:
                 logger.warning(

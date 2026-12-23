@@ -22,6 +22,16 @@
     "admin1_boundaries",
     "admin2_boundaries"
   ],
+  "chartLevels": [
+    {
+      "level": "1",
+      "id": "dataviz_adm1_id"
+    },
+    {
+      "level": "2",
+      "id": "dataviz_adm2_id"
+    }
+  ],
   "categories": {
     "flood": {
       "flood_monitoring": ["flood_extent"],
@@ -31,8 +41,7 @@
     "rainfall": {
       "forecasts": [
         "daily_rainfall_forecast",
-        "dekad_rainfall_forecast",
-        "dekad_rainfall_anomaly_forecast"
+        "dekad_rainfall_forecast"
       ],
       "rainfall_amount": [
         {

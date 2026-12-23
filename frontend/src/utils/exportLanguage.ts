@@ -5,6 +5,9 @@ import { get } from 'lodash';
 /** URL query param for export / batch map language (see ExportView). */
 export const EXPORT_LANGUAGE_PARAM = 'language';
 
+/** URL query param for the requester's IANA time zone (publication date). */
+export const EXPORT_TIME_ZONE_PARAM = 'timeZone';
+
 function resolveFromParam(param: string): string | null {
   return languages.includes(param) ? param : null;
 }

@@ -3,6 +3,9 @@
 
 services:
   api:
+    # Pin the name so CI can tag the prebuilt image `api-api:latest` even if the
+    # compose project name is not the default `api` (directory name).
+    image: api-api
     depends_on:
       testdb:
         condition: service_healthy
@@ -35,7 +38,9 @@ services:
 
   frontend:
     # small wrapper around the frontend code to make it easier to run
-    # python tests against it
+    # python tests against it. Only test_download_report (xfail) uses it, so
+    # `make api-test` leaves it out. Opt in with `--profile frontend`.
+    profiles: ["frontend"]
     build:
       context: ..
       dockerfile: ./frontend/Dockerfile

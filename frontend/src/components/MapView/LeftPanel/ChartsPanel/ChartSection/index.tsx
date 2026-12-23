@@ -103,6 +103,7 @@ const ChartSection = memo(
       chartDataset,
       isLoading,
       error,
+      isUnavailable,
       chartConfig,
       chartTitle,
       chartSubtitle,
@@ -115,9 +116,13 @@ const ChartSection = memo(
       enabled: true,
     });
 
-    const [extendedChartDataset, setExtendedChartDataset] = useState<
-      undefined | TableData
-    >();
+    // Keep the range each extended dataset was built for, so that it is not
+    // reported back into the shared range after the panel resets that range.
+    const [extended, setExtended] = useState<{
+      dataset: TableData;
+      range?: [string, string];
+    }>();
+    const extendedChartDataset = extended?.dataset;
 
     const comparingCharts = !chartMaxDateRange;
 
@@ -127,23 +132,25 @@ const ChartSection = memo(
       }
 
       if (comparingCharts) {
-        setExtendedChartDataset(
-          extendDatasetRows(
+        setExtended({
+          dataset: extendDatasetRows(
             chartDataset,
             getFormattedDate(startDate, 'default'),
             getFormattedDate(endDate, 'default'),
           ),
-        );
+          range: chartMaxDateRange,
+        });
         return;
       }
 
-      setExtendedChartDataset(
-        extendDatasetRows(
+      setExtended({
+        dataset: extendDatasetRows(
           chartDataset,
           chartMaxDateRange?.[0],
           chartMaxDateRange?.[1],
         ),
-      );
+        range: chartMaxDateRange,
+      });
     }, [chartDataset, chartMaxDateRange, comparingCharts, endDate, startDate]);
 
     // Calculate max and min values for comparison charts to keep them on the same scale
@@ -183,7 +190,9 @@ const ChartSection = memo(
     }, [extendedChartDataset, setMaxChartValues, setMinChartValues]);
 
     React.useEffect(() => {
-      if (!extendedChartDataset) {
+      // Skip a dataset built for an older range: after a reset it still
+      // spans the previous selection and would put that range back.
+      if (!extendedChartDataset || extended?.range !== chartMaxDateRange) {
         return;
       }
 
@@ -223,6 +232,7 @@ const ChartSection = memo(
         );
       }
     }, [
+      extended?.range,
       extendedChartDataset,
       chartMaxDateRange,
       setChartMaxDateRange,
@@ -294,6 +304,15 @@ const ChartSection = memo(
           </div>
         );
       }
+      if (isUnavailable) {
+        return (
+          <Box className={classes.errorContainer}>
+            <Typography component="p" variant="h4">
+              {`${t(chartLayer.title)}: ${t('Chart data is not available for this area')}`}
+            </Typography>
+          </Box>
+        );
+      }
       if (error) {
         return (
           <Box className={classes.errorContainer}>
@@ -322,6 +341,7 @@ const ChartSection = memo(
     }, [
       isLoading,
       error,
+      isUnavailable,
       extendedChartDataset,
       overriddenConfig,
       classes.loading,

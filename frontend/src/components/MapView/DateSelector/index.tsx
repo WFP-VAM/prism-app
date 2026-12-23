@@ -10,6 +10,8 @@ import {
   useTheme,
 } from '@material-ui/core';
 import { ChevronLeft, ChevronRight } from '@material-ui/icons';
+import DatePickerPopperPortal from 'components/Common/DatePickerPopperPortal';
+import DatePickerTodayButton from 'components/Common/DatePickerTodayButton';
 import { getTimelineOffset } from 'components/MapView/LeftPanel/AnticipatoryActionPanel/AnticipatoryActionDroughtPanel/utils/countryConfig';
 import {
   AnticipatoryAction,
@@ -27,17 +29,15 @@ import { format } from 'date-fns';
 import { locales, useSafeTranslation } from 'i18n';
 import { findIndex, get } from 'lodash';
 import {
-  type FC,
   memo,
-  type ReactNode,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from 'react';
 import DatePicker from 'react-datepicker';
-import { createPortal } from 'react-dom';
 import Draggable, { DraggableEvent } from 'react-draggable';
 import { useSelector } from 'react-redux';
 import {
@@ -45,6 +45,10 @@ import {
   dateStrToUpperCase,
   dateWithoutTime,
   getFormattedDate,
+  latestSelectableDate,
+  pickerDateToUtcNoon,
+  pickerDayKey,
+  utcTimestampToPickerDate,
 } from 'utils/date-utils';
 import useLayers from 'utils/layers-utils';
 import { DateFormat } from 'utils/name-utils';
@@ -69,17 +73,21 @@ type Point = {
   y: number;
 };
 
-/** Renders popper in body so Floating UI + map stacking/ancestors do not swallow pointer events. */
-const DatePickerPopperPortal: FC<{ children?: ReactNode }> = ({ children }) =>
-  typeof document !== 'undefined'
-    ? createPortal(<>{children}</>, document.body)
-    : null;
-
 const TIMELINE_ID = 'dateTimelineSelector';
 const POINTER_ID = 'datePointerSelector';
 
+// Months of ruler kept after the selected day. A late-year date then shows
+// the next January instead of stopping on 31 Dec with an empty track.
+const TIMELINE_LOOKAHEAD_MONTHS = 3;
+
+const endOfMonth = (date: Date) =>
+  new Date(date.getFullYear(), date.getMonth() + 1, 0);
+
 const calculateStartAndEndDates = (startDate: Date, selectedTab: string) => {
-  let year = startDate.getFullYear();
+  // Dates are stored at 12:00 UTC, which is already the next local day at
+  // UTC+12 and beyond: read the year and month in UTC.
+  let year = startDate.getUTCFullYear();
+  const month = startDate.getUTCMonth();
   let startMonth = 0;
 
   if (selectedTab === Panel.AnticipatoryActionDrought) {
@@ -87,15 +95,23 @@ const calculateStartAndEndDates = (startDate: Date, selectedTab: string) => {
 
     startMonth = getTimelineOffset();
     // Adjust year if we're before the timeline start month
-    if (startDate.getMonth() < startMonth) {
+    if (month < startMonth) {
       year -= 1;
     }
   }
 
   const start = new Date(year, startMonth, 1);
-  const end = new Date(year, startMonth + 11, 31);
+  const yearEnd = new Date(year, startMonth + 11, 31);
 
-  return { start, end };
+  if (selectedTab === Panel.AnticipatoryActionDrought) {
+    return { start, end: yearEnd };
+  }
+
+  const lookaheadEnd = endOfMonth(
+    new Date(startDate.getUTCFullYear(), month + TIMELINE_LOOKAHEAD_MONTHS, 1),
+  );
+
+  return { start, end: lookaheadEnd > yearEnd ? lookaheadEnd : yearEnd };
 };
 
 const DateSelector = memo(() => {
@@ -134,7 +150,16 @@ const DateSelector = memo(() => {
   const today = new Date();
   today.setUTCHours(12, 0, 0, 0); // Normalize today's date
 
-  const timeLine = useRef(null);
+  const timeLine = useRef<HTMLDivElement | null>(null);
+  // Tracked in state so the width observer attaches whenever the bar mounts.
+  // The selector renders null while dates load (e.g. AA flood data), so the
+  // node can appear later without any other dependency changing.
+  const [timeLineNode, setTimeLineNode] = useState<HTMLDivElement | null>(null);
+  const setTimeLineRef = useCallback((node: HTMLDivElement | null) => {
+    timeLine.current = node;
+    setTimeLineNode(node);
+  }, []);
+  const [timeLineWidth, setTimeLineWidth] = useState(0);
 
   const { t } = useSafeTranslation();
   const { updateHistory } = useUrlHistory();
@@ -143,7 +168,8 @@ const DateSelector = memo(() => {
   const xsDown = useMediaQuery(theme.breakpoints.down('xs'));
 
   const maxDate = useMemo(
-    () => new Date(Math.max(...availableDates, new Date().getTime())),
+    () =>
+      utcTimestampToPickerDate(latestSelectableDate(availableDates).getTime()),
     [availableDates],
   );
 
@@ -280,34 +306,53 @@ const DateSelector = memo(() => {
     [orderedLayers, truncatedLayers, dateSelector.startDate],
   );
 
-  useEffect(() => {
-    const timeLineWidth = get(timeLine.current, 'offsetWidth', 0);
+  useLayoutEffect(() => {
+    const node = timeLineNode;
+    if (!node) {
+      setTimeLineWidth(0);
+      return undefined;
+    }
+    const update = () => setTimeLineWidth(node.offsetWidth);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [timeLineNode]);
 
-    if (
-      -timelinePosition.x <= pointerPosition.x &&
-      -timelinePosition.x + timeLineWidth >= pointerPosition.x
-    ) {
-      // skip timeline shifting because the cursor is visible
+  useLayoutEffect(() => {
+    // Width is 0 before the bar is laid out. Shifting then parks the cursor
+    // on the left and leaves the rest of the track blank.
+    if (timeLineWidth <= 0 || dateRange.length <= 1) {
       return;
     }
 
-    let timelineXOffset = 0;
+    const timelineWidth = dateRange.length * TIMELINE_ITEM_WIDTH;
+    const endPinnedOffset = timeLineWidth - timelineWidth;
+    const pointerInTail = pointerPosition.x >= timelineWidth - timeLineWidth;
+    const visibleStart = -timelinePosition.x;
+    const pointerVisible =
+      pointerPosition.x >= visibleStart &&
+      pointerPosition.x <= visibleStart + timeLineWidth;
 
-    if (
-      pointerPosition.x >=
-      dateRange.length * TIMELINE_ITEM_WIDTH - timeLineWidth
-    ) {
-      // compute the maximum timeline offset necessary so that the 31/12 is visible. Consequently the cursor will be visible as well (it moves together with the timeline)
-
-      timelineXOffset = timeLineWidth - dateRange.length * TIMELINE_ITEM_WIDTH;
-    } else if (pointerPosition.x > timeLineWidth) {
-      // shift the timeline to the left by an arbitrary value to make sure the cursor is visible
-
-      timelineXOffset = -pointerPosition.x + timeLineWidth / 2;
+    // A date near the end stays pinned to the right edge, even when the
+    // cursor is already on screen. Otherwise a late-year month sits on the left.
+    if (!pointerInTail && pointerVisible) {
+      return;
     }
 
-    setTimelinePosition({ x: timelineXOffset, y: 0 });
-  }, [pointerPosition.x, dateRange.length]);
+    const timelineXOffset = pointerInTail
+      ? endPinnedOffset
+      : Math.max(
+          endPinnedOffset,
+          Math.min(0, -pointerPosition.x + timeLineWidth / 2),
+        );
+
+    setTimelinePosition(current =>
+      current.x === timelineXOffset ? current : { x: timelineXOffset, y: 0 },
+    );
+    // timelinePosition is read only to skip a shift when the cursor is already
+    // visible. Dragging the ruler updates it and must not re-run this effect.
+  }, [pointerPosition.x, dateRange.length, timeLineWidth]);
 
   const locale = useMemo(
     () => (t('date_locale') ? t('date_locale') : 'en'),
@@ -355,20 +400,27 @@ const DateSelector = memo(() => {
 
     return daysArray.map(date => {
       date.setUTCHours(12, 0, 0, 0);
+      // 12:00 UTC is already the next local day at UTC+12 and beyond, so
+      // format a local date that has the same year, month and day as in UTC.
+      const utcDay = new Date(
+        date.getUTCFullYear(),
+        date.getUTCMonth(),
+        date.getUTCDate(),
+      );
       return {
         value: date.getTime(),
         label: dateStrToUpperCase(
-          format(date, DateFormat.MonthFirst, {
+          format(utcDay, DateFormat.MonthFirst, {
             locale: locales[locale as keyof typeof locales],
           }),
         ),
         month: dateStrToUpperCase(
-          format(date, DateFormat.ShortMonthYear, {
+          format(utcDay, DateFormat.ShortMonthYear, {
             locale: locales[locale as keyof typeof locales],
           }),
         ),
         date: getFormattedDate(date, 'default') as string,
-        isFirstDay: date.getDate() === 1,
+        isFirstDay: date.getUTCDate() === 1,
       };
     });
   }, [effectiveSelectedDate, locale, panelTab]);
@@ -394,9 +446,8 @@ const DateSelector = memo(() => {
     });
   }, [dateIndex, range, availableDates]);
 
-  // Keys use dateWithoutTime (UTC calendar day via epoch); same as datesAreEqualWithoutTime / timeline logic.
-  // Jest and most CI use TZ=UTC (see test/global-setup.cjs). In positive-offset zones, local calendar cells
-  // and UTC-noon layer timestamps can diverge for the same nominal day — same as pre–PR-1781 includeDates.
+  // Keys are UTC midnights. Picker cells are local midnights, so filterDate
+  // keys them by the cell's local year, month, and day rather than by epoch.
   const includedDatesSet = useMemo(
     () =>
       new Set([
@@ -683,7 +734,8 @@ const DateSelector = memo(() => {
   const handleDatePickerChangeAndClose = useCallback(
     (date: Date | null) => {
       if (date) {
-        handleOnDatePickerChange(date);
+        // The cell's local day is the UTC day. Store 12:00 UTC, not local midnight.
+        handleOnDatePickerChange(pickerDateToUtcNoon(date));
       }
       setDatePickerOpen(false);
     },
@@ -705,12 +757,7 @@ const DateSelector = memo(() => {
     if (!effectiveSelectedDate) {
       return new Date();
     }
-    const utcDate = new Date(effectiveSelectedDate);
-    return new Date(
-      utcDate.getUTCFullYear(),
-      utcDate.getUTCMonth(),
-      utcDate.getUTCDate(),
-    );
+    return utcTimestampToPickerDate(effectiveSelectedDate);
   }, [effectiveSelectedDate]);
 
   // Don't display the date selector if:
@@ -763,7 +810,6 @@ const DateSelector = memo(() => {
             popperClassName={classes.datePickerCalendarPopper}
             onChange={handleDatePickerChangeAndClose}
             maxDate={maxDate}
-            todayButton={t('Today')}
             peekNextMonth
             showMonthDropdown
             showYearDropdown
@@ -772,9 +818,18 @@ const DateSelector = memo(() => {
             // Include "today" so that the user can select it and get an error message if
             // the selected date is not available
             filterDate={(date: Date) =>
-              includedDatesSet.has(dateWithoutTime(date))
+              includedDatesSet.has(pickerDayKey(date))
             }
-          />
+          >
+            {/* Built-in Today selects the local day. The calendar shows UTC days. */}
+            <DatePickerTodayButton
+              onClick={() =>
+                handleDatePickerChangeAndClose(
+                  utcTimestampToPickerDate(today.getTime()),
+                )
+              }
+            />
+          </DatePicker>
 
           {!smUp && (
             <Button onClick={incrementDate}>
@@ -794,7 +849,7 @@ const DateSelector = memo(() => {
               <ChevronLeft />
             </Button>
           )}
-          <Grid className={classes.dateContainer} ref={timeLine}>
+          <Grid className={classes.dateContainer} ref={setTimeLineRef}>
             <Draggable
               axis="x"
               handle={`#${TIMELINE_ID}`}

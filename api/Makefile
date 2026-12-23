@@ -6,12 +6,7 @@ export GIT_SHA GIT_BRANCH
 
 build:
 	docker compose -f docker-compose.yml -f docker-compose.test.yml build --no-cache
-	docker compose -f docker-compose.yml -f docker-compose.test.yml pull
-
-# CI: use layer cache; (no --no-cache)
-ci-build:
-	docker compose -f docker-compose.yml -f docker-compose.test.yml build
-	docker compose -f docker-compose.yml -f docker-compose.test.yml pull
+	docker compose -f docker-compose.yml -f docker-compose.test.yml pull --ignore-buildable
 
 api:
 	docker compose -f docker-compose.yml -f docker-compose.develop.yml up
@@ -35,6 +30,21 @@ logs:
 logs-staging:
 	source set_envs.sh && source scripts/staging_env.sh && staging_apply_overrides && docker compose logs --tail=500 -f --timestamps
 
+# Temporary: remove once allowed_hosts.py is confirmed complete (added with the security hardening)
+# Count refused hosts, grouped by kind, from the running containers (since the last deploy) and
+# the cron worker logs (all runs kept in the file). Each process logs a host once, so a count is
+# the number of processes or cron runs that refused it, not the number of requests.
+# stats-host and stats-private-ip are data servers; alert-worker is an alert skipped for its
+# link or its data source; the other kinds are frontends.
+.PHONY: untrusted-hosts
+untrusted-hosts:
+	@source set_envs.sh && set -o pipefail && \
+	{ docker compose -f docker-compose.yml -f docker-compose.deploy.yml logs --no-color api export_map_worker 2>&1 \
+	|| { echo "Could not read the container logs. Try: make logs" >&2; exit 1; }; \
+	cat alert_worker.log scheduled_public_maps_cron.log 2>/dev/null || true; } \
+	| sed -nE 's/.*untrusted host refused: (kind=[a-z-]+ host=[^ ]+).*/\1/p' \
+	| sort | uniq -c | sort -k2,2 -k1,1rn
+
 api-lint:
 	poetry run black --check .
 	poetry run isort --check .
@@ -42,17 +52,26 @@ api-lint:
 api-typecheck:
 	docker compose run --no-deps api bash -c "mypy ."
 
+# Starts api and testdb only. The frontend service is behind the "frontend" profile:
+# only the xfail report test uses it. Start it with
+# `docker compose -f docker-compose.yml -f docker-compose.test.yml --profile frontend up -d`.
 test-services:
-	docker compose -f docker-compose.yml -f docker-compose.test.yml up -d --remove-orphans
+	docker compose -f docker-compose.yml -f docker-compose.test.yml up -d --remove-orphans api
 
 # Use exec (not run) so commands share the long-running api container's network — one-off
 # `docker compose run api` containers often cannot reach testdb by hostname.
 # testdb readiness is enforced by docker-compose.test.yml (depends_on + healthcheck); no wait-for-it needed.
+# GitHub sets CI=true on the runner. Pytest runs inside the api container, which
+# does not inherit that variable, so pass it through when present.
+ifneq ($(CI),)
+API_TEST_EXEC_ENV := -e CI
+endif
+
 api-test: test-services
 	docker compose -f docker-compose.yml -f docker-compose.test.yml exec -T api bash -c "cd / && poetry run alembic -c /alembic.ini upgrade head"
-	docker compose -f docker-compose.yml -f docker-compose.test.yml exec -T api bash -c "/wait-for-it.sh frontend:3300 -t 180"
-	docker compose -f docker-compose.yml -f docker-compose.test.yml exec -T api bash -c "cd / && PYTHONPATH=. poetry run pytest -s prism_app/tests -v --tb=long"
-	docker compose -f docker-compose.yml -f docker-compose.test.yml down
+	docker compose -f docker-compose.yml -f docker-compose.test.yml exec -T $(API_TEST_EXEC_ENV) api bash -c "cd / && PYTHONPATH=. poetry run pytest -s prism_app/tests -v --tb=long"
+# --profile frontend: also stop the frontend if it was started by hand.
+	docker compose -f docker-compose.yml -f docker-compose.test.yml --profile frontend down
 
 DEV_COMPOSE=docker compose -f docker-compose.yml -f docker-compose.develop.yml
 

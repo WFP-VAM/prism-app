@@ -10,12 +10,21 @@
     "boundingBox": [60.53, 29.32, 75.16, 38.49]
   },
   "defaultDisplayBoundaries": ["admin_boundaries", "admin1_boundaries"],
+  "chartLevels": [
+    {
+      "level": "1",
+      "id": "dv_adm1_id"
+    },
+    {
+      "level": "2",
+      "id": "dv_adm2_id"
+    }
+  ],
   "categories": {
     "rainfall": {
       "forecasts": [
         "daily_rainfall_forecast",
-        "dekad_rainfall_forecast",
-        "dekad_rainfall_anomaly_forecast"
+        "dekad_rainfall_forecast"
       ],
       "rainfall_amount": [
         {

@@ -139,7 +139,7 @@ function DashboardExportDialog({
     if (selectedBoundaries.length === 0) {
       fetchUnifiedCountryBoundaryPolygon(safeCountry)
         .then(polygonData => {
-          const maskedPolygon = mask(polygonData as any);
+          const maskedPolygon = mask(polygonData);
           setAdminBoundaryPolygon(maskedPolygon as any);
         })
         .catch(error =>
@@ -168,7 +168,7 @@ function DashboardExportDialog({
       // Fall back to full country mask if no features match
       fetchUnifiedCountryBoundaryPolygon(safeCountry)
         .then(polygonData => {
-          const maskedPolygon = mask(polygonData as any);
+          const maskedPolygon = mask(polygonData);
           setAdminBoundaryPolygon(maskedPolygon as any);
         })
         .catch(error =>

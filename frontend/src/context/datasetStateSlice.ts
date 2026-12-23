@@ -1,6 +1,6 @@
 import { createAsyncThunk, createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { ChartType, DatasetField } from 'config/types';
-import { orderBy } from 'lodash';
+import { orderBy, uniqBy } from 'lodash';
 import { getFormattedDate, getTimeInMilliseconds } from 'utils/date-utils';
 import {
   EWSSensorData,
@@ -293,10 +293,15 @@ export const fetchHDC = async (
 };
 
 // HDC API expects a parameter which depends on the layer
-// rainfall = rfh; ndvi = vim; blended = rfb
+// rainfall = rfh; ndvi = vim; blended = rfb; spi = rxs
 const getVamParam = (serverLayerName: string): string => {
   if (serverLayerName.includes('vim') || serverLayerName.includes('viq')) {
     return 'vim';
+  }
+  // SPI layers, e.g. r1s_dekad, r3s_dekad, rys_dekad
+  const spiLayers = ['r1s', 'r2s', 'r3s', 'r6s', 'r9s', 'rys'];
+  if (spiLayers.some(layer => serverLayerName.includes(`${layer}_dekad`))) {
+    return 'rxs';
   }
   if (serverLayerName.includes('blended')) {
     return 'rfb';
@@ -335,7 +340,13 @@ export const loadAdminBoundaryDataset = async (
     dispatch,
   );
 
-  const tableData = createTableData(results, TableDataFormat.DATE);
+  // The HDC API sometimes returns every date twice for an admin unit (e.g.
+  // Namaacha, Mozambique). Duplicate rows inflate the row count, which the
+  // charts slider uses to slice by index, leaving other charts empty.
+  const tableData = createTableData(
+    uniqBy(results, item => item.date),
+    TableDataFormat.DATE,
+  );
   return new Promise<TableData>(resolve => {
     resolve(tableData);
   });

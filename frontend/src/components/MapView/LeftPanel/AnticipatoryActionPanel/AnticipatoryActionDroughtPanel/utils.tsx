@@ -13,11 +13,13 @@ import {
   LIGHT_BLUE_HEX,
   LIGHT_GREEN_HEX,
 } from 'components/MapView/DateSelector/TimelineItems/utils';
+import { AAWindowKeys } from 'config/utils';
 import {
   AAcategory,
   AACategoryType,
   AAPhaseType,
   AnticipatoryActionDataRow,
+  AnticipatoryActionState,
 } from 'context/anticipatoryAction/AADroughtStateSlice/types';
 import { useSafeTranslation } from 'i18n';
 import { black, borderGray, lightGrey } from 'muiTheme';
@@ -28,6 +30,8 @@ import {
   AADroughtColorOverrides,
   AADroughtPalette,
   AAPhaseColor,
+  FILTERED_LABEL,
+  getAADisplayLabel,
   getAADroughtCountryConfig,
 } from './utils/countryConfig';
 
@@ -36,6 +40,7 @@ import {
 export const DEFAULT_AA_DROUGHT_COLORS: AADroughtPalette = {
   na: { background: '#F1F1F1', text: 'black' },
   ny: { background: '#F1F1F1', text: 'black' },
+  filtered: { background: '#9E9E9E', text: 'black' },
   severe: {
     set: { background: '#831F00', text: 'white' },
     ready: { background: '#E63701', text: 'white' },
@@ -75,6 +80,10 @@ export const mergeAADroughtColors = (
   return {
     na: mergePhaseColor(DEFAULT_AA_DROUGHT_COLORS.na, overrides.na),
     ny: mergePhaseColor(DEFAULT_AA_DROUGHT_COLORS.ny, overrides.ny),
+    filtered: mergePhaseColor(
+      DEFAULT_AA_DROUGHT_COLORS.filtered,
+      overrides.filtered,
+    ),
     severe: mergeCategory('severe'),
     moderate: mergeCategory('moderate'),
     mild: mergeCategory('mild'),
@@ -186,6 +195,14 @@ const buildAACategoryPhaseMap = (
       topText: 'ny',
       bottomText: '-',
       color: colors.ny.text,
+    },
+  },
+  filtered: {
+    color: colors.filtered.background,
+    iconProps: {
+      topText: '-',
+      bottomText: '-',
+      color: colors.filtered.text,
     },
   },
   Severe: {
@@ -367,24 +384,137 @@ export function AADataSeverityOrder(
   return catIndex * 10 + phaseBonus;
 }
 
-export const getLegendPhases = () => {
+// Special rows that can't be unticked in the filters
+const NON_SEVERITY_CATEGORIES: AACategoryType[] = ['na', 'ny', 'filtered'];
+
+// True when a severity category is unticked, i.e. 'filtered' districts may appear
+export const isAnyCategoryFiltered = (
+  categories?: Partial<Record<AACategoryType, boolean>>,
+) =>
+  Object.entries(categories ?? {}).some(
+    ([category, enabled]) =>
+      !NON_SEVERITY_CATEGORIES.includes(category as AACategoryType) &&
+      enabled === false,
+  );
+
+// Legend entries for the country; categories unticked in the filters are left out
+export const getLegendPhases = (
+  categories?: Partial<Record<AACategoryType, boolean>>,
+) => {
   const config = getAADroughtCountryConfig();
 
-  return config.legendPhases.map(phase => {
-    let icon: ReactElement;
+  const phases = config.legendPhases
+    .filter(phase => {
+      const category = config.categories.find(
+        cat => cat.label === phase.severity,
+      )?.id;
+      return !category || categories?.[category] !== false;
+    })
+    .map(phase => {
+      let icon: ReactElement;
 
-    const category = config.categories.find(
-      cat => cat.label === phase.severity,
-    )?.id;
+      const category = config.categories.find(
+        cat => cat.label === phase.severity,
+      )?.id;
 
-    if (category) {
-      icon = getAAIcon(category, phase.phase as 'Ready' | 'Set', true);
-    } else if (phase.phase === 'No Action') {
-      icon = getAAIcon('na', 'na', true);
-    } else {
-      icon = getAAIcon('ny', 'ny', true);
-    }
+      if (category) {
+        icon = getAAIcon(category, phase.phase as 'Ready' | 'Set', true);
+      } else if (phase.phase === 'No Action') {
+        icon = getAAIcon('na', 'na', true);
+      } else {
+        icon = getAAIcon('ny', 'ny', true);
+      }
 
-    return { ...phase, icon };
-  });
+      return { ...phase, icon };
+    });
+
+  // grey districts only appear once a category is unticked
+  return isAnyCategoryFiltered(categories)
+    ? [
+        ...phases,
+        {
+          icon: getAAIcon('filtered', 'filtered', true),
+          phase: FILTERED_LABEL,
+          severity: undefined,
+        },
+      ]
+    : phases;
 };
+
+type AAWindowKey = (typeof AAWindowKeys)[number];
+
+export interface AASummaryRow {
+  category: AACategoryType;
+  phase: AAPhaseType;
+  windows: {
+    window: AAWindowKey;
+    districts: { name: string; isNew: boolean }[];
+  }[];
+}
+
+interface GetAASummaryRowsParams {
+  rowCategories: { category: AACategoryType; phase: AAPhaseType }[];
+  categories: AnticipatoryActionState['filters']['categories'];
+  selectedWindow: AnticipatoryActionState['filters']['selectedWindow'];
+  renderedDistricts: AnticipatoryActionState['renderedDistricts'];
+}
+
+// Home table content, shared by the panel and the Summary CSV download
+export function getAASummaryRows({
+  rowCategories,
+  categories,
+  selectedWindow,
+  renderedDistricts,
+}: GetAASummaryRowsParams): AASummaryRow[] {
+  const windows = selectedWindow === 'All' ? AAWindowKeys : [selectedWindow];
+  const isFiltered = isAnyCategoryFiltered(categories);
+  return rowCategories
+    .filter(x =>
+      x.category === 'filtered' ? isFiltered : categories[x.category],
+    )
+    .map(({ category, phase }) => ({
+      category,
+      phase,
+      windows: windows.map(window => {
+        // a district may have several entries (one per index), last one wins
+        const districts = new Map<string, boolean>();
+        Object.entries(renderedDistricts[window]).forEach(([name, distData]) =>
+          distData
+            .filter(d => d.category === category && d.phase === phase)
+            .forEach(d => districts.set(name, d.isNew)),
+        );
+        return {
+          window,
+          districts: [...districts].map(([name, isNew]) => ({ name, isNew })),
+        };
+      }),
+    }));
+}
+
+// One CSV line per district/window
+export function buildAASummaryCsv(
+  rows: AASummaryRow[],
+  t: (key: string) => string,
+): string {
+  const escape = (v: string) =>
+    /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+  const lines = rows.flatMap(({ category, phase, windows }) =>
+    windows.flatMap(({ window, districts }) =>
+      districts.map(({ name, isNew }) =>
+        [
+          t(window),
+          t(getAADisplayLabel(category)),
+          t(getAADisplayLabel(phase)),
+          t(name),
+          isNew ? t('Yes') : '',
+        ]
+          .map(escape)
+          .join(','),
+      ),
+    ),
+  );
+  const header = ['Window', 'Category', 'Phase', 'District', 'New']
+    .map(h => escape(t(h)))
+    .join(',');
+  return [header, ...lines].join('\n');
+}

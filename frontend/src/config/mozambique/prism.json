@@ -21,6 +21,16 @@
     "admin2_boundaries",
     "admin1_boundaries"
   ],
+  "chartLevels": [
+    {
+      "level": "1",
+      "id": "dataviz_adm1_id"
+    },
+    {
+      "level": "2",
+      "id": "dataviz_adm2_id"
+    }
+  ],
   "serversUrls": {
     "wms": ["https://api.earthobservation.vam.wfp.org/ows/wms"]
   },
@@ -178,8 +188,7 @@
       ],
       "forecasts": [
         "daily_rainfall_forecast",
-        "dekad_rainfall_forecast",
-        "dekad_rainfall_anomaly_forecast"
+        "dekad_rainfall_forecast"
       ],
       "global_rainfall_products": [
         {
@@ -347,37 +356,7 @@
     "vegetation": {
       "vegetation_conditions": [
         "ndvi_dekad",
-        "ndvi_dekad_anomaly",
-        {
-          "group_title": "FTW crop fields (2025)",
-          "activate_all": true,
-          "layers": [
-            {
-              "id": "ftw_field_boundaries",
-              "label": "Fields",
-              "main": true
-            },
-            {
-              "id": "ftw_field_density",
-              "label": "Density"
-            }
-          ]
-        },
-        {
-          "group_title": "FTW crop fields (2024)",
-          "activate_all": true,
-          "layers": [
-            {
-              "id": "ftw_field_boundaries_2024",
-              "label": "Fields",
-              "main": true
-            },
-            {
-              "id": "ftw_field_density_2024",
-              "label": "Density"
-            }
-          ]
-        }
+        "ndvi_dekad_anomaly"
       ]
     },
     "temperature": {
