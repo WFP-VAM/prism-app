@@ -158,9 +158,9 @@ export type AlertRequest = {
 export function getPrismUrl(): string {
   const { origin } = window.location;
   if (isLocalhost) {
-    // Special case - if we're testing locally, then assume we are testing prism-mongolia
+    // Special case - if we're testing locally, then assume we are testing prism-mozambique
     // This is to ensure we don't pollute the database with localhost URLs
-    return 'https://prism-mongolia.org';
+    return 'https://prism.moz.wfp.org';
   }
 
   return origin;

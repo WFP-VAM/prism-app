@@ -76,5 +76,5 @@ alert_data = {
     },
     "zones": alert_data_zones,
     "email": "vik@gmail.com",
-    "prism_url": "https://prism-mongolia.org",
+    "prism_url": "https://prism.moz.wfp.org",
 }
