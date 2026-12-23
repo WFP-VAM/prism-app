@@ -1,11 +1,11 @@
 import 'chartjs-plugin-annotation';
 
+import { Close, GetApp, TableChart } from '@mui/icons-material';
 import {
+  Box,
   Button,
   CircularProgress,
-  createStyles,
   IconButton,
-  makeStyles,
   Menu,
   MenuItem,
   Paper,
@@ -15,11 +15,10 @@ import {
   TableContainer,
   TableHead,
   TableRow,
-  Theme,
   Tooltip,
   Typography,
-} from '@material-ui/core';
-import { Close, GetApp, TableChart } from '@material-ui/icons';
+} from '@mui/material';
+import type { SxProps, Theme } from '@mui/material/styles';
 import Chart from 'chart.js';
 import {
   AAFloodDataSelector,
@@ -552,226 +551,224 @@ function combinationProbabilityData(
   return { labels, datasets };
 }
 
-const useStyles = makeStyles((theme: Theme) =>
-  createStyles({
-    container: {
-      position: 'fixed',
-      top: '56px',
-      left: TABLE_WIDTH + 16,
-      width: CHART_WIDTH,
-      marginLeft: '2rem',
-      height: 'calc(100vh - 130px)',
-      maxHeight: 'calc(100vh - 130px)',
-      // Above the left drawer so the panel can never hide it, and under the
-      // nav bar (drawer + 1). The map legend is portaled below appBar.
-      zIndex: theme.zIndex.drawer,
-      boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
-      overflow: 'hidden',
-      display: 'flex',
-      flexDirection: 'column',
-    },
-    containerFit: {
-      height: 'auto',
-      maxHeight: 'calc(100vh - 130px)',
-    },
-    paper: {
-      height: '100%',
-      minHeight: 0,
-      display: 'flex',
-      flexDirection: 'column',
-      overflow: 'hidden',
-    },
-    paperFit: {
-      height: 'auto',
-    },
-    header: {
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      padding: '1rem 1rem 0 1rem',
-    },
-    title: {
-      fontWeight: 700,
-      fontSize: '1.375rem',
-      color: '#101010',
-      display: 'flex',
-      alignItems: 'center',
-      gap: '0.5rem',
-      lineHeight: 1.2,
-    },
-    closeButton: {
-      marginTop: '-1rem',
-    },
-    tabs: {
-      minHeight: '34px',
-      borderBottom: '1px solid #D4D4D4',
-      display: 'flex',
-      gap: '4px',
-      margin: '0 1rem',
-    },
-    tab: {
-      border: '1px solid #D4D4D4',
-      borderBottom: 'none',
-      borderRadius: '4px 4px 0 0',
-      fontSize: '12px',
-      color: '#000',
-      textTransform: 'none',
-      background: '#F1F1F1',
-      minWidth: '150px',
-    },
-    selectedTab: {
-      background: '#FFF',
-      fontWeight: 'bold',
-    },
-    tabPanel: {
-      flex: 1,
-      minHeight: 0,
-      margin: '0 1rem',
-      border: '1px solid #D4D4D4',
-      borderTop: 'none',
-      padding: '0.5rem',
-      overflow: 'auto',
-    },
-    tabPanelOpen: {
-      flex: '0 1 auto',
-      border: 'none',
-      overflow: 'visible',
-    },
-    chartContainer: {
-      height: '254px',
-      position: 'relative',
-    },
-    chartTitle: {
-      marginBottom: '1rem',
-      fontWeight: 'bold',
-      fontSize: '1rem',
-    },
-    noDataMessage: {
-      textAlign: 'center',
-      color: '#666',
-      fontStyle: 'italic',
-      padding: '2rem',
-    },
-    actionButtons: {
-      flexShrink: 0,
-      display: 'flex',
-      justifyContent: 'center',
-      alignItems: 'center',
-      gap: '1.5rem',
-      marginTop: 'auto',
-      backgroundColor: cyanBlue,
-    },
-    actionButton: {
-      textTransform: 'none',
-      fontSize: '0.9rem',
-      color: '#111',
-      '& .MuiButton-startIcon': {
-        color: '#111',
-      },
-      '&:hover': {
-        backgroundColor: 'rgba(255, 255, 255, 0.16)',
-      },
-      '&.Mui-disabled': {
-        color: 'rgba(0, 0, 0, 0.38)',
-      },
-    },
-    tableContainer: {
-      height: '400px',
-      overflow: 'auto',
-      color: '#000',
-    },
-    tableCell: {
-      fontSize: '0.8rem',
-      padding: '8px',
-      color: '#000000',
-    },
-    tableHeader: {
-      fontWeight: 'bold',
-      fontSize: '0.8rem',
-      minWidth: '40px',
-      backgroundColor: '#f5f5f5',
-    },
-    loadingOverlay: {
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: 'rgba(255, 255, 255, 0.8)',
-      zIndex: 10,
-      flexDirection: 'column',
-      gap: '1rem',
-    },
-    titleRow: {
-      display: 'flex',
-      alignItems: 'center',
-      flexWrap: 'wrap',
-      gap: '0.5rem',
-    },
-    statusChip: {
-      fontFamily: CHART_FONT,
-      fontSize: 14,
-      fontWeight: 700,
-      borderRadius: 999,
-      padding: '5px 14px',
-      lineHeight: 1.25,
-      whiteSpace: 'nowrap',
-      border: '1.5px solid transparent',
-      cursor: 'pointer',
-      color: '#101010',
-    },
-    comboTable: {
-      marginTop: '0.25rem',
-    },
-    comboHeader: {
-      fontWeight: 600,
-      fontSize: '0.75rem',
-      color: '#333',
-      padding: '6px 8px',
-    },
-    comboCell: {
-      fontSize: '0.8rem',
-      padding: '4px 8px',
+const stationChartsSx = {
+  container: {
+    position: 'fixed',
+    top: '56px',
+    left: TABLE_WIDTH + 16,
+    width: CHART_WIDTH,
+    marginLeft: '2rem',
+    height: 'calc(100vh - 130px)',
+    maxHeight: 'calc(100vh - 130px)',
+    // Above the left drawer so the panel can never hide it, and under the
+    // nav bar (drawer + 1). The map legend is portaled below appBar.
+    zIndex: (theme: Theme) => theme.zIndex.drawer,
+    boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
+    overflow: 'hidden',
+    display: 'flex',
+    flexDirection: 'column',
+  } satisfies SxProps<Theme>,
+  containerFit: {
+    height: 'auto',
+    maxHeight: 'calc(100vh - 130px)',
+  } satisfies SxProps<Theme>,
+  paper: {
+    height: '100%',
+    minHeight: 0,
+    display: 'flex',
+    flexDirection: 'column',
+    overflow: 'hidden',
+  } satisfies SxProps<Theme>,
+  paperFit: {
+    height: 'auto',
+  } satisfies SxProps<Theme>,
+  header: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: '1rem 1rem 0 1rem',
+  } satisfies SxProps<Theme>,
+  title: {
+    fontWeight: 700,
+    fontSize: '1.375rem',
+    color: '#101010',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.5rem',
+    lineHeight: 1.2,
+  } satisfies SxProps<Theme>,
+  closeButton: {
+    marginTop: '-1rem',
+  } satisfies SxProps<Theme>,
+  tabs: {
+    minHeight: '34px',
+    borderBottom: '1px solid #D4D4D4',
+    display: 'flex',
+    gap: '4px',
+    margin: '0 1rem',
+  } satisfies SxProps<Theme>,
+  tab: {
+    border: '1px solid #D4D4D4',
+    borderBottom: 'none',
+    borderRadius: '4px 4px 0 0',
+    fontSize: '12px',
+    color: '#000',
+    textTransform: 'none',
+    background: '#F1F1F1',
+    minWidth: '150px',
+  } satisfies SxProps<Theme>,
+  selectedTab: {
+    background: '#FFF',
+    fontWeight: 'bold',
+  } satisfies SxProps<Theme>,
+  tabPanel: {
+    flex: 1,
+    minHeight: 0,
+    margin: '0 1rem',
+    border: '1px solid #D4D4D4',
+    borderTop: 'none',
+    padding: '0.5rem',
+    overflow: 'auto',
+  } satisfies SxProps<Theme>,
+  tabPanelOpen: {
+    flex: '0 1 auto',
+    border: 'none',
+    overflow: 'visible',
+  } satisfies SxProps<Theme>,
+  chartContainer: {
+    height: '254px',
+    position: 'relative',
+  } satisfies SxProps<Theme>,
+  chartTitle: {
+    marginBottom: '1rem',
+    fontWeight: 'bold',
+    fontSize: '1rem',
+  } satisfies SxProps<Theme>,
+  noDataMessage: {
+    textAlign: 'center',
+    color: '#666',
+    fontStyle: 'italic',
+    padding: '2rem',
+  } satisfies SxProps<Theme>,
+  actionButtons: {
+    flexShrink: 0,
+    display: 'flex',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: '1.5rem',
+    marginTop: 'auto',
+    backgroundColor: cyanBlue,
+  } satisfies SxProps<Theme>,
+  actionButton: {
+    textTransform: 'none',
+    fontSize: '0.9rem',
+    color: '#111',
+    '& .MuiButton-startIcon': {
       color: '#111',
     },
-    comboGap: {
-      textTransform: 'capitalize',
+    '&:hover': {
+      backgroundColor: 'rgba(255, 255, 255, 0.16)',
     },
-    chartSentence: {
-      fontSize: '0.85rem',
-      lineHeight: 1.35,
-      color: '#222',
-      margin: '0.25rem 0 0.5rem',
-      minHeight: '2.7em',
+    '&.Mui-disabled': {
+      color: 'rgba(0, 0, 0, 0.38)',
     },
-    chartWindow: {
-      fontSize: '0.8rem',
-      fontWeight: 600,
-      lineHeight: 1.3,
-      textAlign: 'center',
-      marginBottom: '0.25rem',
-      minHeight: '1.3em',
-    },
-    chartLegend: {
-      display: 'flex',
-      flexWrap: 'wrap',
-      gap: '10px 14px',
-      fontFamily: CHART_FONT,
-      fontSize: 12,
-      fontWeight: 400,
-      color: '#4a4a4a',
-      margin: '6px 0 0.35rem',
-    },
-    legendItem: {
-      display: 'inline-flex',
-      alignItems: 'center',
-      gap: 4,
-    },
-  }),
-);
+  } satisfies SxProps<Theme>,
+  tableContainer: {
+    height: '400px',
+    overflow: 'auto',
+    color: '#000',
+  } satisfies SxProps<Theme>,
+  tableCell: {
+    fontSize: '0.8rem',
+    padding: '8px',
+    color: '#000000',
+  } satisfies SxProps<Theme>,
+  tableHeader: {
+    fontWeight: 'bold',
+    fontSize: '0.8rem',
+    minWidth: '40px',
+    backgroundColor: '#f5f5f5',
+  } satisfies SxProps<Theme>,
+  loadingOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.8)',
+    zIndex: 10,
+    flexDirection: 'column',
+    gap: '1rem',
+  } satisfies SxProps<Theme>,
+  titleRow: {
+    display: 'flex',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: '0.5rem',
+  } satisfies SxProps<Theme>,
+  statusChip: {
+    fontFamily: CHART_FONT,
+    fontSize: 14,
+    fontWeight: 700,
+    borderRadius: 999,
+    padding: '5px 14px',
+    lineHeight: 1.25,
+    whiteSpace: 'nowrap',
+    border: '1.5px solid transparent',
+    cursor: 'pointer',
+    color: '#101010',
+  } satisfies SxProps<Theme>,
+  comboTable: {
+    marginTop: '0.25rem',
+  } satisfies SxProps<Theme>,
+  comboHeader: {
+    fontWeight: 600,
+    fontSize: '0.75rem',
+    color: '#333',
+    padding: '6px 8px',
+  } satisfies SxProps<Theme>,
+  comboCell: {
+    fontSize: '0.8rem',
+    padding: '4px 8px',
+    color: '#111',
+  } satisfies SxProps<Theme>,
+  comboGap: {
+    textTransform: 'capitalize',
+  } satisfies SxProps<Theme>,
+  chartSentence: {
+    fontSize: '0.85rem',
+    lineHeight: 1.35,
+    color: '#222',
+    margin: '0.25rem 0 0.5rem',
+    minHeight: '2.7em',
+  } satisfies SxProps<Theme>,
+  chartWindow: {
+    fontSize: '0.8rem',
+    fontWeight: 600,
+    lineHeight: 1.3,
+    textAlign: 'center',
+    marginBottom: '0.25rem',
+    minHeight: '1.3em',
+  } satisfies SxProps<Theme>,
+  chartLegend: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: '10px 14px',
+    fontFamily: CHART_FONT,
+    fontSize: 12,
+    fontWeight: 400,
+    color: '#4a4a4a',
+    margin: '6px 0 0.35rem',
+  } satisfies SxProps<Theme>,
+  legendItem: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '4px',
+  } satisfies SxProps<Theme>,
+};
 
 // (removed unused chartFillColor helper)
 
@@ -781,7 +778,6 @@ interface StationChartsProps {
 }
 
 function StationCharts({ station, onClose }: StationChartsProps) {
-  const classes = useStyles();
   const { t } = useSafeTranslation();
   const dispatch = useDispatch();
   const floodState = useSelector(AAFloodDataSelector);
@@ -1876,50 +1872,54 @@ function StationCharts({ station, onClose }: StationChartsProps) {
 
   if (!floodState.probabilitiesData[stationKey]) {
     return mount(
-      <div className={classes.container}>
-        <Paper className={classes.paper}>
-          <div className={classes.header}>
-            <Typography className={classes.title}>
+      <Box sx={stationChartsSx.container}>
+        <Paper sx={stationChartsSx.paper}>
+          <Box sx={stationChartsSx.header}>
+            <Typography sx={stationChartsSx.title}>
               {station.station_name}
             </Typography>
             {onClose && (
               <IconButton
-                className={classes.closeButton}
+                sx={stationChartsSx.closeButton}
                 onClick={onClose}
                 size="small"
               >
                 <Close />
               </IconButton>
             )}
-          </div>
-          <div className={classes.tabPanel}>
-            <Typography className={classes.noDataMessage}>
+          </Box>
+          <Box sx={stationChartsSx.tabPanel}>
+            <Typography sx={stationChartsSx.noDataMessage}>
               {t('No historical data available for {{station}}', {
                 station: station.station_name,
               })}
             </Typography>
-          </div>
+          </Box>
         </Paper>
-      </div>,
+      </Box>,
     );
   }
 
   return mount(
-    <div
-      className={`${classes.container} ${
-        usesCombinationWindows && viewMode === 'chart'
-          ? classes.containerFit
-          : ''
-      }`}
+    <Box
+      sx={[
+        stationChartsSx.container,
+        usesCombinationWindows &&
+          viewMode === 'chart' &&
+          stationChartsSx.containerFit,
+      ]}
     >
       <Paper
-        className={`${classes.paper} ${
-          usesCombinationWindows && viewMode === 'chart' ? classes.paperFit : ''
-        }`}
+        sx={[
+          stationChartsSx.paper,
+          usesCombinationWindows &&
+            viewMode === 'chart' &&
+            stationChartsSx.paperFit,
+        ]}
       >
-        <div className={classes.header}>
-          <div className={classes.titleRow}>
-            <Typography className={classes.title}>
+        <Box sx={stationChartsSx.header}>
+          <Box sx={stationChartsSx.titleRow}>
+            <Typography sx={stationChartsSx.title}>
               {station.station_name}
             </Typography>
             {usesCombinationWindows && !isLegacySummary ? (
@@ -1933,21 +1933,23 @@ function StationCharts({ station, onClose }: StationChartsProps) {
                 }
                 const selected = viewPhase === phase;
                 return (
-                  <button
+                  <Box
+                    component="button"
                     key={phase}
                     type="button"
-                    className={classes.statusChip}
+                    sx={stationChartsSx.statusChip}
                     aria-pressed={selected}
                     onClick={() => selectPhase(phase)}
                     style={statusChipStyle(level, selected)}
                   >
                     {`${t(phase === 'activation' ? 'Active' : 'Readiness')} · ${t(level)}`}
-                  </button>
+                  </Box>
                 );
               })
             ) : (
-              <span
-                className={classes.statusChip}
+              <Box
+                component="span"
+                sx={stationChartsSx.statusChip}
                 style={statusChipStyle(
                   parsedStatus.id ? parsedStatus.severity : 'Not exceeded',
                   true,
@@ -1960,55 +1962,62 @@ function StationCharts({ station, onClose }: StationChartsProps) {
                         : 'Readiness',
                     )} · ${t(parsedStatus.id ? parsedStatus.severity : 'Not exceeded')}`
                   : t(parsedStatus.id ? parsedStatus.severity : 'Not exceeded')}
-              </span>
+              </Box>
             )}
-          </div>
+          </Box>
           {onClose && (
             <IconButton
-              className={classes.closeButton}
+              sx={stationChartsSx.closeButton}
               onClick={onClose}
               size="small"
             >
               <Close />
             </IconButton>
           )}
-        </div>
+        </Box>
 
         {!usesCombinationWindows && (
-          <div className={classes.tabs}>
+          <Box sx={stationChartsSx.tabs}>
             <Button
               disableRipple
-              className={`${classes.tab} ${activeTab === 0 ? classes.selectedTab : ''}`}
+              sx={[
+                stationChartsSx.tab,
+                activeTab === 0 && stationChartsSx.selectedTab,
+              ]}
               onClick={() => handleTabChange(0)}
             >
               {t('Trigger probability')}
             </Button>
             <Button
               disableRipple
-              className={`${classes.tab} ${activeTab === 1 ? classes.selectedTab : ''}`}
+              sx={[
+                stationChartsSx.tab,
+                activeTab === 1 && stationChartsSx.selectedTab,
+              ]}
               onClick={() => handleTabChange(1)}
             >
               {t('Hydrograph')}
             </Button>
-          </div>
+          </Box>
         )}
 
-        <div
-          className={`${classes.tabPanel} ${
-            usesCombinationWindows ? classes.tabPanelOpen : ''
-          }`}
+        <Box
+          sx={[
+            stationChartsSx.tabPanel,
+            usesCombinationWindows && stationChartsSx.tabPanelOpen,
+          ]}
         >
           {usesCombinationWindows && (
             <>
               {viewMode === 'chart' && (
                 <>
-                  <Typography className={classes.chartSentence}>
+                  <Typography sx={stationChartsSx.chartSentence}>
                     {chartSentence}
                   </Typography>
-                  <Typography className={classes.chartWindow}>
+                  <Typography sx={stationChartsSx.chartWindow}>
                     {chartWindowTitle || '\u00a0'}
                   </Typography>
-                  <div className={classes.chartContainer}>
+                  <Box sx={stationChartsSx.chartContainer}>
                     {hydrographData && (
                       <Line
                         ref={hydrographChartRef}
@@ -2016,9 +2025,9 @@ function StationCharts({ station, onClose }: StationChartsProps) {
                         options={combinedOptions as any}
                       />
                     )}
-                  </div>
-                  <div className={classes.chartLegend}>
-                    <span className={classes.legendItem}>
+                  </Box>
+                  <Box sx={stationChartsSx.chartLegend}>
+                    <Box component="span" sx={stationChartsSx.legendItem}>
                       <span
                         style={{
                           width: 14,
@@ -2028,8 +2037,8 @@ function StationCharts({ station, onClose }: StationChartsProps) {
                         }}
                       />
                       {t('Window')}
-                    </span>
-                    <span className={classes.legendItem}>
+                    </Box>
+                    <Box component="span" sx={stationChartsSx.legendItem}>
                       <span
                         style={{
                           width: 16,
@@ -2042,8 +2051,8 @@ function StationCharts({ station, onClose }: StationChartsProps) {
                         }}
                       />
                       {t('Threshold')}
-                    </span>
-                    <span className={classes.legendItem}>
+                    </Box>
+                    <Box component="span" sx={stationChartsSx.legendItem}>
                       <span
                         style={{
                           width: 16,
@@ -2052,8 +2061,8 @@ function StationCharts({ station, onClose }: StationChartsProps) {
                         }}
                       />
                       {t('Members')}
-                    </span>
-                    <span className={classes.legendItem}>
+                    </Box>
+                    <Box component="span" sx={stationChartsSx.legendItem}>
                       <span
                         style={{
                           width: 16,
@@ -2062,8 +2071,8 @@ function StationCharts({ station, onClose }: StationChartsProps) {
                         }}
                       />
                       {t('Ensemble Mean')}
-                    </span>
-                    <span className={classes.legendItem}>
+                    </Box>
+                    <Box component="span" sx={stationChartsSx.legendItem}>
                       <span
                         style={{
                           width: 14,
@@ -2073,19 +2082,22 @@ function StationCharts({ station, onClose }: StationChartsProps) {
                         }}
                       />
                       {t('% above threshold')}
-                    </span>
-                  </div>
+                    </Box>
+                  </Box>
                 </>
               )}
               {viewMode === 'table' && (
-                <TableContainer className={classes.tableContainer}>
+                <TableContainer sx={stationChartsSx.tableContainer}>
                   <Table size="small">
                     <TableHead>
                       <TableRow>
                         {combinedTableData?.columnNames.map(columnName => (
                           <TableCell
                             key={columnName}
-                            className={`${classes.tableCell} ${classes.tableHeader}`}
+                            sx={[
+                              stationChartsSx.tableCell,
+                              stationChartsSx.tableHeader,
+                            ]}
                           >
                             {columnName}
                           </TableCell>
@@ -2098,7 +2110,7 @@ function StationCharts({ station, onClose }: StationChartsProps) {
                           {row.map((cellValue, cellIndex) => (
                             <TableCell
                               key={`combined-cell-${rowIndex}-${cellIndex}`}
-                              className={classes.tableCell}
+                              sx={stationChartsSx.tableCell}
                             >
                               {cellValue}
                             </TableCell>
@@ -2113,8 +2125,8 @@ function StationCharts({ station, onClose }: StationChartsProps) {
           )}
           {!usesCombinationWindows && activeTab === 1 && (
             <>
-              <div
-                className={classes.chartContainer}
+              <Box
+                sx={stationChartsSx.chartContainer}
                 style={{ display: viewMode === 'chart' ? 'block' : 'none' }}
               >
                 {hydrographData && (
@@ -2125,16 +2137,16 @@ function StationCharts({ station, onClose }: StationChartsProps) {
                   />
                 )}
                 {isDownloading && (
-                  <div className={classes.loadingOverlay}>
+                  <Box sx={stationChartsSx.loadingOverlay}>
                     <CircularProgress />
                     <Typography variant="body2">
                       {t('Preparing chart for download...')}
                     </Typography>
-                  </div>
+                  </Box>
                 )}
-              </div>
+              </Box>
               <TableContainer
-                className={classes.tableContainer}
+                sx={stationChartsSx.tableContainer}
                 key={`hydrograph-table-${station.station_name}`}
                 style={{ display: viewMode === 'table' ? 'block' : 'none' }}
               >
@@ -2144,7 +2156,10 @@ function StationCharts({ station, onClose }: StationChartsProps) {
                       {hydrographTableData?.columnNames.map(columnName => (
                         <TableCell
                           key={columnName}
-                          className={`${classes.tableCell} ${classes.tableHeader}`}
+                          sx={[
+                            stationChartsSx.tableCell,
+                            stationChartsSx.tableHeader,
+                          ]}
                         >
                           {columnName}
                         </TableCell>
@@ -2157,7 +2172,7 @@ function StationCharts({ station, onClose }: StationChartsProps) {
                         {row.map((cellValue, cellIndex) => (
                           <TableCell
                             key={`hydrograph-cell-${row[0] || rowIndex}-${cellIndex}`}
-                            className={classes.tableCell}
+                            sx={stationChartsSx.tableCell}
                           >
                             {cellValue}
                           </TableCell>
@@ -2172,8 +2187,8 @@ function StationCharts({ station, onClose }: StationChartsProps) {
 
           {!usesCombinationWindows && activeTab === 0 && (
             <>
-              <div
-                className={classes.chartContainer}
+              <Box
+                sx={stationChartsSx.chartContainer}
                 style={{
                   display: viewMode === 'chart' ? 'block' : 'none',
                   height: usesCombinationWindows ? 280 : undefined,
@@ -2187,16 +2202,16 @@ function StationCharts({ station, onClose }: StationChartsProps) {
                   />
                 )}
                 {isDownloading && (
-                  <div className={classes.loadingOverlay}>
+                  <Box sx={stationChartsSx.loadingOverlay}>
                     <CircularProgress />
                     <Typography variant="body2">
                       {t('Preparing chart for download...')}
                     </Typography>
-                  </div>
+                  </Box>
                 )}
-              </div>
+              </Box>
               <TableContainer
-                className={classes.tableContainer}
+                sx={stationChartsSx.tableContainer}
                 key={`trigger-probability-table-${station.station_name}`}
                 style={{ display: viewMode === 'table' ? 'block' : 'none' }}
               >
@@ -2207,7 +2222,10 @@ function StationCharts({ station, onClose }: StationChartsProps) {
                         columnName => (
                           <TableCell
                             key={columnName}
-                            className={`${classes.tableCell} ${classes.tableHeader}`}
+                            sx={[
+                              stationChartsSx.tableCell,
+                              stationChartsSx.tableHeader,
+                            ]}
                           >
                             {columnName}
                           </TableCell>
@@ -2224,7 +2242,7 @@ function StationCharts({ station, onClose }: StationChartsProps) {
                           {row.map((cellValue, cellIndex) => (
                             <TableCell
                               key={`probability-cell-${row[0] || rowIndex}-${cellIndex}`}
-                              className={classes.tableCell}
+                              sx={stationChartsSx.tableCell}
                             >
                               {cellValue}
                             </TableCell>
@@ -2238,23 +2256,23 @@ function StationCharts({ station, onClose }: StationChartsProps) {
             </>
           )}
           {usesCombinationWindows && viewMode === 'chart' && (
-            <TableContainer className={classes.comboTable}>
+            <TableContainer sx={stationChartsSx.comboTable}>
               <Table size="small">
                 <TableHead>
                   <TableRow>
-                    <TableCell className={classes.comboHeader}>
+                    <TableCell sx={stationChartsSx.comboHeader}>
                       {t('Severity')}
                     </TableCell>
-                    <TableCell className={classes.comboHeader}>
+                    <TableCell sx={stationChartsSx.comboHeader}>
                       {t('Window')}
                     </TableCell>
-                    <TableCell className={classes.comboHeader}>
+                    <TableCell sx={stationChartsSx.comboHeader}>
                       {t('Trigger')}
                     </TableCell>
-                    <TableCell className={classes.comboHeader}>
+                    <TableCell sx={stationChartsSx.comboHeader}>
                       {t('Window average')}
                     </TableCell>
-                    <TableCell className={classes.comboHeader}>
+                    <TableCell sx={stationChartsSx.comboHeader}>
                       {t('Gap to trigger')}
                     </TableCell>
                   </TableRow>
@@ -2291,7 +2309,7 @@ function StationCharts({ station, onClose }: StationChartsProps) {
                         onClick={() => selectSeverity(severity)}
                         style={{ cursor: 'pointer' }}
                       >
-                        <TableCell className={classes.comboCell}>
+                        <TableCell sx={stationChartsSx.comboCell}>
                           <button
                             type="button"
                             aria-pressed={checked}
@@ -2324,21 +2342,24 @@ function StationCharts({ station, onClose }: StationChartsProps) {
                           </button>
                           {t(SEVERITY_NAME[severity])}
                         </TableCell>
-                        <TableCell className={classes.comboCell}>
+                        <TableCell sx={stationChartsSx.comboCell}>
                           {combo?.windowBegin && combo.windowEnd
                             ? `${dayMon(combo.windowBegin)} – ${dayMon(combo.windowEnd)}`
                             : '-'}
                         </TableCell>
-                        <TableCell className={classes.comboCell}>
+                        <TableCell sx={stationChartsSx.comboCell}>
                           {combo?.trigger == null
                             ? '-'
                             : `${combo.trigger.toFixed(1)}%`}
                         </TableCell>
-                        <TableCell className={classes.comboCell}>
+                        <TableCell sx={stationChartsSx.comboCell}>
                           {combo ? `${combo.avgProbability.toFixed(1)}%` : '-'}
                         </TableCell>
                         <TableCell
-                          className={`${classes.comboCell} ${classes.comboGap}`}
+                          sx={[
+                            stationChartsSx.comboCell,
+                            stationChartsSx.comboGap,
+                          ]}
                         >
                           {gapText}
                         </TableCell>
@@ -2369,11 +2390,11 @@ function StationCharts({ station, onClose }: StationChartsProps) {
               </Table>
             </TableContainer>
           )}
-        </div>
+        </Box>
 
-        <div className={classes.actionButtons}>
+        <Box sx={stationChartsSx.actionButtons}>
           <Button
-            className={classes.actionButton}
+            sx={stationChartsSx.actionButton}
             type="button"
             startIcon={<TableChart />}
             onClick={toggleViewMode}
@@ -2381,7 +2402,7 @@ function StationCharts({ station, onClose }: StationChartsProps) {
             {viewMode === 'chart' ? t('View table') : t('View chart')}
           </Button>
           <Button
-            className={classes.actionButton}
+            sx={stationChartsSx.actionButton}
             type="button"
             startIcon={
               isDownloading ? (
@@ -2428,9 +2449,9 @@ function StationCharts({ station, onClose }: StationChartsProps) {
               {t('Download CSV')}
             </MenuItem>
           </Menu>
-        </div>
+        </Box>
       </Paper>
-    </div>,
+    </Box>,
   );
 }
 

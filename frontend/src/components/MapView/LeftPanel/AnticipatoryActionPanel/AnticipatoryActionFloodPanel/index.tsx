@@ -1,8 +1,7 @@
+import { ChevronLeft, ChevronRight } from '@mui/icons-material';
 import {
   Box,
-  createStyles,
   IconButton,
-  makeStyles,
   Paper,
   Table,
   TableBody,
@@ -12,8 +11,7 @@ import {
   TableRow,
   TableSortLabel,
   Typography,
-} from '@material-ui/core';
-import { ChevronLeft, ChevronRight } from '@material-ui/icons';
+} from '@mui/material';
 import SimpleDropdown from 'components/Common/SimpleDropdown';
 import { FloodStatusIcon } from 'components/MapView/LeftPanel/AnticipatoryActionPanel/FloodStatusIcon';
 import { AnticipatoryAction } from 'config/types';
@@ -24,116 +22,14 @@ import {
 } from 'context/anticipatoryAction/AAFloodStateSlice/utils';
 import { dateRangeSelector } from 'context/mapStateSlice/selectors';
 import { useSafeTranslation } from 'i18n';
-import { cyanBlue } from 'muiTheme';
 import { useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { getFormattedDate } from 'utils/date-utils';
 import { DateFormat } from 'utils/name-utils';
 
+import { aaFloodPanelSx } from '../aaPanelStyles';
 import { useAnticipatoryAction } from '../useAnticipatoryAction';
-import { TABLE_WIDTH } from './constants';
 import StationCharts from './StationCharts';
-
-const useStyles = makeStyles(() =>
-  createStyles({
-    container: {
-      // Fixed width so long station names wrap instead of widening the
-      // drawer under the station detail pane, which is placed next to it.
-      width: TABLE_WIDTH + 32,
-      padding: '1rem',
-      boxSizing: 'border-box',
-      // Fill the drawer (80vh) and lay out title, table and pagination as a
-      // column so the pagination never sits on top of the table.
-      height: '80vh',
-      display: 'flex',
-      flexDirection: 'column',
-    },
-    title: {
-      marginBottom: '1rem',
-      fontWeight: 'bold',
-    },
-    tableContainer: {
-      flex: '1 1 auto',
-      minHeight: 0,
-      overflow: 'auto',
-    },
-    table: {
-      width: '100%',
-      tableLayout: 'fixed',
-      // Tighter than MUI's default 24px right padding so the status column
-      // has room for longer translations (e.g. Portuguese).
-      '& .MuiTableCell-root': {
-        padding: '6px 8px',
-      },
-      '& .MuiTableCell-root:first-child': {
-        paddingLeft: 16,
-      },
-    },
-    stationColumn: {
-      width: '36%',
-    },
-    dateColumn: {
-      width: 96,
-    },
-    statusLabel: {
-      // Break between phase and level, never inside either one.
-      '& > span': {
-        whiteSpace: 'nowrap',
-      },
-    },
-    headerCell: {
-      backgroundColor: '#f1f1f1', // Gray header background
-      color: '#000',
-      '& .MuiTableSortLabel-root.MuiTableSortLabel-active': {
-        color: '#333 !important',
-      },
-    },
-    row: {
-      cursor: 'pointer',
-      '&:hover': {
-        backgroundColor: '#f5f5f5',
-      },
-      '&:nth-of-type(even)': {
-        backgroundColor: '#f9f9f9', // Very light gray for even rows
-      },
-      '&:nth-of-type(odd)': {
-        backgroundColor: '#ffffff', // White for odd rows
-      },
-    },
-    selectedRow: {
-      backgroundColor: `${cyanBlue} !important`,
-      '& $firstCell': {
-        color: '#000000', // Black text for first cell when selected
-      },
-    },
-    tableCell: {
-      color: '#000000', // Black text color
-    },
-    firstCell: {
-      color: `${cyanBlue}`,
-      fontWeight: 'bold',
-      overflowWrap: 'anywhere',
-    },
-    pagination: {
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      flexShrink: 0,
-      paddingTop: '0.5rem',
-      color: '#666',
-    },
-    rowsPerPageContainer: {
-      display: 'flex',
-      alignItems: 'center',
-      gap: '0.5rem',
-    },
-    pageNavigation: {
-      display: 'flex',
-      alignItems: 'center',
-      gap: '0.5rem',
-    },
-  }),
-);
 
 type SortField = 'station_name' | 'date' | 'risk_level';
 type SortDirection = 'asc' | 'desc';
@@ -146,7 +42,6 @@ const rowsPerPageOptions: [number, string][] = [
 ];
 
 function AnticipatoryActionFloodPanel() {
-  const classes = useStyles();
   const dispatch = useDispatch();
   const { t } = useSafeTranslation();
   const { AAData } = useAnticipatoryAction(AnticipatoryAction.flood);
@@ -292,38 +187,38 @@ function AnticipatoryActionFloodPanel() {
 
   if (loading) {
     return (
-      <div className={classes.container}>
+      <Box sx={aaFloodPanelSx.container}>
         <Typography>{t('Loading flood data...')}</Typography>
-        <TableContainer component={Paper} className={classes.tableContainer}>
-          <Table className={classes.table} size="small">
+        <TableContainer component={Paper} sx={aaFloodPanelSx.tableContainer}>
+          <Table sx={aaFloodPanelSx.table} size="small">
             <TableBody />
           </Table>
         </TableContainer>
-      </div>
+      </Box>
     );
   }
 
   if (error) {
     return (
-      <div className={classes.container}>
+      <Box sx={aaFloodPanelSx.container}>
         <Typography color="error">
           {t('Error loading flood data: {{error}}', { error })}
         </Typography>
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className={classes.container}>
-      <Typography variant="h6" className={classes.title}>
+    <Box sx={aaFloodPanelSx.container}>
+      <Typography variant="h6" sx={aaFloodPanelSx.title}>
         {t('River gauge status overview')}
       </Typography>
-      <TableContainer component={Paper} className={classes.tableContainer}>
-        <Table className={classes.table} size="small">
+      <TableContainer component={Paper} sx={aaFloodPanelSx.tableContainer}>
+        <Table sx={aaFloodPanelSx.table} size="small">
           <TableHead>
             <TableRow>
               <TableCell
-                className={`${classes.headerCell} ${classes.stationColumn}`}
+                sx={[aaFloodPanelSx.headerCell, aaFloodPanelSx.stationColumn]}
               >
                 <TableSortLabel
                   active={sortField === 'station_name'}
@@ -336,7 +231,7 @@ function AnticipatoryActionFloodPanel() {
                 </TableSortLabel>
               </TableCell>
               <TableCell
-                className={`${classes.headerCell} ${classes.dateColumn}`}
+                sx={[aaFloodPanelSx.headerCell, aaFloodPanelSx.dateColumn]}
               >
                 <TableSortLabel
                   active={sortField === 'date'}
@@ -346,7 +241,7 @@ function AnticipatoryActionFloodPanel() {
                   {t('Date')}
                 </TableSortLabel>
               </TableCell>
-              <TableCell className={classes.headerCell}>
+              <TableCell sx={aaFloodPanelSx.headerCell}>
                 <TableSortLabel
                   active={sortField === 'risk_level'}
                   direction={sortField === 'risk_level' ? sortDirection : 'asc'}
@@ -360,37 +255,33 @@ function AnticipatoryActionFloodPanel() {
           <TableBody>
             {paginatedStations.map(station => {
               const stationData = getStationDataForDate(station);
+              const stationKey = floodStationKey(
+                station.station_id,
+                station.station_name,
+              );
+              const isSelected = selectedStation === stationKey;
               return (
                 <TableRow
-                  key={floodStationKey(
-                    station.station_id,
-                    station.station_name,
-                  )}
-                  className={`${classes.row} ${
-                    selectedStation ===
-                    floodStationKey(station.station_id, station.station_name)
-                      ? classes.selectedRow
-                      : ''
-                  }`}
-                  onClick={() =>
-                    handleRowClick(
-                      floodStationKey(station.station_id, station.station_name),
-                    )
-                  }
+                  key={stationKey}
+                  sx={[
+                    aaFloodPanelSx.row,
+                    isSelected && aaFloodPanelSx.selectedRow,
+                  ]}
+                  onClick={() => handleRowClick(stationKey)}
                 >
-                  <TableCell className={classes.firstCell}>
+                  <TableCell sx={aaFloodPanelSx.firstCell}>
                     {station.station_name || '-'}
                   </TableCell>
-                  <TableCell className={classes.tableCell}>
+                  <TableCell sx={aaFloodPanelSx.tableCell}>
                     {stationData ? formatDateForDisplay(stationData.time) : '-'}
                   </TableCell>
-                  <TableCell className={classes.tableCell}>
+                  <TableCell sx={aaFloodPanelSx.tableCell}>
                     {stationData ? (
-                      <div
-                        style={{
+                      <Box
+                        sx={{
                           display: 'flex',
                           alignItems: 'center',
-                          gap: 8,
+                          gap: 1,
                         }}
                       >
                         <FloodStatusIcon
@@ -398,7 +289,7 @@ function AnticipatoryActionFloodPanel() {
                           riskLevel={stationData.risk_level}
                           size={16}
                         />
-                        <Typography className={classes.statusLabel}>
+                        <Typography sx={aaFloodPanelSx.statusLabel}>
                           {stationData.phase ? (
                             <>
                               <span>
@@ -415,18 +306,18 @@ function AnticipatoryActionFloodPanel() {
                             t(stationData.risk_level)
                           )}
                         </Typography>
-                      </div>
+                      </Box>
                     ) : (
-                      <div
-                        style={{
+                      <Box
+                        sx={{
                           display: 'flex',
                           alignItems: 'center',
-                          gap: 8,
+                          gap: 1,
                         }}
                       >
                         <FloodStatusIcon riskLevel="No data" size={16} />
                         <Typography>{t('No data')}</Typography>
-                      </div>
+                      </Box>
                     )}
                   </TableCell>
                 </TableRow>
@@ -435,9 +326,11 @@ function AnticipatoryActionFloodPanel() {
           </TableBody>
         </Table>
       </TableContainer>
-      <Box className={classes.pagination}>
-        <Box className={classes.rowsPerPageContainer}>
-          <Typography>{t('Rows per page')}:</Typography>
+      <Box sx={aaFloodPanelSx.pagination}>
+        <Box sx={aaFloodPanelSx.rowsPerPageContainer}>
+          <Typography sx={aaFloodPanelSx.paginationText}>
+            {t('Rows per page')}:
+          </Typography>
           <SimpleDropdown
             options={rowsPerPageOptions}
             value={rowsPerPage}
@@ -445,7 +338,7 @@ function AnticipatoryActionFloodPanel() {
             textClass=""
           />
         </Box>
-        <Box className={classes.pageNavigation}>
+        <Box sx={aaFloodPanelSx.pageNavigation}>
           <IconButton
             onClick={handlePreviousPage}
             disabled={!canGoPrevious}
@@ -453,7 +346,7 @@ function AnticipatoryActionFloodPanel() {
           >
             <ChevronLeft />
           </IconButton>
-          <Typography>
+          <Typography sx={aaFloodPanelSx.paginationText}>
             {totalStations > 0 ? `${startIndex}-${endIndex}` : '0-0'} {t('of')}{' '}
             {totalStations}
           </Typography>
@@ -474,7 +367,7 @@ function AnticipatoryActionFloodPanel() {
           onClose={() => dispatch(setAAFloodSelectedStation(''))}
         />
       )}
-    </div>
+    </Box>
   );
 }
 

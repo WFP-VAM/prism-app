@@ -6,10 +6,6 @@ import { fetchApiData } from 'utils/analysis-utils';
 
 import AlertsPanel from '.';
 
-// test/setupTests.ts stubs these; the form needs the real ones.
-jest.unmock('@material-ui/core/Button/Button');
-jest.unmock('@material-ui/core/TextField/TextField');
-jest.unmock('@material-ui/core/Typography/Typography');
 jest.mock('components/MapView/Layers/LayerDropdown', () => {
   const { createElement } = jest.requireActual('react');
   return ({ setValue }: { setValue: (id: string) => void }) =>

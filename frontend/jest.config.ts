@@ -25,6 +25,7 @@ const config: Config = {
     '/node_modules/(?!(quick-lru|html-react-parser|html-dom-parser|htmlparser2|domutils|domhandler|dom-serializer|domelementtype|entities)/)',
   ],
   moduleNameMapper: {
+    '^@testing-library/react$': '<rootDir>/test/render.tsx',
     '^react-dom$': '<rootDir>/src/shims/react-dom.ts',
     '^react-dom-vendor$': '<rootDir>/node_modules/react-dom',
     '\\.(jpg|ico|jpeg|png|gif|eot|otf|webp|svg|ttf|woff|woff2|mp4|webm|wav|mp3|m4a|aac|oga)$':

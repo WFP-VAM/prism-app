@@ -1,11 +1,5 @@
-import {
-  Box,
-  createStyles,
-  Divider,
-  makeStyles,
-  Typography,
-} from '@material-ui/core';
-import { Visibility } from '@material-ui/icons';
+import { Visibility } from '@mui/icons-material';
+import { Box, Divider, Typography } from '@mui/material';
 import { useFilteredFloodStations } from 'components/MapView/Layers/AnticipatoryActionFloodLayer/useFilteredFloodStations';
 import { AAFloodDataSelector } from 'context/anticipatoryAction/AAFloodStateSlice';
 import { dateRangeSelector } from 'context/mapStateSlice/selectors';
@@ -13,106 +7,12 @@ import { useSafeTranslation } from 'i18n';
 import { black } from 'muiTheme';
 import { useSelector } from 'react-redux';
 
+import { aaFloodLegendSx } from '../aaPanelStyles';
 import { FloodStatusIcon } from '../FloodStatusIcon';
-
-const useStyles = makeStyles(() =>
-  createStyles({
-    root: {
-      padding: '0.5rem',
-      minWidth: '350px',
-      maxWidth: '400px',
-    },
-    header: {
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      marginBottom: '1rem',
-    },
-    title: {
-      display: 'flex',
-      alignItems: 'center',
-      gap: '0.5rem',
-      fontWeight: 'bold',
-      fontSize: '1.1rem',
-    },
-    closeButton: {
-      padding: '4px',
-    },
-    sectionTitle: {
-      fontWeight: 'bold',
-      marginBottom: '0.75rem',
-      fontSize: '0.95rem',
-    },
-    itemWrapper: {
-      display: 'flex',
-      alignItems: 'center',
-      gap: '0.75rem',
-      marginBottom: '0.5rem',
-    },
-    categoryCircle: {
-      width: '12px',
-      height: '12px',
-      borderRadius: '50%',
-      flexShrink: 0,
-      boxSizing: 'border-box',
-    },
-    phaseBadge: {
-      width: 18,
-      height: 18,
-      borderRadius: '50%',
-      display: 'inline-flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      flexShrink: 0,
-    },
-    phaseIcon: {
-      fontSize: 13,
-    },
-    groupTitle: {
-      fontWeight: 600,
-      fontSize: '0.85rem',
-      color: '#6b6b6b',
-      margin: '0.65rem 0 0.35rem',
-      whiteSpace: 'nowrap',
-    },
-    groupHint: {
-      fontWeight: 500,
-    },
-    trendTriangle: {
-      width: 0,
-      height: 0,
-      flexShrink: 0,
-    },
-    itemText: {
-      fontSize: '0.9rem',
-    },
-    divider: {
-      margin: '0.75rem 0',
-    },
-    description: {
-      fontSize: '0.85rem',
-      color: '#666',
-      lineHeight: 1.4,
-    },
-    link: {
-      textDecoration: 'underline',
-      color: '#1976d2',
-      cursor: 'pointer',
-    },
-    opacitySection: {
-      marginBottom: '1rem',
-    },
-    sliderContainer: {
-      paddingLeft: '0.5rem',
-      paddingRight: '0.5rem',
-    },
-  }),
-);
 
 const PHASE_SEVERITIES = ['Severe', 'Moderate', 'Bankfull'] as const;
 
 function AAFloodLegend() {
-  const classes = useStyles();
   const { t } = useSafeTranslation();
   const { stationSummaryData } = useSelector(AAFloodDataSelector);
   const { startDate } = useSelector(dateRangeSelector);
@@ -142,8 +42,8 @@ function AAFloodLegend() {
 
   return (
     <div>
-      <Box className={classes.header}>
-        <Box className={classes.title}>
+      <Box sx={aaFloodLegendSx.header}>
+        <Box sx={aaFloodLegendSx.title}>
           <Visibility style={{ color: black }} />
           <Typography variant="h3" style={{ fontWeight: 'bold' }}>
             {t('Legend')}
@@ -151,62 +51,65 @@ function AAFloodLegend() {
         </Box>
       </Box>
 
-      <Typography className={classes.sectionTitle}>
+      <Typography sx={aaFloodLegendSx.sectionTitle}>
         {t('Riverine flood forecast')}
       </Typography>
 
       {isLegacy
         ? PHASE_SEVERITIES.map(severity => (
-            <div key={severity} className={classes.itemWrapper}>
+            <Box key={severity} sx={aaFloodLegendSx.itemWrapper}>
               <FloodStatusIcon riskLevel={severity} size={12} />
-              <Typography className={classes.itemText}>
+              <Typography sx={aaFloodLegendSx.itemText}>
                 {t(severity)}
               </Typography>
-            </div>
+            </Box>
           ))
         : phases.map(({ label, hint, variant }) => (
             <div key={label}>
-              <Typography className={classes.groupTitle}>
+              <Typography sx={aaFloodLegendSx.groupTitle}>
                 {`${t(label)} `}
-                <span className={classes.groupHint}>{t(hint)}</span>
+                <Box component="span" sx={aaFloodLegendSx.groupHint}>
+                  {t(hint)}
+                </Box>
               </Typography>
               {PHASE_SEVERITIES.map(severity => (
-                <div
+                <Box
                   key={`${label}-${severity}`}
-                  className={classes.itemWrapper}
+                  sx={aaFloodLegendSx.itemWrapper}
                 >
                   <FloodStatusIcon
                     phase={variant === 'alert' ? 'activation' : 'readiness'}
                     riskLevel={severity}
                     size={18}
                   />
-                  <Typography className={classes.itemText}>
+                  <Typography sx={aaFloodLegendSx.itemText}>
                     {`${t(label)} — ${t(severity)}`}
                   </Typography>
-                </div>
+                </Box>
               ))}
             </div>
           ))}
 
-      <div className={classes.itemWrapper} style={{ marginTop: '0.65rem' }}>
+      <Box sx={aaFloodLegendSx.itemWrapper} style={{ marginTop: '0.65rem' }}>
         <FloodStatusIcon riskLevel="Not exceeded" size={12} />
-        <Typography className={classes.itemText}>
+        <Typography sx={aaFloodLegendSx.itemText}>
           {t('Not exceeded')}
         </Typography>
-      </div>
-      <div className={classes.itemWrapper}>
+      </Box>
+      <Box sx={aaFloodLegendSx.itemWrapper}>
         <FloodStatusIcon riskLevel="No data" size={12} />
-        <Typography className={classes.itemText}>{t('No data')}</Typography>
-      </div>
+        <Typography sx={aaFloodLegendSx.itemText}>{t('No data')}</Typography>
+      </Box>
 
-      <Divider className={classes.divider} />
+      <Divider sx={aaFloodLegendSx.divider} />
 
-      <Typography className={classes.description}>
+      <Typography sx={aaFloodLegendSx.description}>
         {t(
           'Probability of flooding at various severity categories based on GloFAS data. Visit',
         )}{' '}
-        <span
-          className={classes.link}
+        <Box
+          component="span"
+          sx={aaFloodLegendSx.link}
           onClick={handleGlofasClick}
           role="button"
           tabIndex={0}
@@ -217,7 +120,7 @@ function AAFloodLegend() {
           }}
         >
           {t('GloFAS')}
-        </span>{' '}
+        </Box>{' '}
         {t('to learn more about flood forecasting models.')}
       </Typography>
     </div>

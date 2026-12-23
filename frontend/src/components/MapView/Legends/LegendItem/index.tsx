@@ -1,24 +1,30 @@
+import { Close, Opacity, SwapVert } from '@mui/icons-material';
 import {
   Box,
-  createStyles,
   Divider,
   Grid,
   IconButton,
   ListItem,
-  makeStyles,
   Paper,
   Popover,
   Slider,
   Tooltip,
   Typography,
-} from '@material-ui/core';
-import { Close, Opacity, SwapVert } from '@material-ui/icons';
+} from '@mui/material';
 import { Extent } from 'components/MapView/Layers/raster-utils';
 import LayerDownloadOptions from 'components/MapView/LeftPanel/layersPanel/MenuItem/MenuSwitch/SwitchItem/LayerDownloadOptions';
 import { toggleRemoveLayer } from 'components/MapView/LeftPanel/layersPanel/MenuItem/MenuSwitch/SwitchItem/utils';
 import AnalysisDownloadButton from 'components/MapView/Legends//AnalysisDownloadButton';
 import ColorIndicator from 'components/MapView/Legends/ColorIndicator';
 import LayerContentPreview from 'components/MapView/Legends/layerContentPreview';
+import {
+  legendBodyTextSx,
+  legendCoverageTextSx,
+  legendGradientSx,
+  legendItemActionsSx,
+  legendItemPaperSx,
+  legendOpacitySliderSx,
+} from 'components/MapView/Legends/legendStyles';
 import { getLegendItemLabel } from 'components/MapView/utils';
 import {
   LayerType,
@@ -71,7 +77,6 @@ const LegendItem = memo(
     dateCoverage,
     interpolate = false,
   }: LegendItemProps) => {
-    const classes = useStyles();
     const dispatch = useDispatch();
     const {
       actions: { addLayer, removeLayer },
@@ -135,14 +140,14 @@ const LegendItem = memo(
     const renderedOpacitySlider = useMemo(
       () => (
         <Box
+          sx={legendOpacitySliderSx.box}
           style={{
             paddingLeft: 2,
             paddingRight: 2,
             display: 'flex',
           }}
-          className={classes.opacityBox}
         >
-          <Typography classes={{ root: classes.opacityText }}>
+          <Typography sx={legendOpacitySliderSx.text}>
             {`${Math.round((opacity || 0) * 100)}%`}
           </Typography>
           <Slider
@@ -151,9 +156,9 @@ const LegendItem = memo(
             min={0}
             max={1}
             aria-labelledby="opacity-slider"
-            classes={{
-              root: classes.opacitySliderRoot,
-              thumb: classes.opacitySliderThumb,
+            sx={legendOpacitySliderSx.root}
+            slotProps={{
+              thumb: { sx: legendOpacitySliderSx.thumb },
             }}
             onChange={(_e, newValue) =>
               opacityState.setOpacity({
@@ -166,17 +171,7 @@ const LegendItem = memo(
           />
         </Box>
       ),
-      [
-        classes.opacityBox,
-        classes.opacitySliderRoot,
-        classes.opacitySliderThumb,
-        classes.opacityText,
-        opacityState,
-        id,
-        map,
-        opacity,
-        type,
-      ],
+      [opacityState, id, map, opacity, type],
     );
 
     const layerDownloadOptions = useMemo(
@@ -241,15 +236,15 @@ const LegendItem = memo(
       const last = legend[legend.length - 1]!;
       const gradient = legend.map(item => item.color).join(', ');
       return (
-        <Box className={classes.gradientLegend}>
+        <Box sx={legendGradientSx.root}>
           <Box
-            className={classes.gradientBar}
+            sx={legendGradientSx.bar}
             style={{
               opacity: opacity as number,
               backgroundImage: `linear-gradient(to right, ${gradient})`,
             }}
           />
-          <Box className={classes.gradientLabels}>
+          <Box sx={legendGradientSx.labels}>
             <Typography variant="caption" color="textSecondary">
               {getLegendItemLabel(t, first)}
             </Typography>
@@ -259,7 +254,7 @@ const LegendItem = memo(
           </Box>
         </Box>
       );
-    }, [classes, interpolate, legend, opacity, t]);
+    }, [interpolate, legend, opacity, t]);
 
     const renderedLegendDefinitionItems = useMemo(
       () =>
@@ -299,7 +294,7 @@ const LegendItem = memo(
       if (!legend) {
         return null;
       }
-      return <Grid item>{renderedLegendUrl}</Grid>;
+      return <Grid>{renderedLegendUrl}</Grid>;
     }, [legend, renderedLegendUrl]);
 
     const renderedChildren = useMemo(() => {
@@ -307,11 +302,13 @@ const LegendItem = memo(
         return null;
       }
       return (
-        <Grid item>
+        <Grid>
           {typeof children === 'string' ? (
             <LegendMarkdown>{children}</LegendMarkdown>
           ) : (
-            <Typography variant="h5">{children}</Typography>
+            <Typography variant="h5" sx={legendBodyTextSx}>
+              {children}
+            </Typography>
           )}
         </Grid>
       );
@@ -330,7 +327,8 @@ const LegendItem = memo(
 
     const legendCard = (
       <Paper
-        className={`${classes.paper} legend-card`}
+        className="legend-card"
+        sx={legendItemPaperSx}
         elevation={forPrinting ? 0 : undefined}
         style={
           forPrinting
@@ -340,7 +338,7 @@ const LegendItem = memo(
             : undefined
         }
       >
-        <Grid item style={{ display: 'flex' }}>
+        <Grid style={{ display: 'flex' }}>
           <Typography style={{ flexGrow: 1 }} variant="h4">
             {title}
           </Typography>
@@ -353,7 +351,7 @@ const LegendItem = memo(
             {!forPrinting && <LoadingBar layerId={id} />}
             {renderedChildren}
             {coverageText && (
-              <Typography variant="h5" style={{ marginTop: 8 }}>
+              <Typography variant="h5" sx={legendCoverageTextSx}>
                 {t('Coverage')}: {coverageText}
               </Typography>
             )}
@@ -362,12 +360,7 @@ const LegendItem = memo(
         {!forPrinting && (
           <>
             <Divider style={{ margin: '8px 0px' }} />
-            <Box
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-              }}
-            >
+            <Box sx={legendItemActionsSx}>
               <Tooltip title={t('Opacity') as string}>
                 <IconButton size="small" onClick={openOpacity}>
                   <Opacity fontSize="small" />
@@ -421,53 +414,6 @@ const LegendItem = memo(
       </ListItem>
     );
   },
-);
-
-const useStyles = makeStyles(() =>
-  createStyles({
-    paper: {
-      padding: 8,
-      width: 180,
-      borderRadius: '8px',
-    },
-    gradientLegend: {
-      width: '100%',
-      paddingTop: 2,
-      paddingBottom: 2,
-    },
-    gradientBar: {
-      height: 12,
-      width: '100%',
-      borderRadius: 2,
-    },
-    gradientLabels: {
-      display: 'flex',
-      justifyContent: 'space-between',
-      marginTop: 2,
-    },
-    slider: {
-      padding: '0 5px',
-    },
-    opacityBox: {
-      backgroundColor: 'white',
-      width: 172,
-      overflow: 'hidden',
-    },
-    opacitySliderRoot: {
-      color: '#4CA1AD',
-      flexGrow: 1,
-      padding: '18px 0',
-    },
-    opacitySliderThumb: {
-      backgroundColor: '#4CA1AD',
-    },
-    opacityText: {
-      color: '#4CA1AD',
-      marginRight: 5,
-      width: 28,
-      lineHeight: '36px',
-    },
-  }),
 );
 
 export interface DateCoverage {

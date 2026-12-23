@@ -1,13 +1,5 @@
-import {
-  Box,
-  createStyles,
-  Divider,
-  IconButton,
-  makeStyles,
-  Tooltip,
-  Typography,
-} from '@material-ui/core';
-import { Visibility, VisibilityOff } from '@material-ui/icons';
+import { Visibility, VisibilityOff } from '@mui/icons-material';
+import { Box, Divider, IconButton, Tooltip, Typography } from '@mui/material';
 import {
   AAFiltersSelector,
   AAShowPhaseLabelsSelector,
@@ -18,10 +10,10 @@ import { borderGray } from 'muiTheme';
 import React from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 
+import { aaCommonSx, aaDroughtLegendSx } from '../aaPanelStyles';
 import { getLegendPhases } from '../AnticipatoryActionDroughtPanel/utils';
 import { getDescriptionText } from '../AnticipatoryActionDroughtPanel/utils/countryConfig';
 import HowToReadModal from '../HowToReadModal';
-import { useAACommonStyles } from '../utils';
 
 function AADroughtLegend({
   showDescription = true,
@@ -30,8 +22,6 @@ function AADroughtLegend({
   const [open, setOpen] = React.useState(false);
   const dispatch = useDispatch();
   const showPhaseLabels = useSelector(AAShowPhaseLabelsSelector);
-  const classes = useStyles();
-  const commonClasses = useAACommonStyles();
   const { t } = useSafeTranslation();
 
   // print/export legends share the store, so they follow the filters too
@@ -46,7 +36,7 @@ function AADroughtLegend({
     <>
       <HowToReadModal open={open} onClose={() => setOpen(false)} />
 
-      <Box className={classes.headerRow}>
+      <Box sx={aaDroughtLegendSx.headerRow}>
         <Typography variant="h3" style={{ fontWeight: 'bold' }}>
           {t('Phases')}
         </Typography>
@@ -66,8 +56,8 @@ function AADroughtLegend({
           </Tooltip>
         )}
       </Box>
-      <div
-        style={{
+      <Box
+        sx={{
           display: 'flex',
           flexDirection: 'column',
           gap: '0.5rem',
@@ -75,7 +65,10 @@ function AADroughtLegend({
         }}
       >
         {phases.map(x => (
-          <div key={`${x.phase}_${x.severity}`} className={classes.itemWrapper}>
+          <Box
+            key={`${x.phase}_${x.severity}`}
+            sx={aaDroughtLegendSx.itemWrapper}
+          >
             {x.icon}
             <div>
               <Typography style={{ whiteSpace: 'nowrap' }}>
@@ -87,24 +80,25 @@ function AADroughtLegend({
                 </Typography>
               )}
             </div>
-          </div>
+          </Box>
         ))}
-      </div>
+      </Box>
       {showDescription && (
         <>
           <Typography>
             {
               // TODO: handle onKeyDown
 
-              <span
-                className={classes.dialogButton}
+              <Box
+                component="span"
+                sx={aaDroughtLegendSx.dialogButton}
                 onClick={() => setOpen(true)}
                 // onKeyDown={e => console.log(e)}
                 role="button"
                 tabIndex={0}
               >
                 {t('The "Ready, Set & Go!" system')}
-              </span>
+              </Box>
             }{' '}
             {t(descriptionText)}
           </Typography>
@@ -113,54 +107,33 @@ function AADroughtLegend({
           <Typography variant="h3" style={{ fontWeight: 'bold' }}>
             {t('Districts')}
           </Typography>
-          <div
-            style={{
+          <Box
+            sx={{
               display: 'flex',
               flexDirection: 'column',
               gap: '0.5rem',
             }}
           >
-            <div className={classes.itemWrapper}>
-              <div
-                style={{
+            <Box sx={aaDroughtLegendSx.itemWrapper}>
+              <Box
+                sx={{
                   minWidth: '2.2rem',
                   border: `1px solid ${borderGray}`,
                   borderRadius: '2px',
                 }}
               />
               <Typography>{t('District')}</Typography>
-            </div>
-            <div className={classes.itemWrapper}>
-              <div className={commonClasses.newTag}>{t('NEW')}</div>
+            </Box>
+            <Box sx={aaDroughtLegendSx.itemWrapper}>
+              <Box sx={aaCommonSx.newTag}>{t('NEW')}</Box>
               <Typography>{t('District in new phase this month')}</Typography>
-            </div>
-          </div>
+            </Box>
+          </Box>
         </>
       )}
     </>
   );
 }
-
-const useStyles = makeStyles(() =>
-  createStyles({
-    headerRow: {
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-    },
-    itemWrapper: {
-      display: 'flex',
-      flexDirection: 'row',
-      flexWrap: 'nowrap',
-      gap: '0.5rem',
-    },
-    dialogButton: {
-      fontWeight: 'bold',
-      textDecoration: 'underline',
-      cursor: 'pointer',
-    },
-  }),
-);
 
 interface AADroughtLegendProps {
   showDescription?: boolean;
