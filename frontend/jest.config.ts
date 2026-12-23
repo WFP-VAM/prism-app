@@ -19,7 +19,11 @@ const config: Config = {
     '^.+\\.mjs$': 'babel-jest', // Add this line to handle .mjs files
     // process `*.tsx` files with `ts-jest`
   },
-  transformIgnorePatterns: ['<rootDir>/node_modules/(?!(quick-lru)/)'],
+  // html-react-parser 6 pulls ESM-only htmlparser2 and dom* packages (some
+  // nested under html-react-parser/node_modules), so Babel must compile them.
+  transformIgnorePatterns: [
+    '/node_modules/(?!(quick-lru|html-react-parser|html-dom-parser|htmlparser2|domutils|domhandler|dom-serializer|domelementtype|entities)/)',
+  ],
   moduleNameMapper: {
     '^@testing-library/react$': '<rootDir>/test/render.tsx',
     '^react-dom$': '<rootDir>/src/shims/react-dom.ts',
