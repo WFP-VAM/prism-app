@@ -6,7 +6,7 @@ import logging
 import secrets
 from posixpath import normpath
 from typing import Annotated
-from urllib.parse import parse_qs, quote, unquote, urlparse
+from urllib.parse import quote, unquote, urlparse
 
 import httpx
 import jwt
@@ -148,20 +148,13 @@ def _is_allowed_frontend_redirect_origin(origin: str) -> bool:
     return False
 
 
-def _is_frontend_print_modal_return(norm_path: str, query: str) -> bool:
-    """Redirect to frontend print modal based if query param is present"""
-    if norm_path != "/" or not query:
-        return False
-    parsed = parse_qs(query, keep_blank_values=True)
-    return parsed.get("printModal") == ["1"]
-
-
 def _safe_next(next_raw: str | None, default: str = "/admin/") -> str:
     """Resolve post-login redirect: same host only, no protocol-relative or path traversal escapes.
 
     ``/admin`` (and subpaths) and ``/access-not-configured`` are allowed for the
-    admin app. For the React app, only PRISM frontend hostnames (prism_app/allowed_hosts.py)
-    (plus localhost) may receive the print-modal return intent.
+    admin app. Absolute URLs are allowed only on PRISM frontend hostnames
+    (prism_app/allowed_hosts.py, plus localhost), on any path, so the React app
+    can send users back to the page they started from after sign-in.
     """
     if not next_raw:
         return default
@@ -208,14 +201,14 @@ def _safe_next(next_raw: str | None, default: str = "/admin/") -> str:
     if admin_allowed:
         return f"{norm}?{query}" if query else norm
 
-    frontend_allowed = (
-        origin is not None
-        and _is_allowed_frontend_redirect_origin(origin)
-        and _is_frontend_print_modal_return(norm, query)
-    )
-    if frontend_allowed:
-        return f"{origin}{norm}?{query}"
+    if origin is not None and _is_allowed_frontend_redirect_origin(origin):
+        return f"{origin}{norm}?{query}" if query else f"{origin}{norm}"
     return default
+
+
+def _is_frontend_next(next_path: str) -> bool:
+    """True when ``next_path`` (already passed through ``_safe_next``) targets the React app."""
+    return next_path.startswith(("http://", "https://"))
 
 
 def _safe_sign_out_next(
@@ -522,7 +515,9 @@ async def oidc_callback(
         auth_provider=oidc_provider.provider_id,
     )
 
-    if not codes:
+    # The React app shows its own "request access" screen, so only send users
+    # without permissions to the admin page when they did not come from the app.
+    if not codes and not _is_frontend_next(next_path):
         r = RedirectResponse(url="/access-not-configured", status_code=303)
         _set_id_token_hint_cookie(r, settings, id_token)
         clear_oidc_state_cookie(r, settings)
