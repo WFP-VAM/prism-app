@@ -1,6 +1,7 @@
 import {
   chartLabelsShareYear,
   formatChartDateLabel,
+  formatPublicationDateTime,
   getFormattedDate,
   isolateLtr,
 } from './date-utils';
@@ -245,5 +246,13 @@ describe('locales Intl lacks but date-fns supports (Chrome: km, mn)', () => {
     expect(getFormattedDate(date, 'monthDay', 'mn')).toBe('21 11-р сар');
     expect(getFormattedDate(date, 'localeNumericUTC', 'mn')).toBe('2026-11-21');
     expect(getFormattedDate(date, 'localeNumericUTC', 'km')).toBe('21-11-2026');
+  });
+
+  it('writes report publication dates with date-fns', () => {
+    // 20 Dec 2026, 20:00 UTC is 21 Dec, 09:00 in New Zealand (UTC+13).
+    const now = new Date(Date.UTC(2026, 11, 20, 20));
+    expect(formatPublicationDateTime(now, 'km', 'Pacific/Auckland')).toBe(
+      '21 ធ្នូ 2026 9:00 ព្រឹក GMT+13',
+    );
   });
 });
