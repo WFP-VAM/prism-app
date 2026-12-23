@@ -47,7 +47,7 @@ For **country-scoped** permissions, create one row per country (or a single row 
 Users are created automatically (JIT) on first OIDC sign-in. When an authenticated user completes `/auth/callback` for the first time for a given provider:
 
 1. A row is inserted into `users` with status `active`, `auth_provider`, OIDC `sub` (in `ciam_sub`), email, and display name.
-2. The user starts with zero permissions — they'll see an "access not configured" page until granted at least one capability.
+2. The user starts with zero permissions. If they signed in from the admin, they see an "access not configured" page until granted at least one capability. If they signed in from the PRISM frontend (`next` is a frontend URL), they are sent back to the app, which decides what to show.
 
 No manual user provisioning is needed; identities come from the chosen IdP.
 
@@ -56,7 +56,7 @@ No manual user provisioning is needed; identities come from the chosen IdP.
 | Code | Purpose | Country scope |
 |------|---------|---------------|
 | `prism.admin.access` | Full admin panel (users, permissions, alerts, etc.) | Global only (`*`) |
-| `prism.content.view` | Read sign-in–gated content | Global only (`*`) |
+| `prism.content.view` | Access sign-in–gated PRISM deployments | Per country or `*` |
 | `prism.dashboard.manage` | Create/edit/publish dashboards | Per country or `*` |
 | `prism.map_exports.manage` | Scheduled map exports (admin + API) | Per country or `*` |
 | `prism.aa_data.manage` | AA drought CSV uploads (admin) | Per country or `*` |
@@ -84,6 +84,7 @@ Valid country codes depend on the permission:
 
 | Permission | Valid countries |
 |------------|-----------------|
+| `prism.content.view` | `DashboardCountry` enum plus app-access-only deployments (`mozambique_basins`) |
 | `prism.dashboard.manage` | `DashboardCountry` enum (PRISM deployment countries) |
 | `prism.map_exports.manage` | Countries in the schedule layer manifest |
 | `prism.aa_data.manage` | AA drought deployments: malawi, mozambique, tanzania, zambia, zimbabwe |

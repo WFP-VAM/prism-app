@@ -241,3 +241,75 @@ def test_callback_rejects_unconfigured_provider_in_state() -> None:
 
     assert response.status_code == 200
     assert "sign-in incomplete" in response.text.lower()
+
+
+def _run_callback_for_user_without_permissions(
+    monkeypatch: pytest.MonkeyPatch, next_url: str
+):
+    """Drive ``/auth/callback`` to the end for an active user with no permission codes."""
+    settings = _ciam_only_settings()
+    state_plain = "callback-state-no-codes"
+    code_verifier, _ = generate_pkce_pair()
+    state_jwt = sign_oidc_state(
+        settings,
+        {
+            "state": state_plain,
+            "nonce": "nonce-123",
+            "next": next_url,
+            "code_verifier": code_verifier,
+            "provider": PROVIDER_CIAM,
+        },
+    )
+    user = Mock(id="00000000-0000-0000-0000-000000000001", ciam_sub="sub-1")
+
+    async def _fake_exchange(*args, **kwargs):
+        return {"id_token": "fake-id-token"}
+
+    monkeypatch.setattr(
+        "prism_app.auth.auth_oidc.exchange_code_for_tokens", _fake_exchange
+    )
+    monkeypatch.setattr(
+        "prism_app.auth.auth_oidc.verify_id_token",
+        lambda *args, **kwargs: {"sub": "sub-1"},
+    )
+    monkeypatch.setattr(
+        "prism_app.auth.auth_oidc.ensure_user_for_oidc",
+        lambda *args, **kwargs: (user, set()),
+    )
+    monkeypatch.setattr("prism_app.auth.auth_oidc.is_active", lambda _user: True)
+    monkeypatch.setattr(
+        "prism_app.auth.auth_oidc.touch_last_login", lambda *args, **kwargs: None
+    )
+
+    def _fake_settings():
+        return settings
+
+    app.dependency_overrides[get_admin_auth_settings] = _fake_settings
+    try:
+        client = TestClient(app, base_url=_HTTPS)
+        client.cookies.set(settings.oidc_state_cookie_name, state_jwt)
+        return client.get(
+            f"/auth/callback?code=fake-code&state={state_plain}",
+            follow_redirects=False,
+        )
+    finally:
+        app.dependency_overrides.pop(get_admin_auth_settings, None)
+
+
+def test_callback_without_permissions_from_admin_goes_to_access_not_configured(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    response = _run_callback_for_user_without_permissions(monkeypatch, "/admin/")
+
+    assert response.status_code == 303
+    assert response.headers["location"] == "/access-not-configured"
+
+
+def test_callback_without_permissions_from_frontend_returns_to_app(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    nxt = "https://prism.moz.wfp.org/?hazardLayerIds=rainfall"
+    response = _run_callback_for_user_without_permissions(monkeypatch, nxt)
+
+    assert response.status_code == 303
+    assert response.headers["location"] == nxt

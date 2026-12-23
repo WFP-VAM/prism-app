@@ -41,7 +41,24 @@ def test_validate_global_only_permission_requires_star() -> None:
         validate_grant_country_for_permission(ADMIN_ACCESS, "malawi")
         == "This permission must use country * (all countries)."
     )
+
+
+def test_validate_content_view_country() -> None:
     assert validate_grant_country_for_permission(CONTENT_VIEW, "*") is None
+    assert validate_grant_country_for_permission(CONTENT_VIEW, "mozambique") is None
+    assert validate_grant_country_for_permission(CONTENT_VIEW, "myanmar") is None
+    assert (
+        validate_grant_country_for_permission(CONTENT_VIEW, "mozambique_basins") is None
+    )
+    assert (
+        validate_grant_country_for_permission(CONTENT_VIEW, "not-a-country")
+        == "Unknown PRISM country 'not-a-country'."
+    )
+
+
+def test_user_permission_country_choices_include_app_access_only_countries() -> None:
+    values = [value for value, _label in user_permission_country_choices()]
+    assert "mozambique_basins" in values
 
 
 def test_validate_dashboard_country() -> None:
