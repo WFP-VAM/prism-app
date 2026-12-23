@@ -1,3 +1,5 @@
+import { format as formatDateFns, type Locale, type Month } from 'date-fns';
+
 import {
   ChartLatestPeriod,
   CoverageEndDateTimestamp,
@@ -39,6 +41,48 @@ function localeNumericUtcFormatter(
   return formatter;
 }
 
+// Some browsers' Intl lacks locales the app supports (Chrome has no `km` or
+// `mn`) and would show those dates in English. App code registers a lookup
+// for such locales' date-fns data (utils/dateLocale), and dates in them are
+// formatted with date-fns instead. Unset in scripts.
+let dateFnsOnlyLocale: (locale: string) => Locale | undefined = () => undefined;
+
+export const setDateFnsOnlyLocaleResolver = (
+  fn: (locale: string) => Locale | undefined,
+): void => {
+  dateFnsOnlyLocale = fn;
+};
+
+/** Format a UTC calendar day with date-fns, for locales only it supports. */
+function formatUtcDayWithDateFns(
+  date: number | string | Date,
+  pattern: string,
+  locale: string | undefined,
+): string | undefined {
+  const fnsLocale = locale ? dateFnsOnlyLocale(locale) : undefined;
+  if (!fnsLocale) {
+    return undefined;
+  }
+  const d = new Date(date);
+  return formatDateFns(
+    new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()),
+    pattern,
+    { locale: fnsLocale },
+  );
+}
+
+/**
+ * date-fns short numeric date pattern with two-digit day and month and a
+ * four-digit year, e.g. mn `y.MM.dd` -> `yyyy.MM.dd`, km `dd/MM/yyyy`.
+ */
+export function numericDateFnsPattern(fnsLocale: Locale): string {
+  return fnsLocale
+    .formatLong!.date({ width: 'short' })
+    .replace(/y+/g, 'yyyy')
+    .replace(/M+/g, 'MM')
+    .replace(/d+/g, 'dd');
+}
+
 /**
  * Short month name for hyphenated dates. Drops the abbreviation dot some
  * locales add (fr `nov.`, ru `нояб.`) so dates read `07-nov-1992`, not
@@ -49,9 +93,14 @@ export function shortMonthName(
   locale: string | undefined,
   timeZone?: string,
 ): string {
-  return date
-    .toLocaleString(locale, { month: 'short', timeZone })
-    .replace(/\.$/, '');
+  const fnsLocale = locale ? dateFnsOnlyLocale(locale) : undefined;
+  const name = fnsLocale
+    ? fnsLocale.localize.month(
+        (timeZone === 'UTC' ? date.getUTCMonth() : date.getMonth()) as Month,
+        { width: 'abbreviated' },
+      )
+    : date.toLocaleString(locale, { month: 'short', timeZone });
+  return name.replace(/\.$/, '');
 }
 
 const shortMonthNameUTC = (date: Date, locale: string | undefined) =>
@@ -411,28 +460,37 @@ export const getFormattedDate = (
 
     // Example: "Jun 30"
     case 'monthDay':
-      return new Date(date).toLocaleString(getLocale(), {
-        month: 'short',
-        day: 'numeric',
-        timeZone: 'UTC',
-      });
+      return (
+        formatUtcDayWithDateFns(date, 'd MMM', getLocale()) ??
+        new Date(date).toLocaleString(getLocale(), {
+          month: 'short',
+          day: 'numeric',
+          timeZone: 'UTC',
+        })
+      );
 
     // Example: "Jun 30, 1999"
     case 'localeShortUTC':
-      return new Date(date).toLocaleDateString(getLocale(), {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-        timeZone: 'UTC',
-      });
+      return (
+        formatUtcDayWithDateFns(date, 'PP', getLocale()) ??
+        new Date(date).toLocaleDateString(getLocale(), {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+          timeZone: 'UTC',
+        })
+      );
 
     // Example: "Jun 1999"
     case 'monthYearUTC':
-      return new Date(date).toLocaleDateString(getLocale(), {
-        month: 'short',
-        year: 'numeric',
-        timeZone: 'UTC',
-      });
+      return (
+        formatUtcDayWithDateFns(date, 'MMM y', getLocale()) ??
+        new Date(date).toLocaleDateString(getLocale(), {
+          month: 'short',
+          year: 'numeric',
+          timeZone: 'UTC',
+        })
+      );
 
     // Example: "Q3 1999"
     case 'quarterYearUTC': {
@@ -443,6 +501,17 @@ export const getFormattedDate = (
     // Example: "06-30-1999" (US) or "30-06-1999" (Europe)
     case 'localeNumericUTC':
     case DateFormat.LocaleNumeric: {
+      const fnsLocale = dateFnsOnlyLocale(getLocale() ?? '');
+      if (fnsLocale) {
+        return formatUtcDayWithDateFns(
+          date,
+          numericDateFnsPattern(fnsLocale),
+          getLocale(),
+        )!
+          .split(/[^0-9]+/)
+          .filter(Boolean)
+          .join('-');
+      }
       const parts = localeNumericUtcFormatter(getLocale()).formatToParts(
         new Date(date),
       );
@@ -454,24 +523,30 @@ export const getFormattedDate = (
 
     // Example: "June 30, 1999" (US) or "30 June 1999" (Europe, etc)
     case 'localeUTC':
-      return new Date(date).toLocaleDateString(getLocale(), {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-        timeZone: 'UTC',
-      });
+      return (
+        formatUtcDayWithDateFns(date, 'PPP', getLocale()) ??
+        new Date(date).toLocaleDateString(getLocale(), {
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric',
+          timeZone: 'UTC',
+        })
+      );
 
     // Example: "June 30, 1999" (US) or "30 June 1999" (Europe, etc).
     // UTC so date-only ISO strings do not shift a day. formatFeatureInfo uses
     // this for DataType.Date; no layer config sets that type today. A
     // timezone-less datetime (2023-06-30T00:00:00) still parses as local time.
     case 'locale':
-      return new Date(date).toLocaleString(getLocale(), {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-        timeZone: 'UTC',
-      });
+      return (
+        formatUtcDayWithDateFns(date, 'PPP', getLocale()) ??
+        new Date(date).toLocaleString(getLocale(), {
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric',
+          timeZone: 'UTC',
+        })
+      );
 
     default:
       throw new Error(`Invalid format: ${format}`);

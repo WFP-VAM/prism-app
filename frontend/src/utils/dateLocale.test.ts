@@ -2,6 +2,7 @@ import {
   chartLabelsShareYear,
   formatChartDateLabel,
   getFormattedDate,
+  isolateLtr,
 } from './date-utils';
 import {
   getCurrentDateLocale,
@@ -155,5 +156,93 @@ describe('chartLabelsShareYear', () => {
     expect(chartLabelsShareYear(['2024-01-01', '2024-12-31'])).toBe(true);
     expect(chartLabelsShareYear(['2023-12-31', '2024-01-01'])).toBe(false);
     expect(chartLabelsShareYear(['Rainfall', 'Temp'])).toBe(true);
+  });
+});
+
+// Chrome's Intl has no Khmer or Mongolian data, while Node's ICU does, so
+// drop them from Intl here to test what Chrome users see.
+describe('locales Intl lacks but date-fns supports (Chrome: km, mn)', () => {
+  const intlMissing = new Set(['km', 'mn']);
+  // Chrome formats an unknown locale in its default one (English).
+  const chromeLocale = (locale?: Intl.LocalesArgument) =>
+    typeof locale === 'string' && intlMissing.has(locale) ? 'en-US' : locale;
+  const spies: jest.SpyInstance[] = [];
+
+  beforeEach(() => {
+    const supportedLocalesOf = Intl.DateTimeFormat.supportedLocalesOf;
+    const { toLocaleString, toLocaleDateString } = Date.prototype;
+    spies.push(
+      jest
+        .spyOn(Intl.DateTimeFormat, 'supportedLocalesOf')
+        .mockImplementation((requested, options) =>
+          supportedLocalesOf(requested, options).filter(
+            l => !intlMissing.has(l),
+          ),
+        ),
+      jest
+        .spyOn(Date.prototype, 'toLocaleString')
+        .mockImplementation(function toLocaleStringInChrome(
+          this: Date,
+          locale?: Intl.LocalesArgument,
+          options?: Intl.DateTimeFormatOptions,
+        ) {
+          return toLocaleString.call(this, chromeLocale(locale), options);
+        }),
+      jest
+        .spyOn(Date.prototype, 'toLocaleDateString')
+        .mockImplementation(function toLocaleDateStringInChrome(
+          this: Date,
+          locale?: Intl.LocalesArgument,
+          options?: Intl.DateTimeFormatOptions,
+        ) {
+          return toLocaleDateString.call(this, chromeLocale(locale), options);
+        }),
+    );
+  });
+
+  afterEach(() => {
+    spies.splice(0).forEach(spy => spy.mockRestore());
+  });
+
+  it('keeps the translation date_locale instead of falling back to en-GB', () => {
+    expect(Intl.DateTimeFormat.supportedLocalesOf(['km', 'mn'])).toEqual([]);
+    expect(resolveDateLocale('km', ['en-US'])).toBe('km');
+    expect(resolveDateLocale('mn', ['en-US'])).toBe('mn');
+  });
+
+  it('uses the date-fns locale for the date picker and timeline', () => {
+    expect(toDatePickerLocale('km')).toBe('km');
+    expect(toDatePickerLocale('mn')).toBe('mn');
+  });
+
+  it('takes the typed-input format and placeholder from date-fns', () => {
+    expect(getNumericDateInputFormat('km')).toBe('dd/MM/yyyy');
+    expect(getNumericDateInputFormat('mn')).toBe('yyyy.MM.dd');
+    expect(getNumericDatePlaceholder('mn')).toBe('yyyy.mm.dd');
+  });
+
+  it('takes month names from date-fns in display dates', () => {
+    const date = Date.UTC(2026, 10, 21, 12);
+    expect(
+      getFormattedDate(date, DateFormat.DayFirstHyphenMonthName, 'km'),
+    ).toBe(isolateLtr('21-វិច្ឆិកា-2026'));
+    expect(
+      getFormattedDate(date, DateFormat.DayFirstHyphenMonthName, 'mn'),
+    ).toBe(isolateLtr('21-11-р сар-2026'));
+    expect(new Date(date).toLocaleString('km', { month: 'short' })).toBe('Nov');
+    expect(formatChartDateLabel('2026-11-21', 'km', true)).toBe(
+      isolateLtr('21-វិច្ឆិកា'),
+    );
+  });
+
+  it('formats Intl-based dates with date-fns', () => {
+    const date = Date.UTC(2026, 10, 21, 12);
+    expect(getFormattedDate(date, 'monthYearUTC', 'km')).toBe('វិច្ឆិកា 2026');
+    expect(getFormattedDate(date, 'localeShortUTC', 'km')).toBe(
+      '21 វិច្ឆិកា 2026',
+    );
+    expect(getFormattedDate(date, 'monthDay', 'mn')).toBe('21 11-р сар');
+    expect(getFormattedDate(date, 'localeNumericUTC', 'mn')).toBe('2026-11-21');
+    expect(getFormattedDate(date, 'localeNumericUTC', 'km')).toBe('21-11-2026');
   });
 });

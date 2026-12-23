@@ -1,8 +1,15 @@
-import i18n, { registeredDatePickerLocales } from 'i18n';
+import i18n, {
+  locales as dateFnsLocales,
+  registeredDatePickerLocales,
+} from 'i18n';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { setDefaultDateLocaleResolver } from './date-utils';
+import {
+  numericDateFnsPattern,
+  setDateFnsOnlyLocaleResolver,
+  setDefaultDateLocaleResolver,
+} from './date-utils';
 
 /** URL query param carrying the resolved date locale to export pages. */
 export const EXPORT_DATE_LOCALE_PARAM = 'dateLocale';
@@ -22,6 +29,28 @@ function isSupportedLocale(
     return false;
   }
 }
+
+/**
+ * True when the browser's Intl can't format this locale but date-fns can.
+ * Chrome's Intl has no `km` (Khmer) or `mn` (Mongolian), which the app
+ * supports through date-fns, so those dates must come from date-fns.
+ */
+function isDateFnsOnlyLocale(locale: string | null | undefined): boolean {
+  return (
+    !!locale &&
+    !isSupportedLocale(locale) &&
+    registeredDatePickerLocales.has(locale)
+  );
+}
+
+/** A locale dates can be shown in: through Intl or through date-fns. */
+function isDateLocale(locale: string | null | undefined): locale is string {
+  return isSupportedLocale(locale) || isDateFnsOnlyLocale(locale);
+}
+
+setDateFnsOnlyLocaleResolver(locale =>
+  isDateFnsOnlyLocale(locale) ? dateFnsLocales[locale] : undefined,
+);
 
 function browserLocales(): readonly string[] {
   if (typeof navigator === 'undefined') {
@@ -54,15 +83,15 @@ export function resolveDateLocale(
   // Languages without their own `date_locale` inherit English's via fallback
   // (or via copied English keys for sidecar-only locales); ignore that.
   const translated = i18n.t('date_locale', { lng: language });
-  if (isSupportedLocale(translated) && !/^en(-|$)/i.test(translated)) {
+  if (isDateLocale(translated) && !/^en(-|$)/i.test(translated)) {
     return translated;
   }
-  return isSupportedLocale(language) ? language : ENGLISH_FALLBACK_DATE_LOCALE;
+  return isDateLocale(language) ? language : ENGLISH_FALLBACK_DATE_LOCALE;
 }
 
 function dateLocaleFromUrl(search: string): string | null {
   const fromUrl = new URLSearchParams(search).get(EXPORT_DATE_LOCALE_PARAM);
-  return isSupportedLocale(fromUrl) ? fromUrl : null;
+  return isDateLocale(fromUrl) ? fromUrl : null;
 }
 
 function currentSearch(): string {
@@ -145,9 +174,13 @@ export function useDatePickerLocale(): string {
  * `MM/dd/yyyy` (en-US), `dd/MM/yyyy` (en-GB), `dd.MM.yyyy` (ru),
  * `yyyy.MM.dd` (mn). Field order and separators come from `Intl`, so they
  * match the placeholder exactly and don't depend on which date-fns locales
- * are registered (unregistered ones fall back to en-US formats).
+ * are registered (unregistered ones fall back to en-US formats). Locales only
+ * date-fns supports (e.g. km, mn in Chrome) use the date-fns short pattern.
  */
 export function getNumericDateInputFormat(dateLocale: string): string {
+  if (isDateFnsOnlyLocale(dateLocale)) {
+    return numericDateFnsPattern(dateFnsLocales[dateLocale]);
+  }
   const tokens: Partial<Record<Intl.DateTimeFormatPartTypes, string>> = {
     day: 'dd',
     month: 'MM',
