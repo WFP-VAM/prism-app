@@ -31,6 +31,7 @@ import type {
 } from '../config/types';
 import {
   AdminLevelDataLayerProps,
+  CogLayerProps,
   DataType,
   DateItem,
   DatesPropagation,
@@ -54,6 +55,7 @@ import {
 import { LocalError } from './error-utils';
 import { createEWSDatesArray } from './ews-utils';
 import { fetchWithTimeout } from './fetch-with-timeout';
+import { fetchJsonOrNull } from './fetchJsonOrNull';
 import { queryParamsToString } from './url-utils';
 
 /**
@@ -214,6 +216,7 @@ export function getCoverageForLayerAndDate(
 export type DateCompatibleLayer =
   | AdminLevelDataLayerProps
   | WMSLayerProps
+  | CogLayerProps
   | ImpactLayerProps
   | PointDataLayerProps
   | StaticRasterLayerProps
@@ -229,6 +232,7 @@ export const getPossibleDatesForLayer = (
     case 'point_data':
     case 'static_raster':
     case 'wms':
+    case 'cog':
       // get available dates for the layer and its fallback layers
       // eslint-disable-next-line no-case-declarations
       const { fallbackLayerKeys } = layer as AdminLevelDataLayerProps;
@@ -495,13 +499,14 @@ function getStartAndEndDateFromValidityOrCoverageDefinition(
 
   if (mode === DatesPropagation.DAYS) {
     // If mode is "days", adjust dates directly based on the duration
-    startDate.setDate(startDate.getDate() - (backward || 0));
-    endDate.setDate(endDate.getDate() + (forward || 0));
+    startDate.setUTCDate(startDate.getUTCDate() - (backward || 0));
+    endDate.setUTCDate(endDate.getUTCDate() + (forward || 0));
     // For "dekad" mode, calculate start and end dates based on backward and forward dekads
     // Dekads are 10-day periods, so we adjust dates accordingly
   } else if (mode === DatesPropagation.DEKAD) {
     const DekadStartingDays = [1, 11, 21];
-    const startDayOfTheDekad = startDate.getDate();
+    // Use UTC: 12:00 UTC is already the next day locally at UTC+12 and beyond.
+    const startDayOfTheDekad = startDate.getUTCDate();
     if (!DekadStartingDays.includes(startDayOfTheDekad)) {
       throw Error(
         'publishing day for dekad layers is expected to be 1, 11, 21.',
@@ -515,15 +520,15 @@ function getStartAndEndDateFromValidityOrCoverageDefinition(
     if (forward) {
       const newDekadEndIndex = (dekadStartIndex + forward) % 3;
       const nMonthsForward = Math.floor((dekadStartIndex + forward) / 3);
-      endDate.setDate(DekadStartingDays[newDekadEndIndex]);
-      endDate.setMonth(endDate.getMonth() + nMonthsForward);
-      endDate.setDate(endDate.getDate() - 1);
+      endDate.setUTCDate(DekadStartingDays[newDekadEndIndex]);
+      endDate.setUTCMonth(endDate.getUTCMonth() + nMonthsForward);
+      endDate.setUTCDate(endDate.getUTCDate() - 1);
     }
     if (backward) {
       const newDekadStartIndex: number = (dekadStartIndex - backward + 3) % 3;
       const nMonthsBackward = Math.floor((dekadStartIndex - backward) / 3);
-      startDate.setDate(DekadStartingDays.at(newDekadStartIndex)!);
-      startDate.setMonth(startDate.getMonth() + nMonthsBackward);
+      startDate.setUTCDate(DekadStartingDays.at(newDekadStartIndex)!);
+      startDate.setUTCMonth(startDate.getUTCMonth() + nMonthsBackward);
     }
   } else if (mode === DatesPropagation.SEASON) {
     if (seasons) {
@@ -717,13 +722,16 @@ const localWMSGetLayerDates = async (
  */
 const mapServerDatesToLayerIds = (
   serverDates: Record<string, number[]>,
-  layers: (WMSLayerProps | CompositeLayerProps)[],
+  layers: (WMSLayerProps | CogLayerProps | CompositeLayerProps)[],
 ): Record<LayerKey, ReferenceDateTimestamp[]> =>
   layers.reduce((acc: Record<string, ReferenceDateTimestamp[]>, layer) => {
     const serverLayerName =
       layer.type === 'composite'
         ? (LayerDefinitions[layer.dateLayer] as WMSLayerProps).serverLayerName
         : layer.serverLayerName;
+    if (!serverLayerName) {
+      return acc;
+    }
     const layerDates = serverDates[serverLayerName] as ReferenceDateTimestamp[];
     if (layerDates) {
       // Filter WMS layers by startDate, used for forecast layers in particular.
@@ -774,8 +782,9 @@ export async function preloadLayerDatesForWMS(
   const wcsServerUrls: string[] = get(appConfig, 'serversUrls.wcs', []);
 
   const WCSWMSLayers = Object.values(LayerDefinitions).filter(
-    (layer): layer is WMSLayerProps =>
+    (layer): layer is WMSLayerProps | CogLayerProps | CompositeLayerProps =>
       layer.type === 'wms' ||
+      (layer.type === 'cog' && Boolean(layer.serverLayerName)) ||
       compositeLayersWithDateLayerTypeMap[layer.id] === 'wms',
   );
   const allWMSDates = wmsServerUrls.map(async url => {
@@ -819,15 +828,15 @@ async function fetchPreprocessedDates(): Promise<
     try {
       // preprocessed-layer-dates.json is generated using "yarn preprocess-layers"
       // which runs ./scripts/preprocess-layers.js - preprocessValidityPeriods
-      const response = await fetch(
+      const dates = await fetchJsonOrNull<Record<string, StartEndDate[]>>(
         `data/${safeCountry}/preprocessed-layer-dates.json`,
       );
-      if (!response.ok) {
-        console.error(`HTTP error! status: ${response.status}`);
-        cachedPreprocessedDates = {};
-      }
-      cachedPreprocessedDates = await response.json();
-    } catch (_error) {
+      cachedPreprocessedDates = dates ?? {};
+    } catch (error) {
+      console.error(
+        `Failed to load preprocessed layer dates for ${safeCountry}:`,
+        error,
+      );
       cachedPreprocessedDates = {};
     }
   }
@@ -864,7 +873,10 @@ export const getLayerType = (
   ) {
     return 'staticRasterLayer';
   }
-  if (l.type === 'wms') {
+  if (l.type === 'cog' && l.path) {
+    return 'invalidType';
+  }
+  if (l.type === 'wms' || l.type === 'cog') {
     return 'WMSLayer';
   }
   if (l.type === 'impact') {

@@ -1,0 +1,281 @@
+{
+  "country": "Universal",
+  "multiCountry": true,
+  "universal": true,
+  "enableNavigationDropdown": true,
+  "alertFormActive": false,
+  "serversUrls": {
+    "wms": ["https://api.earthobservation.vam.wfp.org/ows/wms"]
+  },
+  "map": {
+    "boundingBox": [-180, -85, 180, 85],
+    "globeProjection": true,
+    "landingView": {
+      "bounds": [-5, -30, 75, 45],
+      "padding": {
+        "top": 70,
+        "right": 30,
+        "bottom": 150,
+        "left": 425
+      }
+    }
+  },
+  "defaultDisplayBoundaries": [
+    "universal_admin2_boundaries",
+    "universal_admin1_boundaries",
+    "universal_admin0_boundaries"
+  ],
+  "chartLevels": [
+    {
+      "level": "0",
+      "id": "dv_adm0_id",
+      "name": "dv_adm0_name"
+    },
+    {
+      "level": "1",
+      "id": "dv_adm1_id",
+      "name": "dv_adm1_name"
+    },
+    {
+      "level": "2",
+      "id": "dv_adm2_id",
+      "name": "dv_adm2_name"
+    }
+  ],
+  "categories": {
+    "rainfall": {
+      "forecasts": [
+        "daily_rainfall_forecast",
+        "dekad_rainfall_forecast"
+      ],
+      "rainfall_amount": [
+        {
+          "group_title": "Rainfall Aggregate",
+          "activate_all": false,
+          "layers": [
+            {
+              "id": "rainfall_dekad",
+              "label": "10-day",
+              "main": true
+            },
+            {
+              "id": "rainfall_agg_1month",
+              "label": "1-month"
+            },
+            {
+              "id": "rainfall_agg_2month",
+              "label": "2-month"
+            },
+            {
+              "id": "rainfall_agg_3month",
+              "label": "3-month"
+            },
+            {
+              "id": "rainfall_agg_4month",
+              "label": "4-month"
+            },
+            {
+              "id": "rainfall_agg_5month",
+              "label": "5-month"
+            },
+            {
+              "id": "rainfall_agg_6month",
+              "label": "6-month"
+            },
+            {
+              "id": "rainfall_agg_7month",
+              "label": "7-month"
+            },
+            {
+              "id": "rainfall_agg_8month",
+              "label": "8-month"
+            },
+            {
+              "id": "rainfall_agg_9month",
+              "label": "9-month"
+            },
+            {
+              "id": "rainfall_agg_1year",
+              "label": "1-year"
+            }
+          ]
+        }
+      ],
+      "rainfall_anomalies": [
+        {
+          "group_title": "Rainfall Anomaly",
+          "activate_all": false,
+          "layers": [
+            {
+              "id": "rain_anomaly_dekad",
+              "label": "10-day",
+              "main": true
+            },
+            {
+              "id": "rain_anomaly_1month",
+              "label": "1-month"
+            },
+            {
+              "id": "rain_anomaly_2month",
+              "label": "2-month"
+            },
+            {
+              "id": "rain_anomaly_3month",
+              "label": "3-month"
+            },
+            {
+              "id": "rain_anomaly_4month",
+              "label": "4-month"
+            },
+            {
+              "id": "rain_anomaly_5month",
+              "label": "5-month"
+            },
+            {
+              "id": "rain_anomaly_6month",
+              "label": "6-month"
+            },
+            {
+              "id": "rain_anomaly_7month",
+              "label": "7-month"
+            },
+            {
+              "id": "rain_anomaly_8month",
+              "label": "8-month"
+            },
+            {
+              "id": "rain_anomaly_9month",
+              "label": "9-month"
+            },
+            {
+              "id": "rain_anomaly_1year",
+              "label": "1-year"
+            }
+          ]
+        },
+        {
+          "group_title": "SPI",
+          "activate_all": false,
+          "layers": [
+            {
+              "id": "spi_1m",
+              "label": "1-month",
+              "main": true
+            },
+            {
+              "id": "spi_2m",
+              "label": "2-month"
+            },
+            {
+              "id": "spi_3m",
+              "label": "3-month"
+            },
+            {
+              "id": "spi_6m",
+              "label": "6-month"
+            },
+            {
+              "id": "spi_9m",
+              "label": "9-month"
+            },
+            {
+              "id": "spi_1y",
+              "label": "1-year"
+            }
+          ]
+        }
+      ],
+      "dry_periods": ["days_dry", "streak_dry_days"],
+      "extreme_rain_events": [
+        {
+          "group_title": "Number of days of rainfall:",
+          "activate_all": false,
+          "layers": [
+            {
+              "id": "days_heavy_rain",
+              "label": "Heavy (>75th percentile)",
+              "main": true
+            },
+            {
+              "id": "days_intense_rain",
+              "label": "Intense (>90th percentile)",
+              "main": true
+            },
+            {
+              "id": "days_extreme_rain",
+              "label": "Extreme (>95th percentile)",
+              "main": true
+            }
+          ]
+        },
+        {
+          "group_title": "Consecutive days of rainfall:",
+          "activate_all": false,
+          "layers": [
+            {
+              "id": "streak_heavy_rain",
+              "label": "Heavy (>75th percentile)",
+              "main": true
+            },
+            {
+              "id": "streak_intense_rain",
+              "label": "Intense (>90th percentile)",
+              "main": true
+            },
+            {
+              "id": "streak_extreme_rain",
+              "label": "Extreme (>95th percentile)",
+              "main": true
+            }
+          ]
+        }
+      ]
+    },
+    "vegetation": {
+      "vegetation_conditions": ["ndvi_dekad", "ndvi_dekad_anomaly"]
+    },
+    "temperature": {
+      "land_surface_temperature": [
+        "lst_daytime",
+        "lst_nighttime",
+        "lst_anomaly",
+        "lst_amplitude"
+      ]
+    },
+    "water_anomaly": {
+      "water_anomaly_index": [
+        {
+          "group_title": "Water Anomaly Index",
+          "activate_all": false,
+          "layers": [
+            {
+              "id": "monthly_water_anomaly",
+              "label": "Monthly",
+              "main": true
+            },
+            {
+              "id": "2m_water_anomaly",
+              "label": "2-month"
+            },
+            {
+              "id": "3m_water_anomaly",
+              "label": "3-month"
+            },
+            {
+              "id": "4m_water_anomaly",
+              "label": "4-month"
+            },
+            {
+              "id": "5m_water_anomaly",
+              "label": "5-month"
+            },
+            {
+              "id": "6m_water_anomaly",
+              "label": "6-month"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

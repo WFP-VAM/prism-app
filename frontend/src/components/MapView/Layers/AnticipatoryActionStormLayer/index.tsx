@@ -15,8 +15,8 @@ import {
   mapSelector,
 } from 'context/mapStateSlice/selectors';
 import { hidePopup } from 'context/tooltipStateSlice';
-import { Feature, Point } from 'geojson';
-import maplibregl from 'maplibre-gl';
+import { Feature, FeatureCollection, Point } from 'geojson';
+import { LngLatBounds } from 'maplibre-gl';
 import { AAStormTimeSeriesFeature, TimeSeries } from 'prism-common/';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Layer, MapLayerMouseEvent, Source } from 'react-map-gl/maplibre';
@@ -198,7 +198,7 @@ const AnticipatoryActionStormLayer = React.memo(
           // Only adjust zoom if no part of the storm is visible
           if (!isAnyPointVisible) {
             // Calculate the bounds of the storm path
-            const bounds = new maplibregl.LngLatBounds();
+            const bounds = new LngLatBounds();
             allCoordinates.forEach((coord: number[]) => {
               // Ensure coord is a valid [lng, lat] array before extending
               if (
@@ -236,8 +236,8 @@ const AnticipatoryActionStormLayer = React.memo(
     }
 
     // Load all images from the mapping
-    const loadImages = useCallback(() => {
-      loadStormIcons(map, true); // Throw on error for main map
+    const loadImages = useCallback(async () => {
+      await loadStormIcons(map, true); // Throw on error for main map
     }, [map]);
 
     useEffect(() => {
@@ -378,27 +378,27 @@ const AnticipatoryActionStormLayer = React.memo(
 
       return {
         ...boundaryData,
-        features: boundaryData.features
-          .map(feature => {
-            const districtName =
-              feature.properties?.[boundaryLayer.adminLevelLocalNames[1]];
-            const colorInfo = getDistrictColor(districtName, stormData);
+        features: boundaryData.features.flatMap(feature => {
+          const districtName =
+            feature.properties?.[boundaryLayer.adminLevelLocalNames[1]];
+          const colorInfo = getDistrictColor(districtName, stormData);
 
-            if (!colorInfo) {
-              return null;
-            }
+          if (!colorInfo) {
+            return [];
+          }
 
-            return {
+          return [
+            {
               ...feature,
               properties: {
                 ...feature.properties,
                 fillColor: colorInfo.color.background,
                 fillOpacity: colorInfo.opacity,
               },
-            };
-          })
-          .filter(Boolean),
-      };
+            },
+          ];
+        }),
+      } as FeatureCollection;
     }, [boundaryData, stormData]);
 
     if (!boundaryData || !stormData) {

@@ -2,6 +2,7 @@ import { AdminCodeString, LayerType } from 'config/types';
 import type {
   LngLatBounds,
   LngLatBoundsLike,
+  Map as MaplibreMap,
   StyleSpecification,
 } from 'maplibre-gl';
 import React from 'react';
@@ -69,8 +70,11 @@ export interface ExportParams {
   // Toggles
   toggles: MapExportToggles;
 
-  // Admin boundary selection for mask
+  // Admin boundary selection for regional clip
   selectedBoundaries: AdminCodeString[];
+
+  // Requester's IANA time zone for the publication date
+  publicationTimeZone: string | null;
 }
 
 export interface MapExportLayoutProps {
@@ -85,6 +89,9 @@ export interface MapExportLayoutProps {
   footerText: string;
   footerTextSize: number;
   layerDate?: number | string | null; // Date for {date} placeholder substitution in title and footer
+  // IANA time zone for the footer's publication date. Defaults to the local
+  // time zone; batch and scheduled exports pass the requester's.
+  publicationTimeZone?: string | null;
 
   // Logo
   logo?: string;
@@ -109,8 +116,13 @@ export interface MapExportLayoutProps {
   // Optional bounds constraint
   maxBounds?: LngLatBoundsLike;
 
-  // Country mask polygon (computed from selected boundaries)
-  invertedAdminBoundaryLimitPolygon?: GeoJSON.Feature | null;
+  // Admin area clip polygon (computed from selected boundaries)
+  adminAreaClipPolygon?: GeoJSON.Feature<
+    GeoJSON.Polygon | GeoJSON.MultiPolygon
+  > | null;
+
+  /** Admin codes selected for regional mask; empty = full-country mask. */
+  selectedBoundaries?: AdminCodeString[];
 
   // For capturing the rendered output
   printRef?: React.RefObject<HTMLDivElement | null>;
@@ -136,6 +148,9 @@ export interface MapExportLayoutProps {
   // Selected layers to render on the map
   // NOTE: Layer rendering logic must be kept in sync with MapView/Map/index.tsx
   selectedLayers?: LayerType[];
+
+  // Callback when the export map instance is ready (for PMTiles boundary queries)
+  onBaseMapReady?: (map: MaplibreMap) => void;
 
   // Callback for map load (called after all sources are loaded)
   onMapLoad?: (e: any) => void;

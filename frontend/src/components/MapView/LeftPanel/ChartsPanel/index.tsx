@@ -23,7 +23,6 @@ import {
 } from 'components/Common/ChartFormComponents';
 import DownloadCsvButton from 'components/MapView/DownloadCsvButton';
 import { buildCsvFileName, getProperties } from 'components/MapView/utils';
-import { appConfig } from 'config';
 import {
   AdminCodeString,
   AdminLevelType,
@@ -31,12 +30,10 @@ import {
   PanelSize,
   WMSLayerProps,
 } from 'config/types';
-import {
-  getBoundaryLayersByAdminLevel,
-  getWMSLayersWithChart,
-} from 'config/utils';
+import { getWMSLayersWithChart } from 'config/utils';
 import { leftPanelTabValueSelector } from 'context/leftPanelStateSlice';
 import { GeoJsonProperties } from 'geojson';
+import { useAdminNameTranslations } from 'hooks/useAdminNameTranslations';
 import { useSafeTranslation } from 'i18n';
 import React, {
   memo,
@@ -47,6 +44,13 @@ import React, {
   useState,
 } from 'react';
 import { useSelector } from 'react-redux';
+import { localizeName, usesAdminNameSidecar } from 'utils/admin-name-utils';
+import {
+  getEffectiveMultiCountry,
+  useEffectiveBoundaryLayer,
+  useEffectiveCountryAdmin0Id,
+} from 'utils/universal-country-admin';
+import { isUniversalDeployment } from 'utils/universal-utils';
 import { useBoundaryData } from 'utils/useBoundaryData';
 
 import {
@@ -74,22 +78,22 @@ const menuProps: Partial<MenuProps> = {
 };
 
 // Chart configuration
-const { multiCountry, countryAdmin0Id } = appConfig;
-const MAX_ADMIN_LEVEL = multiCountry ? 3 : 2;
-const boundaryLayer = getBoundaryLayersByAdminLevel(MAX_ADMIN_LEVEL);
 const chartLayers = getWMSLayersWithChart();
 
-// Resolves the admin area name for a chart level from boundary feature
-// properties. Multi-country deployments use 0-based levels (level 0 = country),
-// single-country deployments use 1-based levels (level 1 = admin 1).
-const getAdminAreaName = (
-  properties: GeoJsonProperties,
-  level: AdminLevelType,
-): string => {
-  const nameKey =
-    boundaryLayer?.adminLevelNames?.[level - (multiCountry ? 0 : 1)];
-  return (nameKey && properties?.[nameKey]) || '';
-};
+// Remount keys must use admin codes. Boundary name fields differ by country
+// (`admin1Name`, `adm1_name`, `Adm1_Name`, …), so name-based keys stay unchanged
+// on a same-level location switch and the old chart can report stale ticks.
+const chartRemountKey = (
+  layerId: string,
+  startDate: number | null | undefined,
+  endDate: number | null | undefined,
+  adminLevel: AdminLevelType,
+  admin0Key: AdminCodeString,
+  admin1Key: AdminCodeString,
+  admin2Key: AdminCodeString,
+  admin3Key: AdminCodeString,
+) =>
+  `${layerId}-${startDate}-${endDate}-${adminLevel}-${admin0Key}-${admin1Key}-${admin2Key}-${admin3Key}`;
 
 // Time constants
 const yearsToFetchDataFor = 5;
@@ -98,7 +102,36 @@ const oneYearInTicks = 34;
 const tabPanelType = Panel.Charts;
 
 const ChartsPanel = memo(() => {
+  const countryAdmin0Id = useEffectiveCountryAdmin0Id();
+  const boundaryLayer = useEffectiveBoundaryLayer();
+  const isUniversal = isUniversalDeployment();
+  const multiCountry = getEffectiveMultiCountry();
   const { data } = useBoundaryData(boundaryLayer.id);
+  const { language, dict } = useAdminNameTranslations();
+
+  // Resolves the admin area name for a chart level from boundary feature
+  // properties. Universal (URL-driven) and multi-country deployments use
+  // 0-based levels (level 0 = country), single-country deployments use 1-based
+  // levels (level 1 = admin 1).
+  const getAdminAreaName = (
+    properties: GeoJsonProperties,
+    level: AdminLevelType,
+  ): string => {
+    const nameIndex = isUniversal || multiCountry ? level : level - 1;
+    const nameKey = boundaryLayer?.adminLevelNames?.[nameIndex];
+    const englishName = (nameKey && properties?.[nameKey]) || '';
+
+    if (language === 'en') {
+      return englishName;
+    }
+
+    if (usesAdminNameSidecar(boundaryLayer)) {
+      return localizeName(englishName, dict);
+    }
+
+    const localKey = boundaryLayer?.adminLevelLocalNames?.[nameIndex];
+    return (localKey && properties?.[localKey]) || englishName;
+  };
   const classes = useStyles();
   const [compareLocations, setCompareLocations] = useState(false);
   const [comparePeriods, setComparePeriods] = useState(false);
@@ -111,6 +144,9 @@ const ChartsPanel = memo(() => {
     '' as AdminCodeString,
   );
   const [admin2Key, setAdmin2Key] = useState<AdminCodeString>(
+    '' as AdminCodeString,
+  );
+  const [admin3Key, setAdmin3Key] = useState<AdminCodeString>(
     '' as AdminCodeString,
   );
   const [selectedAdmin1Area, setSelectedAdmin1Area] = useState('');
@@ -128,6 +164,9 @@ const ChartsPanel = memo(() => {
   const [secondAdmin2Key, setSecondAdmin2Key] = useState<AdminCodeString>(
     '' as AdminCodeString,
   );
+  const [secondAdmin3Key, setSecondAdmin3Key] = useState<AdminCodeString>(
+    '' as AdminCodeString,
+  );
   const [secondSelectedAdmin1Area, setSecondSelectedAdmin1Area] = useState('');
   const [secondSelectedAdmin2Area, setSecondSelectedAdmin2Area] = useState('');
   const [secondAdminLevel, setSecondAdminLevel] = useState<AdminLevelType>(
@@ -137,6 +176,14 @@ const ChartsPanel = memo(() => {
   const [selectedLayerTitles, setSelectedLayerTitles] = useState<
     string[] | any[]
   >([]);
+  // Layers used to grey out areas with no HDC id; all chart layers until the
+  // user picks some.
+  const locationChartLayers = useMemo(() => {
+    const selected = chartLayers.filter(layer =>
+      selectedLayerTitles.includes(layer.title),
+    );
+    return selected.length > 0 ? selected : chartLayers;
+  }, [selectedLayerTitles]);
 
   const [startDate1, setStartDate1] = useState<number | null>(
     new Date().getTime() - oneYearInMs * yearsToFetchDataFor,
@@ -177,16 +224,33 @@ const ChartsPanel = memo(() => {
     setChartMaxDateRange(['', '']);
   }
 
-  // Reset slider when charts' date changes
+  // Reset slider whenever the set of displayed charts changes (dates, layers,
+  // locations or compare mode). maxDataTicks and chartMaxDateRange only ever
+  // grow while charts report into them, so stale values from a previous
+  // selection would otherwise slice new datasets at the wrong rows and render
+  // empty charts. Mounted charts re-report because their effects depend on
+  // chartMaxDateRange.
+  const selectedLayersKey = selectedLayerTitles.join('|');
   useEffect(() => {
     resetSlider();
-  }, [startDate1, endDate1]);
-
-  useEffect(() => {
-    if (selectedLayerTitles.length === 0) {
-      resetSlider();
-    }
-  }, [selectedLayerTitles.length]);
+  }, [
+    startDate1,
+    endDate1,
+    selectedLayersKey,
+    compareLocations,
+    adminProperties,
+    secondAdminProperties,
+    adminLevel,
+    admin0Key,
+    admin1Key,
+    admin2Key,
+    admin3Key,
+    secondAdminLevel,
+    secondAdmin0Key,
+    secondAdmin1Key,
+    secondAdmin2Key,
+    secondAdmin3Key,
+  ]);
 
   useEffect(() => {
     const start = maxDataTicks - oneYearInTicks;
@@ -237,16 +301,36 @@ const ChartsPanel = memo(() => {
   );
 
   useEffect(() => {
-    if (!adminProperties && countryAdmin0Id && data) {
-      setAdminProperties(getProperties(data));
+    if (!countryAdmin0Id || !data) {
+      return;
     }
-  }, [adminProperties, data]);
+    if (adminProperties && secondAdminProperties) {
+      return;
+    }
 
-  useEffect(() => {
-    if (!secondAdminProperties && countryAdmin0Id && data) {
-      setSecondAdminProperties(getProperties(data));
+    const properties = isUniversal
+      ? getProperties(
+          data,
+          String(countryAdmin0Id) as AdminCodeString,
+          0 as AdminLevelType,
+        )
+      : getProperties(data);
+
+    if (!adminProperties) {
+      setAdminProperties(properties);
+      setAdminLevel(0 as AdminLevelType);
     }
-  }, [secondAdminProperties, data]);
+    if (!secondAdminProperties) {
+      setSecondAdminProperties(properties);
+      setSecondAdminLevel(0 as AdminLevelType);
+    }
+  }, [
+    adminProperties,
+    secondAdminProperties,
+    countryAdmin0Id,
+    data,
+    isUniversal,
+  ]);
 
   const singleChartFilenamePrefix = React.useMemo(
     () =>
@@ -307,7 +391,16 @@ const ChartsPanel = memo(() => {
           }}
         >
           <ChartSection
-            key={`${chartLayer.id}-${startDate1}-${endDate1}-${adminLevel}-${adminProperties?.admin0Name || ''}-${adminProperties?.admin1Name || ''}-${adminProperties?.admin2Name || ''}`}
+            key={chartRemountKey(
+              chartLayer.id,
+              startDate1,
+              endDate1,
+              adminLevel,
+              admin0Key,
+              admin1Key,
+              admin2Key,
+              admin3Key,
+            )}
             setChartSelectedDateRange={setChartSelectedDateRange}
             setMaxDataTicks={setMaxDataTicks}
             chartMaxDateRange={chartMaxDateRange}
@@ -344,7 +437,16 @@ const ChartsPanel = memo(() => {
                 }}
               >
                 <ChartSection
-                  key={`${layer.id}-${startDate1}-${endDate1}-${adminLevel}-${adminProperties?.admin0Name || ''}-${adminProperties?.admin1Name || ''}-${adminProperties?.admin2Name || ''}`}
+                  key={chartRemountKey(
+                    layer.id,
+                    startDate1,
+                    endDate1,
+                    adminLevel,
+                    admin0Key,
+                    admin1Key,
+                    admin2Key,
+                    admin3Key,
+                  )}
                   chartMaxDateRange={
                     comparePeriods ? undefined : chartMaxDateRange
                   }
@@ -411,7 +513,18 @@ const ChartsPanel = memo(() => {
               }}
             >
               <ChartSection
-                key={`${startDate1}-${endDate1}`}
+                // Remount when the compared location or period changes, as the
+                // main charts do, so the slider reset is not undone.
+                key={chartRemountKey(
+                  layer.id,
+                  comparedStartDate,
+                  comparedEndDate,
+                  comparedAdminLevel,
+                  compareLocations ? secondAdmin0Key : admin0Key,
+                  compareLocations ? secondAdmin1Key : admin1Key,
+                  compareLocations ? secondAdmin2Key : admin2Key,
+                  compareLocations ? secondAdmin3Key : admin3Key,
+                )}
                 chartMaxDateRange={
                   comparePeriods ? undefined : chartMaxDateRange
                 }
@@ -513,6 +626,10 @@ const ChartsPanel = memo(() => {
       ) : null;
     return [locationBox, ...titles, ...zipped];
   }, [
+    admin0Key,
+    admin1Key,
+    admin2Key,
+    admin3Key,
     adminLevel,
     adminProperties,
     chartMaxDateRange,
@@ -524,6 +641,10 @@ const ChartsPanel = memo(() => {
     endDate2,
     maxChartValues,
     minChartValues,
+    secondAdmin0Key,
+    secondAdmin1Key,
+    secondAdmin2Key,
+    secondAdmin3Key,
     secondAdminLevel,
     secondAdminProperties,
     secondSelectedAdmin1Area,
@@ -557,6 +678,9 @@ const ChartsPanel = memo(() => {
     // reset the admin 2 titles
     setAdmin2Key('' as AdminCodeString);
     setSecondAdmin2Key('' as AdminCodeString);
+    // reset the admin 3 titles
+    setAdmin3Key('' as AdminCodeString);
+    setSecondAdmin3Key('' as AdminCodeString);
   }, [posthog]);
 
   const handleOnChangeCompareLocationsSwitch = useCallback(() => {
@@ -680,6 +804,9 @@ const ChartsPanel = memo(() => {
               admin0Key={admin0Key}
               admin1Key={admin1Key}
               admin2Key={admin2Key}
+              admin3Key={admin3Key}
+              countryAdm0Id={countryAdmin0Id}
+              chartLayers={locationChartLayers}
               stacked
               hideLabel={compareLocations}
               onAdmin0Change={(key, properties, level) => {
@@ -694,6 +821,7 @@ const ChartsPanel = memo(() => {
               onAdmin1Change={(key, properties, level) => {
                 setAdmin1Key(key);
                 setAdmin2Key('' as AdminCodeString);
+                setAdmin3Key('' as AdminCodeString);
                 setAdminLevel(level);
                 setAdminProperties(properties);
                 setSelectedAdmin1Area(
@@ -703,11 +831,17 @@ const ChartsPanel = memo(() => {
               }}
               onAdmin2Change={(key, properties, level) => {
                 setAdmin2Key(key);
+                setAdmin3Key('' as AdminCodeString);
                 setAdminLevel(level);
                 setAdminProperties(properties);
                 setSelectedAdmin2Area(
                   key && data ? getAdminAreaName(properties, level) : '',
                 );
+              }}
+              onAdmin3Change={(key, properties, level) => {
+                setAdmin3Key(key);
+                setAdminLevel(level);
+                setAdminProperties(properties);
               }}
             />
           </Box>
@@ -730,6 +864,9 @@ const ChartsPanel = memo(() => {
                 admin0Key={secondAdmin0Key}
                 admin1Key={secondAdmin1Key}
                 admin2Key={secondAdmin2Key}
+                admin3Key={secondAdmin3Key}
+                countryAdm0Id={countryAdmin0Id}
+                chartLayers={locationChartLayers}
                 stacked
                 hideLabel
                 onAdmin0Change={(key, properties, level) => {
@@ -744,6 +881,7 @@ const ChartsPanel = memo(() => {
                 onAdmin1Change={(key, properties, level) => {
                   setSecondAdmin1Key(key);
                   setSecondAdmin2Key('' as AdminCodeString);
+                  setSecondAdmin3Key('' as AdminCodeString);
                   setSecondAdminLevel(level);
                   setSecondAdminProperties(properties);
                   setSecondSelectedAdmin1Area(
@@ -753,11 +891,17 @@ const ChartsPanel = memo(() => {
                 }}
                 onAdmin2Change={(key, properties, level) => {
                   setSecondAdmin2Key(key);
+                  setSecondAdmin3Key('' as AdminCodeString);
                   setSecondAdminLevel(level);
                   setSecondAdminProperties(properties);
                   setSecondSelectedAdmin2Area(
                     key && data ? getAdminAreaName(properties, level) : '',
                   );
+                }}
+                onAdmin3Change={(key, properties, level) => {
+                  setSecondAdmin3Key(key);
+                  setSecondAdminLevel(level);
+                  setSecondAdminProperties(properties);
                 }}
               />
             </Box>

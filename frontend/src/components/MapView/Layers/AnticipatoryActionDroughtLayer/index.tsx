@@ -11,6 +11,7 @@ import {
   AAMarkersSelector,
   AARenderedDistrictsSelector,
   AASelectedDistrictSelector,
+  AAShowPhaseLabelsSelector,
   setAAMarkers,
   setAASelectedDistrict,
   setAAView,
@@ -18,9 +19,10 @@ import {
 import { AAView } from 'context/anticipatoryAction/AADroughtStateSlice/types';
 import {
   calculateAAMarkers,
-  calculateCombinedAAMapData,
+  getAAMapData,
 } from 'context/anticipatoryAction/AADroughtStateSlice/utils';
 import { mapSelector } from 'context/mapStateSlice/selectors';
+import type { Feature, FeatureCollection } from 'geojson';
 import React from 'react';
 import {
   Layer,
@@ -35,6 +37,7 @@ import {
   useMapCallback,
 } from 'utils/map-utils';
 import { useBoundaryData } from 'utils/useBoundaryData';
+import { useClippedFeatureCollection } from 'utils/useClippedFeatureCollection';
 import { useDefaultDate } from 'utils/useDefaultDate';
 
 // Use admin level 2 boundary layer for Anticipatory Action
@@ -61,6 +64,7 @@ const AnticipatoryActionDroughtLayer = React.memo(
     const { selectedWindow } = useSelector(AAFiltersSelector);
     const selectedDistrict = useSelector(AASelectedDistrictSelector);
     const markers = useSelector(AAMarkersSelector);
+    const showPhaseLabels = useSelector(AAShowPhaseLabelsSelector);
 
     useMapCallback(
       'click',
@@ -69,19 +73,10 @@ const AnticipatoryActionDroughtLayer = React.memo(
       onDistrictClick,
     );
 
-    const shouldRenderData = React.useMemo(() => {
-      if (selectedWindow === 'All') {
-        return calculateCombinedAAMapData(renderedDistricts);
-      }
-      if (selectedWindow) {
-        return Object.fromEntries(
-          Object.entries(renderedDistricts[selectedWindow]).map(
-            ([dist, values]) => [dist, values[0]],
-          ),
-        );
-      }
-      return {};
-    }, [renderedDistricts, selectedWindow]);
+    const shouldRenderData = React.useMemo(
+      () => getAAMapData(renderedDistricts, selectedWindow),
+      [renderedDistricts, selectedWindow],
+    );
 
     // Calculate centroids only once per data change
     React.useEffect(() => {
@@ -95,17 +90,17 @@ const AnticipatoryActionDroughtLayer = React.memo(
     }, [data, dispatch, renderedDistricts, selectedWindow]);
 
     const highlightDistrictLine = React.useMemo(
-      () => ({
-        ...data,
+      (): FeatureCollection => ({
+        type: 'FeatureCollection',
         features: [
           data?.features.find(
             f =>
               f.properties?.[boundaryLayer.adminLevelLocalNames[1]] ===
               selectedDistrict,
           ),
-        ].filter(x => x),
+        ].filter((x): x is Feature => x != null),
       }),
-      [data, selectedDistrict],
+      [data, selectedDistrict, boundaryLayer.adminLevelLocalNames],
     );
 
     const coloredDistrictsLayer = React.useMemo(() => {
@@ -139,6 +134,10 @@ const AnticipatoryActionDroughtLayer = React.memo(
       };
     }, [data, shouldRenderData]);
 
+    const clippedColoredDistrictsLayer = useClippedFeatureCollection(
+      coloredDistrictsLayer as any,
+    );
+
     const scalePercent = useAAMarkerScalePercent(map);
 
     const mainLayerBefore = selectedDistrict
@@ -147,25 +146,26 @@ const AnticipatoryActionDroughtLayer = React.memo(
 
     return (
       <>
-        {markers.map(marker => (
-          <Marker
-            key={`marker-${marker.district}`}
-            longitude={marker.longitude}
-            latitude={marker.latitude}
-            anchor="center"
-          >
-            <Tooltip title={marker.district} arrow>
-              <div
-                style={{
-                  transform: `scale(${scalePercent})`,
-                  cursor: 'pointer',
-                }}
-              >
-                {marker.icon}
-              </div>
-            </Tooltip>
-          </Marker>
-        ))}
+        {showPhaseLabels &&
+          markers.map(marker => (
+            <Marker
+              key={`marker-${marker.district}`}
+              longitude={marker.longitude}
+              latitude={marker.latitude}
+              anchor="center"
+            >
+              <Tooltip title={marker.district} arrow>
+                <div
+                  style={{
+                    transform: `scale(${scalePercent})`,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {marker.icon}
+                </div>
+              </Tooltip>
+            </Marker>
+          ))}
         <Source
           id="anticipatory-action-selected"
           type="geojson"
@@ -183,12 +183,12 @@ const AnticipatoryActionDroughtLayer = React.memo(
             }}
           />
         </Source>
-        {coloredDistrictsLayer && (
+        {clippedColoredDistrictsLayer && (
           <Source
             key="anticipatory-action"
             id="anticipatory-action-"
             type="geojson"
-            data={coloredDistrictsLayer}
+            data={clippedColoredDistrictsLayer}
           >
             <Layer
               beforeId={mainLayerBefore}

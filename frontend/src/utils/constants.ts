@@ -24,14 +24,20 @@ export { API_URL };
 export const ANALYSIS_API_URL = `${API_URL}/stats`;
 export const ALERT_API_URL = `${API_URL}/alerts`;
 export const DASHBOARDS_API_URL = `${API_URL}/dashboards`;
+export const AA_DROUGHT_API_URL = `${API_URL}/aa/drought`;
 export const KOBO_API_URL = `${API_URL}/kobo`;
 export const RASTER_API_URL = `${API_URL}/raster_geotiff`;
+export const COG_PRESIGNED_URL_API = `${API_URL}/cog_presigned_url`;
+// TODO(cog-cors): Remove when COGLayer fetches presigned S3 URLs directly.
+export const COG_PROXY_API = `${API_URL}/cog_proxy`;
+export const EXPORT_API_URL = `${API_URL}/export-map`;
 export const EXPORT_MAP_JOBS_API_URL = `${API_URL}/export-map/jobs`;
 export const EXPORT_MAP_SCHEDULES_API_URL = `${API_URL}/export-map/schedules`;
 export const PRISM_WHOAMI_API_URL = `${API_URL}/whoami`;
 export const MAP_EXPORTS_MANAGE_PERMISSION = 'prism.map_exports.manage';
 export const ADMIN_ACCESS_PERMISSION = 'prism.admin.access';
 export const PRISM_SIGN_IN_URL = `${API_URL}/auth/sign-in`;
+export const PRISM_WELCOME_URL = `${API_URL}/auth/welcome`;
 export const PRISM_SIGN_OUT_URL = `${API_URL}/auth/sign-out`;
 
 /** Print-modal batch map layer; distinct from main-app `hazardLayerIds`. */

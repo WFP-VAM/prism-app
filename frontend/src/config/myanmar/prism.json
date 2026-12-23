@@ -1,7 +1,7 @@
 {
   "country": "Myanmar",
   "countryAdmin0Id": 273,
-  "WFPAuthRequired": false,
+  "WFPAuthRequired": true,
   "alertFormActive": false,
   "map": {
     "latitude": 19.467,
@@ -14,14 +14,30 @@
     "district_admin_boundaries",
     "state_admin_boundaries"
   ],
+  "chartLevels": [
+    {
+      "level": "1",
+      "id": "dv_adm1_id"
+    },
+    {
+      "level": "2",
+      "id": "dv_adm2_id"
+    }
+  ],
   "serversUrls": {
-    "wms": ["https://api.earthobservation.vam.wfp.org/ows/wms"]
+    "wms": [
+      "https://api.earthobservation.vam.wfp.org/ows/wms"
+    ]
   },
   "categories": {
     "floods": {
       "floods": ["flood_extent"]
     },
     "rainfall": {
+      "forecasts": [
+        "daily_rainfall_forecast",
+        "dekad_rainfall_forecast"
+      ],
       "rainfall_amount": [
         {
           "group_title": "Rainfall aggregate",
@@ -222,7 +238,6 @@
     },
     "exposure": {
       "population": ["total_pop"],
-      "conflict": ["conflict_fatalities", "conflict_type"],
       "historical_climate_exposure": [
         "population_exposed_historical_river_floods",
         "population_exposed_historical_storm_surge"

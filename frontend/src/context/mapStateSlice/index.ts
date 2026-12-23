@@ -1,5 +1,6 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { BoundaryRelationsDict } from 'components/Common/BoundaryDropdown/utils';
+import { usesGlobeProjection } from 'components/MapView/Map/utils';
 import { LayerKey, LayerType } from 'config/types';
 import { LayerDefinitions } from 'config/utils';
 import {
@@ -31,6 +32,8 @@ export type MapState = {
   loadingLayerIds: LayerKey[];
   boundaryRelationData: BoundaryRelationsDict;
   title?: string;
+  /** Runtime override for globe vs mercator; defaults from map.globeProjection config. */
+  globeProjectionEnabled: boolean;
 };
 
 // Maplibre's map type contains some kind of cyclic dependency that causes an infinite loop in immers's change
@@ -47,6 +50,7 @@ const initialState: MapState = {
   layersData: [],
   loadingLayerIds: [],
   boundaryRelationData: {},
+  globeProjectionEnabled: usesGlobeProjection(),
 };
 
 const getTypeOrder = (layer: LayerType) => {
@@ -69,11 +73,13 @@ export const layerOrdering = (a: LayerType, b: LayerType) => {
       | 'boundary'
       | 'composite'
       | 'wms'
+      | 'cog'
       | 'admin_level_data'
       | 'pattern_admin_level_data'
       | 'impact'
       | 'point_data'
       | 'geojson_polygon'
+      | 'pmtiles_vector'
       | 'polygon'
       | 'static_raster'
       | 'anticipatory_action_drought'
@@ -82,6 +88,7 @@ export const layerOrdering = (a: LayerType, b: LayerType) => {
   } = {
     point_data: 0,
     geojson_polygon: 1,
+    pmtiles_vector: 1,
     polygon: 2,
     boundary: 3,
     pattern_admin_level_data: 4,
@@ -89,6 +96,7 @@ export const layerOrdering = (a: LayerType, b: LayerType) => {
     impact: 6,
     composite: 6,
     wms: 7,
+    cog: 7,
     static_raster: 8,
     anticipatory_action_drought: 9,
     anticipatory_action_storm: 10,
@@ -106,11 +114,17 @@ export const mapStateSlice = createSlice({
   initialState,
   reducers: {
     addLayer: ({ layers, ...rest }, { payload }: PayloadAction<LayerType>) => {
-      const layersToAdd = payload?.group?.activateAll
-        ? Object.values(LayerDefinitions).filter(l =>
-            payload?.group?.layers?.map(layer => layer.id).includes(l.id),
-          )
-        : [payload];
+      const layersToAdd = (
+        payload?.group?.activateAll
+          ? Object.values(LayerDefinitions).filter(l =>
+              payload?.group?.layers?.map(layer => layer.id).includes(l.id),
+            )
+          : [payload]
+      ).map(l => ({
+        ...l,
+        // Keep group on companions so remove/opacity/activateAll stay consistent.
+        ...(payload.group ? { group: payload.group } : {}),
+      }));
 
       // TODO: something is wrong with the types imported by 'maplibre-gl' in config/types.ts
       //  @ts-ignore
@@ -173,6 +187,14 @@ export const mapStateSlice = createSlice({
       boundaryRelationData: payload,
     }),
 
+    setGlobeProjectionEnabled: (
+      state,
+      { payload }: PayloadAction<boolean>,
+    ) => ({
+      ...state,
+      globeProjectionEnabled: payload,
+    }),
+
     dismissError: (
       { errors, ...rest },
       { payload }: PayloadAction<string>,
@@ -225,6 +247,7 @@ export const {
   setMap,
   removeLayerData,
   setBoundaryRelationData,
+  setGlobeProjectionEnabled,
 } = mapStateSlice.actions;
 
 export default mapStateSlice.reducer;

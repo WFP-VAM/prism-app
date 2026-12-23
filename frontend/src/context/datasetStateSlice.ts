@@ -1,6 +1,6 @@
 import { createAsyncThunk, createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { ChartType, DatasetField } from 'config/types';
-import { orderBy } from 'lodash';
+import { orderBy, uniqBy } from 'lodash';
 import { getFormattedDate, getTimeInMilliseconds } from 'utils/date-utils';
 import {
   EWSSensorData,
@@ -19,7 +19,7 @@ import type { AppDispatch, CreateAsyncThunkTypes, RootState } from './store';
 import { TableData } from './tableStateSlice';
 
 export type EWSParams = {
-  externalId: string;
+  locationId: number;
   triggerLevels: EWSTriggerLevels;
   baseUrl: string;
 };
@@ -130,13 +130,13 @@ export const loadEWSDataset = async (
   params: EWSDataPointsRequestParams,
   dispatch: AppDispatch,
 ): Promise<TableData> => {
-  const { date, externalId, triggerLevels, baseUrl } = params;
+  const { date, locationId, triggerLevels, baseUrl } = params;
 
   const dataPoints: EWSSensorData[] = await fetchEWSDataPointsByLocation(
     baseUrl,
     date,
     dispatch,
-    externalId,
+    locationId,
   );
 
   const results: DataItem[] = dataPoints.map(item => {
@@ -293,10 +293,15 @@ export const fetchHDC = async (
 };
 
 // HDC API expects a parameter which depends on the layer
-// rainfall = rfh; ndvi = vim; blended = rfb
+// rainfall = rfh; ndvi = vim; blended = rfb; spi = rxs
 const getVamParam = (serverLayerName: string): string => {
   if (serverLayerName.includes('vim') || serverLayerName.includes('viq')) {
     return 'vim';
+  }
+  // SPI layers, e.g. r1s_dekad, r3s_dekad, rys_dekad
+  const spiLayers = ['r1s', 'r2s', 'r3s', 'r6s', 'r9s', 'rys'];
+  if (spiLayers.some(layer => serverLayerName.includes(`${layer}_dekad`))) {
+    return 'rxs';
   }
   if (serverLayerName.includes('blended')) {
     return 'rfb';
@@ -335,7 +340,13 @@ export const loadAdminBoundaryDataset = async (
     dispatch,
   );
 
-  const tableData = createTableData(results, TableDataFormat.DATE);
+  // The HDC API sometimes returns every date twice for an admin unit (e.g.
+  // Namaacha, Mozambique). Duplicate rows inflate the row count, which the
+  // charts slider uses to slice by index, leaving other charts empty.
+  const tableData = createTableData(
+    uniqBy(results, item => item.date),
+    TableDataFormat.DATE,
+  );
   return new Promise<TableData>(resolve => {
     resolve(tableData);
   });
@@ -397,11 +408,11 @@ export const datasetResultStateSlice = createSlice({
       state,
       { payload }: PayloadAction<EWSParams & { chartTitle: string }>,
     ): DatasetState => {
-      const { externalId, chartTitle, triggerLevels, baseUrl } = payload;
+      const { locationId, chartTitle, triggerLevels, baseUrl } = payload;
 
       return {
         ...state,
-        datasetParams: { externalId, triggerLevels, baseUrl },
+        datasetParams: { locationId, triggerLevels, baseUrl },
         title: chartTitle,
       };
     },

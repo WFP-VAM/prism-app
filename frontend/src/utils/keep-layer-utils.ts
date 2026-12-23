@@ -9,6 +9,18 @@ export const TYPES_ALLOWED_TO_OVERLAP = [
   'static_raster',
 ];
 
+// WMS and STAC-backed COG hazard rasters are mutually exclusive.
+// Path-based (static public) COGs behave like static_raster and may overlap.
+function isRasterHazard(layer: LayerType): boolean {
+  if (layer.type === 'wms') {
+    return true;
+  }
+  if (layer.type === 'cog' && !layer.path) {
+    return true;
+  }
+  return false;
+}
+
 // finds layer's group as defined in "categories" in "prism.json"
 function getLayerGroup(layer: LayerType) {
   let group: MenuGroup | undefined;
@@ -39,6 +51,11 @@ export function keepLayer(layer: LayerType, newLayer: LayerType) {
 
   if (newLayer.type === layer.type && isAnticipatoryActionLayer(layer.type)) {
     return true;
+  }
+
+  // WMS and STAC COG raster hazards cannot overlap (same exclusivity class).
+  if (isRasterHazard(newLayer) && isRasterHazard(layer)) {
+    return false;
   }
 
   // Different types of layers can overlap.

@@ -56,6 +56,43 @@ def test_production_rejects_admin_auth_disabled(
         get_admin_auth_settings.cache_clear()
 
 
+def test_production_rejects_dev_user_id(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PRISM_ENV", "production")
+    monkeypatch.setenv("PRISM_SESSION_SECRET", "0123456789abcdef" * 2)
+    monkeypatch.setenv("PRISM_ADMIN_AUTH_DISABLED", "false")
+    monkeypatch.setenv("PRISM_DEV_USER_ID", "b000000b-0000-4000-8000-00000000000b")
+    get_admin_auth_settings.cache_clear()
+    try:
+        with pytest.raises(ValueError, match="PRISM_DEV_USER_ID"):
+            get_admin_auth_settings()
+    finally:
+        get_admin_auth_settings.cache_clear()
+
+
+def test_dev_user_id_requires_auth_disabled(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("PRISM_ENV", raising=False)
+    monkeypatch.setenv("PRISM_ADMIN_AUTH_DISABLED", "false")
+    monkeypatch.setenv("PRISM_DEV_USER_ID", "b000000b-0000-4000-8000-00000000000b")
+    get_admin_auth_settings.cache_clear()
+    try:
+        with pytest.raises(ValueError, match="PRISM_DEV_USER_ID requires"):
+            get_admin_auth_settings()
+    finally:
+        get_admin_auth_settings.cache_clear()
+
+
+def test_dev_user_id_must_be_uuid(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("PRISM_ENV", raising=False)
+    monkeypatch.setenv("PRISM_ADMIN_AUTH_DISABLED", "true")
+    monkeypatch.setenv("PRISM_DEV_USER_ID", "not-a-uuid")
+    get_admin_auth_settings.cache_clear()
+    try:
+        with pytest.raises(ValueError, match="not a valid UUID"):
+            get_admin_auth_settings()
+    finally:
+        get_admin_auth_settings.cache_clear()
+
+
 def test_get_sign_out_when_admin_auth_disabled_redirects_without_confirm() -> None:
     """conftest sets PRISM_ADMIN_AUTH_DISABLED — sign-out skips the confirm HTML page."""
     client = TestClient(app, base_url=_HTTPS)
@@ -245,15 +282,32 @@ def test_safe_sign_out_next_allows_welcome_path() -> None:
 
 
 def test_welcome_page_renders() -> None:
-    client = TestClient(app, base_url=_HTTPS)
-    r = client.get("/auth/welcome")
+    def _fake_admin_auth_settings():
+        return _oidc_sign_out_test_settings()
+
+    app.dependency_overrides[get_admin_auth_settings] = _fake_admin_auth_settings
+    try:
+        client = TestClient(app, base_url=_HTTPS)
+        r = client.get("/auth/welcome")
+    finally:
+        app.dependency_overrides.pop(get_admin_auth_settings, None)
+
     assert r.status_code == 200
     assert "Welcome" in r.text
-    assert "/auth/sign-in?next=%2Fadmin%2F" in r.text
+    assert "/auth/sign-in?provider=ciam&amp;next=%2Fadmin%2F" in r.text
+    assert ">Sign in</a>" in r.text
 
 
 def test_welcome_page_honors_next_for_sign_in_link() -> None:
-    client = TestClient(app, base_url=_HTTPS)
-    r = client.get("/auth/welcome?next=%2Fadmin%2Flist")
+    def _fake_admin_auth_settings():
+        return _oidc_sign_out_test_settings()
+
+    app.dependency_overrides[get_admin_auth_settings] = _fake_admin_auth_settings
+    try:
+        client = TestClient(app, base_url=_HTTPS)
+        r = client.get("/auth/welcome?next=%2Fadmin%2Flist")
+    finally:
+        app.dependency_overrides.pop(get_admin_auth_settings, None)
+
     assert r.status_code == 200
-    assert "/auth/sign-in?next=%2Fadmin%2Flist" in r.text
+    assert "/auth/sign-in?provider=ciam&amp;next=%2Fadmin%2Flist" in r.text

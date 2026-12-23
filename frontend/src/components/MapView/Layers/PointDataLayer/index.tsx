@@ -29,7 +29,7 @@ import {
   userAuthSelector,
 } from 'context/serverStateSlice';
 import { loadAvailableDatesForLayer } from 'context/serverStateSlice';
-import { Point } from 'geojson';
+import { FeatureCollection, Point } from 'geojson';
 import { geoToH3, h3ToGeoBoundary } from 'h3-js';
 import {
   FillLayerSpecification,
@@ -45,6 +45,7 @@ import { createGoogleFloodDatasetParams } from 'utils/google-flood-utils';
 import { findFeature, getLayerMapId, useMapCallback } from 'utils/map-utils';
 import { getRequestDate } from 'utils/server-utils';
 import { useUrlHistory } from 'utils/url-utils';
+import { useClippedFeatureCollection } from 'utils/useClippedFeatureCollection';
 import { useDefaultDate } from 'utils/useDefaultDate';
 import { useMapState } from 'utils/useMapState';
 
@@ -127,6 +128,8 @@ const PointDataLayer = memo(({ layer, before }: LayersProps) => {
 
   const { data } = layerData || {};
 
+  const clippedData = useClippedFeatureCollection(data);
+
   useEffect(() => {
     if (layer.authRequired && !userAuth) {
       return;
@@ -186,38 +189,31 @@ const PointDataLayer = memo(({ layer, before }: LayersProps) => {
     removeLayerData,
   ]);
 
-  if (!data || !validateLayerDate) {
+  if (!data || !clippedData || !validateLayerDate) {
     return null;
   }
 
   if (layer.hexDisplay) {
-    const finalFeatures =
-      data &&
-      data.features
-        .map(feature => {
-          const point = feature.geometry as Point;
+    const finalFeatures = clippedData.features.flatMap(feature => {
+      const point = feature.geometry as Point;
 
-          // Convert the point to a hexagon
-          const hexagon = geoToH3(
-            point.coordinates[1],
-            point.coordinates[0],
-            6.9, // resolution, adjust as needed
-          );
-          if (!feature?.properties?.F2023_an_1) {
-            return null;
-          }
-          return {
-            ...feature,
-            geometry: {
-              type: 'Polygon',
-              coordinates: [h3ToGeoBoundary(hexagon, true)], // Convert the hexagon to a GeoJSON polygon
-            },
-          };
-        })
-        .filter(Boolean);
+      const hexagon = geoToH3(point.coordinates[1], point.coordinates[0], 6.9);
+      if (!feature?.properties?.F2023_an_1) {
+        return [];
+      }
+      return [
+        {
+          ...feature,
+          geometry: {
+            type: 'Polygon' as const,
+            coordinates: [h3ToGeoBoundary(hexagon, true)],
+          },
+        },
+      ];
+    });
 
-    const filteredData = {
-      ...data,
+    const filteredData: FeatureCollection = {
+      type: 'FeatureCollection',
       features: finalFeatures,
     };
 
@@ -235,7 +231,7 @@ const PointDataLayer = memo(({ layer, before }: LayersProps) => {
 
   if (layer.adminLevelDisplay) {
     return (
-      <Source data={data} type="geojson">
+      <Source data={clippedData} type="geojson">
         <Layer
           id={layerId}
           type="fill"
@@ -255,7 +251,7 @@ const PointDataLayer = memo(({ layer, before }: LayersProps) => {
   const iconShape: IconShape = (layer.iconShape || 'point') as IconShape;
 
   return (
-    <Source data={data} type="geojson">
+    <Source data={clippedData} type="geojson">
       <Layer
         beforeId={before}
         id={layerId}

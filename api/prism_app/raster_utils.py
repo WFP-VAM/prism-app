@@ -2,6 +2,7 @@
 
 import logging
 import os
+import shutil
 import subprocess
 
 import rasterio
@@ -10,6 +11,7 @@ from prism_app.timer import timed
 from rasterio.warp import CRS, Resampling, calculate_default_transform, reproject
 
 from .models import FilePath
+from .validation import validate_mask_calc_expr
 
 logger = logging.getLogger(__name__)
 
@@ -23,27 +25,52 @@ def gdal_calc(
     nodata="0",
 ):
     """Utility function to run gdal_calc between two rasters."""
-    gdal_calc_path = os.path.join("/usr/bin/", "gdal_calc.py")
+    gdal_calc_path = shutil.which("gdal_calc.py") or "/usr/bin/gdal_calc.py"
+    if not os.path.isfile(gdal_calc_path):
+        raise FileNotFoundError(
+            f"gdal_calc.py not found (looked up via PATH and {gdal_calc_path})"
+        )
 
     # Add a proper default for the calculation expression
-    calc_expr = calc_expr or "A*(B==1)"
+    calc_expr = validate_mask_calc_expr(calc_expr or "A*(B==1)")
 
-    # Generate string of process.
-    gdal_calc_str = '{0} -A {1} -B {2} --outfile={3} --calc="{4}" --NoDataValue={5} --extent=intersect --overwrite > /dev/null'
-    gdal_calc_process = gdal_calc_str.format(
+    # argv, not a shell string. "=" form so a leading "-" in the expression
+    # stays a value. stdout matches the previous "> /dev/null".
+    cmd = [
         gdal_calc_path,
-        input_file_path,
-        mask_file_path,
-        output_file_path,
-        calc_expr,
-        nodata,
+        "-A",
+        str(input_file_path),
+        "-B",
+        str(mask_file_path),
+        f"--outfile={output_file_path}",
+        f"--calc={calc_expr}",
+        f"--NoDataValue={nodata}",
+        "--extent=intersect",
+        "--overwrite",
+    ]
+
+    logger.debug("Calling gdal_calc.py: %s", cmd)
+    # Capture child output instead of letting gdal_calc print a full traceback
+    # on recoverable pixel-size mismatch (#1502). Attach stderr to the raised
+    # error so unrecovered failures (e.g. the post-reprojection retry) stay
+    # diagnosable.
+    result = subprocess.run(
+        cmd,
+        shell=False,
+        capture_output=True,
+        text=True,
+        check=False,
     )
-
-    logger.debug("Calling gdal_calc.py...")
-    logger.debug(gdal_calc_process)
-
-    # TODO - secure call input or remove shell=True
-    subprocess.check_call(str(gdal_calc_process), shell=True)
+    if result.returncode != 0:
+        detail = (result.stderr or result.stdout or "").strip()
+        if detail:
+            logger.debug("gdal_calc stderr: %s", detail)
+        # Put GDAL text in the exception message: CalledProcessError.__str__
+        # omits stderr, and the post-reprojection retry must stay diagnosable.
+        message = f"gdal_calc.py failed with exit {result.returncode}"
+        if detail:
+            message = f"{message}:\n{detail}"
+        raise RuntimeError(message)
 
 
 @timed

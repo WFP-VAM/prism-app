@@ -9,6 +9,7 @@ import {
   AvailableDates,
   BoundaryLayerProps,
   checkRequiredKeys,
+  CogLayerProps,
   CompositeLayerProps,
   Dashboard,
   DateItem,
@@ -17,6 +18,7 @@ import {
   LayerKey,
   LayersMap,
   LayerType,
+  PmtilesVectorLayerProps,
   PointDataLayerProps,
   ReportType,
   StaticRasterLayerProps,
@@ -110,6 +112,21 @@ export const getLayerByKey = (layerKey: LayerKey): LayerType => {
         return definition;
       }
       return throwInvalidLayer();
+    case 'cog':
+      if (!checkRequiredKeys(CogLayerProps, definition, true)) {
+        return throwInvalidLayer();
+      }
+      // Direct public COG (`path`) or STAC lookup (`collection` + `serverLayerName`).
+      if (
+        !definition.path &&
+        !(definition.collection && definition.serverLayerName)
+      ) {
+        console.error(
+          `COG layer ${definition.id} needs path or collection+server_layer_name.`,
+        );
+        return throwInvalidLayer();
+      }
+      return definition;
     case 'admin_level_data':
       if (checkRequiredKeys(AdminLevelDataLayerProps, definition, true)) {
         if (typeof (definition.adminLevel as unknown) !== 'number') {
@@ -162,6 +179,11 @@ export const getLayerByKey = (layerKey: LayerKey): LayerType => {
       return throwInvalidLayer();
     case 'geojson_polygon':
       if (!checkRequiredKeys(GeojsonDataLayerProps, definition, true)) {
+        return throwInvalidLayer();
+      }
+      return definition;
+    case 'pmtiles_vector':
+      if (!checkRequiredKeys(PmtilesVectorLayerProps, definition, true)) {
         return throwInvalidLayer();
       }
       return definition;
@@ -335,9 +357,14 @@ export function getBoundaryLayersByAdminLevel(adminLevel?: number) {
   return getBoundaryLayerSingleton();
 }
 
-export const isPrimaryBoundaryLayer = (layer: BoundaryLayerProps) =>
-  (layer.type === 'boundary' && layer.isPrimary) ||
-  layer.id === getBoundaryLayerSingleton().id;
+// Deepest boundary layer shown in the Go To / region dropdowns, used to build
+// the relation tree. Skips hideInGoTo layers to avoid the dense admin3 dataset.
+export function getRelationSourceBoundaryLayer(): BoundaryLayerProps {
+  const displayed = getDisplayBoundaryLayers();
+  return (
+    displayed.find(layer => !layer.hideInGoTo) ?? getBoundaryLayerSingleton()
+  );
+}
 
 export function getWMSLayersWithChart(): WMSLayerProps[] {
   return Object.values(LayerDefinitions).filter(

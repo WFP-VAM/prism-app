@@ -4,18 +4,9 @@
     "path": "data/ecuador/ecu_admbnda_adm2.json",
     "opacity": 0.8,
     "admin_code": "ADM2_PCODE",
-    "admin_level_codes": [
-      "ADM1_PCODE",
-      "ADM2_PCODE"
-    ],
-    "admin_level_names": [
-      "ADM1_ES",
-      "ADM2_ES"
-    ],
-    "admin_level_local_names": [
-      "ADM1_ES",
-      "ADM2_ES"
-    ],
+    "admin_level_codes": ["ADM1_PCODE", "ADM2_PCODE"],
+    "admin_level_names": ["ADM1_ES", "ADM2_ES"],
+    "admin_level_local_names": ["ADM1_ES", "ADM2_ES"],
     "styles:": {
       "fill": {
         "fill-opacity": 0
@@ -32,15 +23,9 @@
     "path": "data/ecuador/ecu_admbnda_adm1.json",
     "opacity": 0.8,
     "admin_code": "ADM1_PCODE",
-    "admin_level_codes": [
-      "ADM1_PCODE"
-    ],
-    "admin_level_names": [
-      "ADM1_ES"
-    ],
-    "admin_level_local_names": [
-      "ADM1_ES"
-    ],
+    "admin_level_codes": ["ADM1_PCODE"],
+    "admin_level_names": ["ADM1_ES"],
+    "admin_level_local_names": ["ADM1_ES"],
     "styles:": {
       "fill": {
         "fill-opacity": 0
@@ -51,21 +36,6 @@
         "line-opacity": 0.8
       }
     }
-  },
-  "spi_1m": {
-    "legend": "spi_6m"
-  },
-  "spi_3m": {
-    "legend": "spi_6m"
-  },
-  "spi_6m": {
-    "legend": "spi_6m"
-  },
-  "spi_9m": {
-    "legend": "spi_6m"
-  },
-  "spi_1y": {
-    "legend": "spi_6m"
   },
   "rain_anomaly_dekad": {
     "legend_text": "10-day precipitation anomaly compared to the long term average. Derived from CHIRPS (UCSB Climate Hazards Group)",

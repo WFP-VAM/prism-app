@@ -1,7 +1,7 @@
 import {
-  CircularProgress,
   FormControl,
   InputLabel,
+  MenuItem,
   Select,
   Theme,
   useMediaQuery,
@@ -13,16 +13,17 @@ import {
   setIsSelectionMode,
   setSelectedBoundaries as setSelectedBoundariesRedux,
 } from 'context/mapSelectionLayerStateSlice';
+import { useCountryIso } from 'context/useCountryIso';
+import { useAdminNameTranslations } from 'hooks/useAdminNameTranslations';
 import { useSafeTranslation } from 'i18n';
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { resolveAdminAreaRefs } from 'utils/adminAreaSelection';
+import { getDisplayBoundaryLayersForIso3 } from 'utils/universal-utils';
 import { useBoundaryData } from 'utils/useBoundaryData';
 
 import BoundaryDropdownOptions from './BoundaryDropdownOptions';
 import { BoundaryDropdownProps, TIMEOUT_ANIMATION_DELAY } from './utils';
-
-const boundaryLayer = getBoundaryLayerSingleton();
 
 /**
  * This component allows you to give the user the ability to select several admin_boundary cells.
@@ -40,15 +41,35 @@ export function SimpleBoundaryDropdown({
   multiple = true,
   ...rest
 }: BoundaryDropdownProps) {
-  const { i18n: i18nLocale } = useSafeTranslation();
+  const { t, i18n: i18nLocale } = useSafeTranslation();
+  const { dict: adminNameDict } = useAdminNameTranslations();
+  const { iso3 } = useCountryIso();
   const [search, setSearch] = React.useState('');
+
+  const boundaryLayer = useMemo(
+    () =>
+      getDisplayBoundaryLayersForIso3(iso3).filter(
+        layer => !layer.hideInGoTo,
+      )[0] ?? getBoundaryLayerSingleton(),
+    [iso3],
+  );
 
   const { data } = useBoundaryData(boundaryLayer.id);
 
   if (!data) {
-    // padding is used to make sure the loading spinner doesn't shift the menu size
     return (
-      <CircularProgress size={24} color="inherit" style={{ padding: '2px' }} />
+      <FormControl {...rest}>
+        <InputLabel>{labelMessage}</InputLabel>
+        <Select
+          style={{ color: 'black' }}
+          disabled
+          displayEmpty
+          value=""
+          renderValue={() => t('Loading boundaries')}
+        >
+          <MenuItem disabled>{t('Loading boundaries')}</MenuItem>
+        </Select>
+      </FormControl>
     );
   }
 
@@ -74,6 +95,7 @@ export function SimpleBoundaryDropdown({
             data,
             boundaryLayer,
             i18nLocale,
+            adminNameDict,
           )
             .map(ref => ref.name)
             .join(', ')

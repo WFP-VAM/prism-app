@@ -18,20 +18,26 @@ import {
   Tooltip,
   Typography,
 } from '@material-ui/core';
-import { Cancel, GetApp } from '@material-ui/icons';
+import { Cancel, FileCopy, GetApp } from '@material-ui/icons';
 import ToggleButton from '@material-ui/lab/ToggleButton';
 import ToggleButtonGroup from '@material-ui/lab/ToggleButtonGroup';
 import Switch from 'components/Common/Switch';
 import { AspectRatio } from 'components/MapExport/types';
 import { SimpleBoundaryDropdown } from 'components/MapView/Layers/BoundaryDropdown';
-import { LayerKey } from 'config/types';
+import { LayerKey, Panel } from 'config/types';
+import {
+  AAShowPhaseLabelsSelector,
+  setAAShowPhaseLabels,
+} from 'context/anticipatoryAction/AADroughtStateSlice';
+import { leftPanelTabValueSelector } from 'context/leftPanelStateSlice';
 import { cyanBlue } from 'muiTheme';
 import React, { useContext, useEffect, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import { useLocation } from 'react-router-dom';
 import {
   BATCH_MAP_LAYER_URL_KEY,
   MAP_EXPORT_MAX_URLS_PER_REQUEST,
-  PRISM_SIGN_IN_URL,
+  PRISM_WELCOME_URL,
 } from 'utils/constants';
 
 import { useSafeTranslation } from '../../../i18n';
@@ -299,6 +305,10 @@ function PrintConfig() {
   const { jobs: activeBatchJobs } = useBatchMapExportJobsState();
   const { dismissBatchMapExportJob } = useBatchMapExportJobsActions();
   const { printConfig } = useContext(PrintConfigContext);
+  const dispatch = useDispatch();
+  const isDroughtAA =
+    useSelector(leftPanelTabValueSelector) === Panel.AnticipatoryActionDrought;
+  const showPhaseLabels = useSelector(AAShowPhaseLabelsSelector);
   const [isPrismAuthenticated, setIsPrismAuthenticated] = useState(false);
   const [canManageSchedules, setCanManageSchedules] = useState(false);
   const [scheduleSessionStatus, setScheduleSessionStatus] =
@@ -371,6 +381,7 @@ function PrintConfig() {
     setFooterTextSize,
     download,
     downloadBatch,
+    copyBatchMapUrls,
     isDownloading,
     defaultFooterText,
     selectedBoundaries,
@@ -416,7 +427,7 @@ function PrintConfig() {
         location.pathname
       }?${params.toString()}`;
       window.location.assign(
-        `${PRISM_SIGN_IN_URL}?next=${encodeURIComponent(returnUrl)}`,
+        `${PRISM_WELCOME_URL}?next=${encodeURIComponent(returnUrl)}`,
       );
       return;
     }
@@ -633,6 +644,17 @@ function PrintConfig() {
           </div>
         </SectionToggle>
 
+        {/* AA drought phase labels */}
+        {isDroughtAA && (
+          <SectionToggle
+            title={t('Phase Labels')}
+            expanded={showPhaseLabels}
+            handleChange={({ target }) =>
+              dispatch(setAAShowPhaseLabels(Boolean(target.checked)))
+            }
+          />
+        )}
+
         {/* Legend */}
         <SectionToggle
           title={t('Legend')}
@@ -738,41 +760,64 @@ function PrintConfig() {
         {/* Batch Maps */}
         {shouldEnableBatchMaps && (
           <Box className={classes.batchMapsSection}>
-            <SectionToggle
-              title={t('Create a sequence of maps')}
-              expanded={toggles.batchMapsVisibility}
-              disabled={shouldShowMultiLayerWarning}
-              tooltip={t(
-                shouldShowMultiLayerWarning
-                  ? 'Select one layer at a time to create a sequence of maps'
-                  : 'Selecting this option will apply the template above to create multiple maps over a time period of your choice.',
+            <Box className={classes.batchMapsHeader}>
+              <Box className={classes.batchMapsToggle}>
+                <SectionToggle
+                  title={t('Create a sequence of maps')}
+                  expanded={toggles.batchMapsVisibility}
+                  disabled={shouldShowMultiLayerWarning}
+                  tooltip={t(
+                    shouldShowMultiLayerWarning
+                      ? 'Select one layer at a time to create a sequence of maps'
+                      : 'Selecting this option will apply the template above to create multiple maps over a time period of your choice.',
+                  )}
+                  handleChange={() => {
+                    const willBeEnabled = !toggles.batchMapsVisibility;
+
+                    if (willBeEnabled && !titleText.includes('{date}')) {
+                      // Append date placeholder
+                      setTitleText(prev => `${prev}${DATE_PLACEHOLDER_SUFFIX}`);
+                    } else if (
+                      !willBeEnabled &&
+                      titleText.endsWith(DATE_PLACEHOLDER_SUFFIX)
+                    ) {
+                      // Remove date placeholder suffix
+                      setTitleText(prev =>
+                        prev.slice(0, -DATE_PLACEHOLDER_SUFFIX.length),
+                      );
+                    }
+
+                    if (!willBeEnabled) {
+                      setCreateScheduledMaps(false);
+                    }
+
+                    setToggles(prev => ({
+                      ...prev,
+                      batchMapsVisibility: willBeEnabled,
+                    }));
+                  }}
+                />
+              </Box>
+              {toggles.batchMapsVisibility && (
+                <Tooltip
+                  title={t('Copy batch map settings')}
+                  arrow
+                  placement="top"
+                  classes={{ tooltip: classes.tooltip }}
+                >
+                  <button
+                    type="button"
+                    aria-label={t('Copy batch map settings')}
+                    className={classes.batchMapsCopyButton}
+                    onClick={() => {
+                      void copyBatchMapUrls();
+                    }}
+                  >
+                    <FileCopy fontSize="small" />
+                  </button>
+                </Tooltip>
               )}
-              handleChange={() => {
-                const willBeEnabled = !toggles.batchMapsVisibility;
-
-                if (willBeEnabled && !titleText.includes('{date}')) {
-                  // Append date placeholder
-                  setTitleText(prev => `${prev}${DATE_PLACEHOLDER_SUFFIX}`);
-                } else if (
-                  !willBeEnabled &&
-                  titleText.endsWith(DATE_PLACEHOLDER_SUFFIX)
-                ) {
-                  // Remove date placeholder suffix
-                  setTitleText(prev =>
-                    prev.slice(0, -DATE_PLACEHOLDER_SUFFIX.length),
-                  );
-                }
-
-                if (!willBeEnabled) {
-                  setCreateScheduledMaps(false);
-                }
-
-                setToggles(prev => ({
-                  ...prev,
-                  batchMapsVisibility: willBeEnabled,
-                }));
-              }}
-            />
+            </Box>
             <SectionToggle
               title={t('Create maps for future data')}
               expanded={createScheduledMaps}
@@ -1112,6 +1157,30 @@ const useStyles = makeStyles((theme: Theme) =>
     batchMapsSection: {
       display: 'flex',
       flexDirection: 'column',
+    },
+    batchMapsHeader: {
+      display: 'flex',
+      alignItems: 'center',
+      width: '100%',
+    },
+    batchMapsToggle: {
+      flex: 1,
+      minWidth: 0,
+    },
+    batchMapsCopyButton: {
+      marginLeft: 'auto',
+      display: 'inline-flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: 8,
+      border: 'none',
+      background: 'transparent',
+      color: 'rgba(0, 0, 0, 0.54)',
+      cursor: 'pointer',
+      '&:hover': {
+        color: 'rgba(0, 0, 0, 0.87)',
+        backgroundColor: 'rgba(0, 0, 0, 0.04)',
+      },
     },
     batchMapsForm: {
       paddingTop: '10px',

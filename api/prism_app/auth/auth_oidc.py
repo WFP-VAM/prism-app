@@ -13,6 +13,7 @@ import jwt
 from authlib.integrations.base_client.errors import OAuthError
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse, Response
+from prism_app.allowed_hosts import is_frontend_host, log_untrusted_host
 from prism_app.auth.access_pages import (
     access_denied_response,
     oidc_session_interrupted_response,
@@ -22,11 +23,16 @@ from prism_app.auth.access_pages import (
     welcome_response,
 )
 from prism_app.auth.admin_settings import (
+    DEFAULT_OIDC_PROVIDER_ID,
+    PROVIDER_CIAM,
+    PROVIDER_ENTRA,
     AdminAuthSettings,
+    OidcProviderConfig,
     get_admin_auth_settings,
     log_oidc_configuration_blocked,
 )
 from prism_app.auth.deps import (
+    PRISM_SESSION_AUTH_PROVIDER,
     PRISM_SESSION_SIGN_OUT_CSRF,
     PRISM_SESSION_SIGN_OUT_NEXT,
     clear_oidc_state_cookie,
@@ -50,7 +56,6 @@ from prism_app.auth.prism_auth_service import (
     is_active,
     touch_last_login,
 )
-from prism_app.utils import EXPORT_ALLOWED_DOMAINS, is_domain_allowed
 
 logger = logging.getLogger(__name__)
 
@@ -59,6 +64,33 @@ _OIDC_NOT_CONFIGURED_DETAIL = "OIDC is not configured for this deployment."
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 AUTH_WELCOME_PATH = "/auth/welcome"
+
+_WELCOME_SIGN_IN_LABELS = {
+    PROVIDER_CIAM: "Partner sign-in (CIAM)",
+    PROVIDER_ENTRA: "Staff sign-in (Entra ID)",
+}
+
+
+def _welcome_sign_in_options(
+    settings: AdminAuthSettings, sign_in_next: str
+) -> list[dict[str, str]]:
+    providers = list(settings.oidc_providers().values())
+    multiple = len(providers) > 1
+    options: list[dict[str, str]] = []
+    for provider in providers:
+        if multiple:
+            label = _WELCOME_SIGN_IN_LABELS.get(
+                provider.provider_id,
+                f"Sign in ({provider.display_name})",
+            )
+        else:
+            label = "Sign in"
+        href = (
+            f"/auth/sign-in?provider={quote(provider.provider_id, safe='')}"
+            f"&next={quote(sign_in_next, safe='')}"
+        )
+        options.append({"label": label, "href": href})
+    return options
 
 
 def _cookie_params(settings: AdminAuthSettings) -> dict:
@@ -101,7 +133,7 @@ def _consume_sign_out_csrf(request: Request, submitted: str | None) -> bool:
 
 
 def _is_allowed_frontend_redirect_origin(origin: str) -> bool:
-    """True when origin hostname matches map-export allowlist (plus localhost)."""
+    """True when origin hostname is a PRISM frontend (plus localhost)."""
     p = urlparse(origin)
     if p.scheme not in ("http", "https") or not p.netloc:
         return False
@@ -110,9 +142,10 @@ def _is_allowed_frontend_redirect_origin(origin: str) -> bool:
         return False
     if hostname in ("localhost", "127.0.0.1", "::1"):
         return True
-    if not EXPORT_ALLOWED_DOMAINS:
-        return False
-    return is_domain_allowed(hostname, EXPORT_ALLOWED_DOMAINS)
+    if is_frontend_host(hostname):
+        return True
+    log_untrusted_host("login-redirect", hostname)
+    return False
 
 
 def _is_frontend_print_modal_return(norm_path: str, query: str) -> bool:
@@ -127,7 +160,7 @@ def _safe_next(next_raw: str | None, default: str = "/admin/") -> str:
     """Resolve post-login redirect: same host only, no protocol-relative or path traversal escapes.
 
     ``/admin`` (and subpaths) and ``/access-not-configured`` are allowed for the
-    admin app. For the React app, only hostnames in ``EXPORT_ALLOWED_DOMAINS``
+    admin app. For the React app, only PRISM frontend hostnames (prism_app/allowed_hosts.py)
     (plus localhost) may receive the print-modal return intent.
     """
     if not next_raw:
@@ -229,11 +262,51 @@ def _signed_out_callback_url(request: Request) -> str:
     return f"{str(request.base_url).rstrip('/')}/auth/signed-out"
 
 
+def _session_auth_provider(request: Request) -> str:
+    raw = request.session.get(PRISM_SESSION_AUTH_PROVIDER)
+    if isinstance(raw, str) and raw.strip():
+        return raw.strip()
+    return DEFAULT_OIDC_PROVIDER_ID
+
+
+def _resolve_oidc_provider(
+    settings: AdminAuthSettings, provider_id: str | None
+) -> OidcProviderConfig:
+    providers = settings.oidc_providers()
+    if not providers:
+        raise HTTPException(status_code=503, detail=_OIDC_NOT_CONFIGURED_DETAIL)
+    key = (provider_id or DEFAULT_OIDC_PROVIDER_ID).strip().lower()
+    provider = providers.get(key)
+    if provider is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Unknown or unconfigured identity provider: {key}",
+        )
+    return provider
+
+
 def _perform_sign_out(
     request: Request, settings: AdminAuthSettings, return_to: str
 ) -> Response:
-    """Clear PRISM auth cookies; redirect to CIAM end_session when OIDC is enabled and configured."""
-    if settings.admin_auth_disabled or not settings.oidc_configured:
+    """Clear PRISM auth cookies; redirect to the session provider's end_session when configured."""
+    if settings.admin_auth_disabled:
+        r = RedirectResponse(url=return_to, status_code=303)
+        clear_prism_auth_cookies(request, r, settings)
+        return r
+
+    providers = settings.oidc_providers()
+    if not providers:
+        r = RedirectResponse(url=return_to, status_code=303)
+        clear_prism_auth_cookies(request, r, settings)
+        return r
+
+    provider_id = _session_auth_provider(request)
+    provider = providers.get(provider_id)
+    if provider is None:
+        logger.warning(
+            "Sign-out: session provider %r no longer configured; local logout only",
+            provider_id,
+        )
         r = RedirectResponse(url=return_to, status_code=303)
         clear_prism_auth_cookies(request, r, settings)
         return r
@@ -246,6 +319,7 @@ def _perform_sign_out(
         or _signed_out_callback_url(request)
     )
     dest = build_rp_initiated_logout_url(
+        provider,
         settings,
         hint_stripped if hint_stripped else None,
         state=logout_state,
@@ -262,12 +336,15 @@ async def oidc_sign_in(
     request: Request,
     settings: Annotated[AdminAuthSettings, Depends(get_admin_auth_settings)],
     next_url: Annotated[str | None, Query(alias="next")] = None,
+    provider: Annotated[str | None, Query()] = None,
 ) -> Response:
     if settings.admin_auth_disabled:
         return RedirectResponse(url="/admin/", status_code=303)
-    if not settings.oidc_configured:
+    if not settings.oidc_providers():
         log_oidc_configuration_blocked(settings, where="GET /auth/sign-in")
         raise HTTPException(status_code=503, detail=_OIDC_NOT_CONFIGURED_DETAIL)
+
+    oidc_provider = _resolve_oidc_provider(settings, provider)
 
     state_plain = secrets.token_urlsafe(32)
     nonce = secrets.token_urlsafe(32)
@@ -280,10 +357,11 @@ async def oidc_sign_in(
             "nonce": nonce,
             "next": next_path,
             "code_verifier": code_verifier,
+            "provider": oidc_provider.provider_id,
         },
     )
     authorize = build_authorize_url(
-        settings,
+        oidc_provider,
         state_plain,
         nonce,
         code_verifier=code_verifier,
@@ -307,7 +385,7 @@ async def oidc_callback(
 ) -> Response:
     if settings.admin_auth_disabled:
         return RedirectResponse(url="/admin/", status_code=303)
-    if not settings.oidc_configured:
+    if not settings.oidc_providers():
         log_oidc_configuration_blocked(settings, where="GET /auth/callback")
         raise HTTPException(status_code=503, detail=_OIDC_NOT_CONFIGURED_DETAIL)
 
@@ -338,10 +416,19 @@ async def oidc_callback(
     nonce = state_claims["nonce"]
     code_verifier = state_claims["code_verifier"]
     next_path = state_claims.get("next") or "/admin/"
+    provider_id = state_claims.get("provider") or DEFAULT_OIDC_PROVIDER_ID
+
+    try:
+        oidc_provider = _resolve_oidc_provider(settings, str(provider_id))
+    except HTTPException:
+        logger.warning("OIDC callback provider %r not configured", provider_id)
+        r = oidc_session_interrupted_response()
+        clear_prism_auth_cookies(request, r, settings)
+        return r
 
     try:
         tokens = await exchange_code_for_tokens(
-            settings, code, code_verifier=code_verifier
+            oidc_provider, code, code_verifier=code_verifier
         )
     except OAuthError as exc:
         err = getattr(exc, "error", None) or ""
@@ -380,7 +467,7 @@ async def oidc_callback(
 
     try:
         claims = verify_id_token(
-            settings,
+            oidc_provider,
             id_token,
             nonce=nonce,
             access_token=tokens.get("access_token"),
@@ -394,7 +481,12 @@ async def oidc_callback(
     ciam_sub = claims["sub"]
     eng = request.app.state.admin_engine
     try:
-        user, codes = ensure_user_for_oidc(eng, ciam_sub=ciam_sub, claims=claims)
+        user, codes = ensure_user_for_oidc(
+            eng,
+            auth_provider=oidc_provider.provider_id,
+            ciam_sub=ciam_sub,
+            claims=claims,
+        )
     except ValueError as exc:
         logger.warning(
             "OIDC user provisioning refused (bad subject): %s",
@@ -423,7 +515,12 @@ async def oidc_callback(
     touch_last_login(eng, user.id)
 
     request.session.clear()
-    set_prism_session_user(request, user_id=user.id, ciam_sub=user.ciam_sub)
+    set_prism_session_user(
+        request,
+        user_id=user.id,
+        ciam_sub=user.ciam_sub,
+        auth_provider=oidc_provider.provider_id,
+    )
 
     if not codes:
         r = RedirectResponse(url="/access-not-configured", status_code=303)
@@ -439,11 +536,13 @@ async def oidc_callback(
 
 @router.get("/welcome")
 def oidc_welcome(
+    settings: Annotated[AdminAuthSettings, Depends(get_admin_auth_settings)],
     next_url: Annotated[str | None, Query(alias="next")] = None,
 ) -> Response:
     sign_in_next = _safe_next(next_url, default="/admin/")
-    sign_in_href = f"/auth/sign-in?next={quote(sign_in_next, safe='')}"
-    return welcome_response(sign_in_href=sign_in_href)
+    return welcome_response(
+        sign_in_options=_welcome_sign_in_options(settings, sign_in_next)
+    )
 
 
 @router.get("/signed-out", name="oidc_signed_out")
@@ -473,7 +572,7 @@ def oidc_sign_out_confirm(
     next_url: Annotated[str | None, Query(alias="next")] = None,
 ) -> Response:
     return_to = _safe_sign_out_next(next_url)
-    if settings.admin_auth_disabled or not settings.oidc_configured:
+    if settings.admin_auth_disabled or not settings.oidc_providers():
         return _perform_sign_out(request, settings, return_to)
     csrf = secrets.token_urlsafe(32)
     request.session[PRISM_SESSION_SIGN_OUT_CSRF] = csrf
@@ -487,7 +586,7 @@ def oidc_sign_out_post(
     settings: Annotated[AdminAuthSettings, Depends(get_admin_auth_settings)],
     csrf_token: Annotated[str | None, Form()] = None,
 ) -> Response:
-    if settings.oidc_configured and not settings.admin_auth_disabled:
+    if settings.oidc_providers() and not settings.admin_auth_disabled:
         csrf = csrf_token.strip() if csrf_token else None
         if not _consume_sign_out_csrf(request, csrf):
             return sign_out_csrf_failed_response()

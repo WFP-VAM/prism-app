@@ -25,6 +25,8 @@ export type ScheduleExportQueryParams = {
   selectedBoundaries?: string[];
   /** Export page locale (see ``EXPORT_LANGUAGE_PARAM`` / ExportView). */
   language?: string;
+  /** Requester's IANA time zone for the publication date. */
+  timeZone?: string;
 };
 
 export type ScheduleAdminArea = {
@@ -83,7 +85,16 @@ export async function createMapExportSchedule(
   });
   const text = await response.text();
   if (!response.ok) {
-    throw new Error(text || `HTTP ${response.status}`);
+    let message = text || `HTTP ${response.status}`;
+    try {
+      const parsed = JSON.parse(text) as { detail?: string };
+      if (typeof parsed.detail === 'string') {
+        message = parsed.detail;
+      }
+    } catch {
+      // keep raw body
+    }
+    throw new Error(message);
   }
   return JSON.parse(text) as MapExportScheduleCreateResponse;
 }

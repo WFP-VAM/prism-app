@@ -1,8 +1,8 @@
 {
   "country": "Mozambique",
   "defaultLanguage": "en",
-  "anticipatoryActionDroughtUrl": "https://data.earthobservation.vam.wfp.org/public-share/aa/aa_probabilities_triggers_moz.csv",
-  "anticipatoryActionDroughtStagingUrl": "https://data.earthobservation.vam.wfp.org/public-share/aa/staging/aa_probabilities_triggers_moz.csv",
+  "anticipatoryActionDroughtUrl": "https://hip-workshop-sharing-public-eu-central-1-485262375119.s3.eu-central-1.amazonaws.com/anticipatory-action/moz/prism/aa_probabilities_triggers_moz.csv",
+  "anticipatoryActionDroughtPreviewUrl": "https://hip-workshop-sharing-public-eu-central-1-485262375119.s3.eu-central-1.amazonaws.com/anticipatory-action/moz/prism/staging/aa_probabilities_triggers_moz.csv",
   "anticipatoryActionStormUrl": "https://data.earthobservation.vam.wfp.org/public-share/aa/ts/outputs/latest.json.",
   "anticipatoryActionFloodUrl": "https://data.earthobservation.vam.wfp.org/public-share/aa/flood/moz/dates.json",
   "header": {
@@ -20,6 +20,16 @@
     "admin_boundaries",
     "admin2_boundaries",
     "admin1_boundaries"
+  ],
+  "chartLevels": [
+    {
+      "level": "1",
+      "id": "dataviz_adm1_id"
+    },
+    {
+      "level": "2",
+      "id": "dataviz_adm2_id"
+    }
   ],
   "serversUrls": {
     "wms": ["https://api.earthobservation.vam.wfp.org/ows/wms"]
@@ -178,8 +188,7 @@
       ],
       "forecasts": [
         "daily_rainfall_forecast",
-        "dekad_rainfall_forecast",
-        "dekad_rainfall_anomaly_forecast"
+        "dekad_rainfall_forecast"
       ],
       "global_rainfall_products": [
         {
@@ -326,8 +335,29 @@
         }
       ]
     },
+    "water_anomaly": {
+      "drought_conditions": [
+        "monthly_water_anomaly",
+        "2m_water_anomaly",
+        "3m_water_anomaly",
+        "4m_water_anomaly",
+        "5m_water_anomaly",
+        "6m_water_anomaly"
+      ],
+      "water_anomaly_index": [
+        "monthly_water_anomaly_full",
+        "2m_water_anomaly_full",
+        "3m_water_anomaly_full",
+        "4m_water_anomaly_full",
+        "5m_water_anomaly_full",
+        "6m_water_anomaly_full"
+      ]
+    },
     "vegetation": {
-      "vegetation_conditions": ["ndvi_dekad", "ndvi_dekad_anomaly"]
+      "vegetation_conditions": [
+        "ndvi_dekad",
+        "ndvi_dekad_anomaly"
+      ]
     },
     "temperature": {
       "INAM_air_temperature": [

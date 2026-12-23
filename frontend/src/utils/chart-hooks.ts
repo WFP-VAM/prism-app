@@ -10,7 +10,8 @@ import {
   LayerKey,
   WMSLayerProps,
 } from 'config/types';
-import { getBoundaryLayersByAdminLevel, LayerDefinitions } from 'config/utils';
+import { LayerDefinitions } from 'config/utils';
+import { selectAdminNameDict } from 'context/adminNameTranslationStateSlice';
 import {
   AdminBoundaryRequestParams,
   CHART_DATA_PREFIXES,
@@ -21,20 +22,28 @@ import {
   availableDatesSelector,
   loadAvailableDatesForLayer,
 } from 'context/serverStateSlice';
+import type { RootState } from 'context/store';
 import { TableData } from 'context/tableStateSlice';
 import { GeoJsonProperties } from 'geojson';
 import { isEnglishLanguageSelected, useSafeTranslation } from 'i18n';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import {
+  getActiveAdminNameLanguage,
+  getAdminNameDictForLanguage,
+} from 'utils/admin-name-utils';
 import { getChartAdminBoundaryParams } from 'utils/admin-utils';
+import { getChartAdminCode } from 'utils/chart-admin-code';
 import { getLatestPeriodRange, getTimeInMilliseconds } from 'utils/date-utils';
 import { getPossibleDatesForLayer } from 'utils/server-utils';
+import {
+  getEffectiveMultiCountry,
+  useEffectiveBoundaryLayer,
+  useEffectiveCountryAdmin0Id,
+} from 'utils/universal-country-admin';
+import { isUniversalDeployment } from 'utils/universal-utils';
 
 import { useBoundaryData } from './useBoundaryData';
-
-const { multiCountry, countryAdmin0Id } = appConfig;
-const MAX_ADMIN_LEVEL = multiCountry ? 3 : 2;
-const boundaryLayer = getBoundaryLayersByAdminLevel(MAX_ADMIN_LEVEL);
 
 // Default date range: last 1 year
 const yearsToFetchDataFor = 1;
@@ -64,6 +73,7 @@ export function adminUnitIdFromKeys(
   admin2Key: AdminCodeString,
   level: AdminLevelType,
 ): string | undefined {
+  const multiCountry = isUniversalDeployment() || getEffectiveMultiCountry();
   if (level === 2 && admin2Key) {
     return String(admin2Key);
   }
@@ -90,6 +100,7 @@ export function deriveAdminKeysFromProperties(
   admin1Key: AdminCodeString;
   admin2Key: AdminCodeString;
 } {
+  const multiCountry = isUniversalDeployment() || getEffectiveMultiCountry();
   const empty = '' as AdminCodeString;
   const admin0CodeField = adminLevelCodes[0];
   const admin1CodeField = adminLevelCodes[multiCountry ? 1 : 0];
@@ -154,6 +165,8 @@ export interface UseChartFormReturn {
 export const useChartForm = (
   options: UseChartFormOptions = {},
 ): UseChartFormReturn => {
+  const countryAdmin0Id = useEffectiveCountryAdmin0Id();
+  const boundaryLayer = useEffectiveBoundaryLayer();
   const {
     initialChartLayerId,
     initialStartDate,
@@ -247,7 +260,7 @@ export const useChartForm = (
         data: boundaryDataResult.data,
         date: Date.now(),
       };
-    }, [boundaryDataResult.data]);
+    }, [boundaryDataResult.data, boundaryLayer]);
 
   // Derived values
   const selectedChartLayer = useMemo(
@@ -312,7 +325,7 @@ export const useChartForm = (
       return;
     }
     setAdminProperties(getProperties(boundaryLayerData.data));
-  }, [adminProperties, boundaryLayerData]);
+  }, [adminProperties, boundaryLayerData, countryAdmin0Id]);
 
   // Ensure adminLevel matches what's actually selected
   useEffect(() => {
@@ -405,6 +418,8 @@ export interface UseChartDataReturn {
   chartDataset: TableData | undefined;
   isLoading: boolean;
   error: string | undefined;
+  /** True when the selected area has no HDC id at this level; no request is made. */
+  isUnavailable: boolean;
   chartConfig: ChartConfig | null;
   chartTitle: string;
   chartSubtitle: string;
@@ -417,6 +432,7 @@ export interface UseChartDataReturn {
 export const useChartData = (
   options: UseChartDataOptions,
 ): UseChartDataReturn => {
+  const countryAdmin0Id = useEffectiveCountryAdmin0Id();
   const {
     chartLayer,
     adminProperties,
@@ -428,40 +444,73 @@ export const useChartData = (
 
   const dispatch = useDispatch();
   const { i18n: i18nLocale } = useSafeTranslation();
+  const adminNameLanguage = getActiveAdminNameLanguage(i18nLocale);
+  const adminNameDict = getAdminNameDictForLanguage(
+    adminNameLanguage,
+    useSelector((state: RootState) =>
+      selectAdminNameDict(state, adminNameLanguage),
+    ),
+  );
   const [chartDataset, setChartDataset] = useState<TableData | undefined>(
     undefined,
   );
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
 
+  const adminCode = useMemo(
+    () =>
+      chartLayer?.chartData && adminProperties
+        ? getChartAdminCode(
+            chartLayer,
+            adminProperties,
+            adminLevel,
+            countryAdmin0Id,
+          )
+        : undefined,
+    [chartLayer, adminProperties, adminLevel, countryAdmin0Id],
+  );
+
+  // The selected area has no HDC id at this level (e.g. a null dv_adm2_id),
+  // so skip the request rather than letting the stats API fail.
+  const isUnavailable =
+    Boolean(chartLayer?.chartData && adminProperties) &&
+    adminCode === undefined;
+
   const requestParams = useMemo<AdminBoundaryRequestParams | null>(() => {
     if (
       !chartLayer ||
       !adminProperties ||
       !chartLayer.chartData ||
+      adminCode === undefined ||
       startDate === null ||
       endDate === null
     ) {
       return null;
     }
 
-    const params = getChartAdminBoundaryParams(chartLayer, adminProperties);
-    const { levels } = chartLayer.chartData;
-    const levelsDict = Object.fromEntries(levels.map(x => [x.level, x.id]));
-    const adminKey = levelsDict[adminLevel.toString()];
-
-    const { code: adminCode } = params.boundaryProps[adminKey] || {
-      code: appConfig.countryAdmin0Id,
-    };
+    const params = getChartAdminBoundaryParams(
+      chartLayer,
+      adminProperties,
+      adminNameDict,
+    );
 
     return {
       ...params,
       level: adminLevel.toString(),
-      adminCode: adminCode || appConfig.countryAdmin0Id,
+      adminCode,
       startDate,
       endDate,
     };
-  }, [chartLayer, adminProperties, adminLevel, startDate, endDate]);
+  }, [
+    chartLayer,
+    adminProperties,
+    adminLevel,
+    startDate,
+    endDate,
+    adminCode,
+    i18nLocale.resolvedLanguage,
+    adminNameDict,
+  ]);
 
   const fetchData = useCallback(async () => {
     if (!requestParams || !enabled) {
@@ -567,9 +616,10 @@ export const useChartData = (
   ]);
 
   return {
-    chartDataset,
-    isLoading,
-    error,
+    chartDataset: isUnavailable ? undefined : chartDataset,
+    isLoading: isUnavailable ? false : isLoading,
+    error: isUnavailable ? undefined : error,
+    isUnavailable,
     chartConfig,
     chartTitle,
     chartSubtitle,

@@ -4,15 +4,9 @@
     "path": "data/indonesia/idn_bnd_adm1_WFP.json",
     "opacity": 0.8,
     "admin_code": "adm1_source_id",
-    "admin_level_codes": [
-      "adm1_source_id"
-    ],
-    "admin_level_names": [
-      "adm1_name"
-    ],
-    "admin_level_local_names": [
-      "adm1_name"
-    ],
+    "admin_level_codes": ["adm1_source_id"],
+    "admin_level_names": ["adm1_name"],
+    "admin_level_local_names": ["adm1_name"],
     "styles:": {
       "fill": {
         "fill-opacity": 0
@@ -29,18 +23,9 @@
     "path": "data/indonesia/idn_bnd_adm2_WFP.json",
     "opacity": 0.8,
     "admin_code": "adm2_source_id",
-    "admin_level_codes": [
-      "adm1_source_id",
-      "adm2_source_id"
-    ],
-    "admin_level_names": [
-      "adm1_name",
-      "adm2_name"
-    ],
-    "admin_level_local_names": [
-      "adm1_name",
-      "adm2_name"
-    ],
+    "admin_level_codes": ["adm1_source_id", "adm2_source_id"],
+    "admin_level_names": ["adm1_name", "adm2_name"],
+    "admin_level_local_names": ["adm1_name", "adm2_name"],
     "styles:": {
       "fill": {
         "fill-opacity": 0
@@ -54,108 +39,15 @@
   },
   "rain_anomaly_dekad": {
     "title": "CHIRPS 10-day rainfall anomaly",
-    "chart_data": {
-      "fields": [
-        {
-          "key": "rfq",
-          "label": "Rainfall anomaly",
-          "color": "#375692",
-          "minValue": 0,
-          "maxValue": 300
-        },
-        {
-          "key": "rfq_avg",
-          "label": "Normal",
-          "fallback": 100,
-          "pointRadius": 0,
-          "color": "#eb3223"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "adm1_name"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "adm2_name"
-        }
-      ],
-      "type": "line"
-    },
     "legend": "rain_anomaly_dekad"
   },
   "rain_anomaly_1month": {
     "title": "CHIRPS 1-month rainfall anomaly",
-    "chart_data": {
-      "fields": [
-        {
-          "key": "r1q",
-          "label": "Rainfall anomaly",
-          "minValue": 0,
-          "maxValue": 300,
-          "color": "#375692"
-        },
-        {
-          "key": "rfq_avg",
-          "label": "Normal",
-          "fallback": 100,
-          "pointRadius": 0,
-          "color": "#eb3223"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "adm1_name"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "adm2_name"
-        }
-      ],
-      "type": "line"
-    },
     "legend_text": "1-month precipitation anomaly compared to the long term average. Derived from [CHIRPS (UCSB Climate Hazards Group)](https://www.chc.ucsb.edu/data/chirps).",
     "legend": "rain_anomaly_dekad"
   },
   "rain_anomaly_3month": {
     "title": "CHIRPS 3-month rainfall anomaly",
-    "chart_data": {
-      "fields": [
-        {
-          "key": "r3q",
-          "label": "Rainfall anomaly",
-          "minValue": 0,
-          "maxValue": 300,
-          "color": "#375692"
-        },
-        {
-          "key": "rfq_avg",
-          "label": "Normal",
-          "fallback": 100,
-          "pointRadius": 0,
-          "color": "#eb3223"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "adm1_name"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "adm2_name"
-        }
-      ],
-      "type": "line"
-    },
     "legend": "rain_anomaly_dekad"
   },
   "rain_anomaly_6month": {
@@ -171,94 +63,13 @@
     "legend": "rain_anomaly_6month"
   },
   "rainfall_dekad": {
-    "title": "CHIRPS 10-day rainfall estimate (mm)",
-    "chart_data": {
-      "fields": [
-        {
-          "key": "rfh",
-          "label": "Rainfall",
-          "color": "#233f5f"
-        },
-        {
-          "key": "rfh_avg",
-          "label": "Average",
-          "color": "#bdf2e6"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "adm1_name"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "adm2_name"
-        }
-      ],
-      "type": "bar"
-    }
+    "title": "CHIRPS 10-day rainfall estimate (mm)"
   },
   "rainfall_agg_1month": {
-    "title": "CHIRPS 1-month rainfall aggregate",
-    "chart_data": {
-      "fields": [
-        {
-          "key": "r1h",
-          "label": "Rainfall",
-          "color": "#233f5f"
-        },
-        {
-          "key": "r1h_avg",
-          "label": "Average",
-          "color": "#bdf2e6"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "adm1_name"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "adm2_name"
-        }
-      ],
-      "type": "bar"
-    }
+    "title": "CHIRPS 1-month rainfall aggregate"
   },
   "rainfall_agg_3month": {
-    "title": "CHIRPS 3-month rainfall aggregate (mm)",
-    "chart_data": {
-      "fields": [
-        {
-          "key": "r3h",
-          "label": "Rainfall",
-          "color": "#233f5f"
-        },
-        {
-          "key": "r3h_avg",
-          "label": "Average",
-          "color": "#bdf2e6"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "adm1_name"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "adm2_name"
-        }
-      ],
-      "type": "bar"
-    }
+    "title": "CHIRPS 3-month rainfall aggregate (mm)"
   },
   "rainfall_agg_6month": {
     "title": "CHIRPS 6-month rainfall aggregate (mm)"
@@ -269,11 +80,6 @@
   "rainfall_agg_1year": {
     "title": "CHIRPS 1-year rainfall aggregate (mm)"
   },
-  "spi_1m": {},
-  "spi_3m": {},
-  "spi_6m": {},
-  "spi_9m": {},
-  "spi_1y": {},
   "days_dry": {},
   "streak_dry_days": {},
   "days_heavy_rain": {},
@@ -286,68 +92,8 @@
   "streak_heavy_rain": {},
   "streak_intense_rain": {},
   "streak_extreme_rain": {},
-  "ndvi_dekad": {
-    "chart_data": {
-      "fields": [
-        {
-          "key": "vim",
-          "label": "NDVI",
-          "color": "#4eac5b"
-        },
-        {
-          "key": "vim_avg",
-          "label": "Average",
-          "color": "#99ff99"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "adm1_name"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "adm2_name"
-        }
-      ],
-      "type": "line"
-    }
-  },
-  "ndvi_dekad_anomaly": {
-    "chart_data": {
-      "fields": [
-        {
-          "key": "viq",
-          "label": "NDVI anomaly",
-          "minValue": 0,
-          "maxValue": 150,
-          "color": "#5e803f"
-        },
-        {
-          "key": "viq_avg",
-          "label": "Normal",
-          "color": "#eb3223",
-          "pointRadius": 0,
-          "fallback": 100
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "adm1_name"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "adm2_name"
-        }
-      ],
-      "type": "line"
-    }
-  },
+  "ndvi_dekad": {},
+  "ndvi_dekad_anomaly": {},
   "lst_amplitude": {},
   "lst_daytime": {},
   "lst_nighttime": {

@@ -14,21 +14,9 @@
       }
     },
     "admin_code": "admin2Pcod",
-    "admin_level_codes": [
-      "admin0Pcod",
-      "admin1Pcod",
-      "admin2Pcod"
-    ],
-    "admin_level_names": [
-      "admin0Name",
-      "admin1Name",
-      "admin2Name"
-    ],
-    "admin_level_local_names": [
-      "admin0Name",
-      "admin1Name",
-      "admin2Name"
-    ]
+    "admin_level_codes": ["admin0Pcod", "admin1Pcod", "admin2Pcod"],
+    "admin_level_names": ["admin0Name", "admin1Name", "admin2Name"],
+    "admin_level_local_names": ["admin0Name", "admin1Name", "admin2Name"]
   },
   "admin1_boundaries": {
     "type": "boundary",
@@ -45,18 +33,9 @@
       }
     },
     "admin_code": "admin1Pcod",
-    "admin_level_codes": [
-      "admin0Pcod",
-      "admin1Pcod"
-    ],
-    "admin_level_names": [
-      "admin0Name",
-      "admin1Name"
-    ],
-    "admin_level_local_names": [
-      "admin0Name",
-      "admin1Name"
-    ]
+    "admin_level_codes": ["admin0Pcod", "admin1Pcod"],
+    "admin_level_names": ["admin0Name", "admin1Name"],
+    "admin_level_local_names": ["admin0Name", "admin1Name"]
   },
   "admin0_boundaries": {
     "type": "boundary",
@@ -73,243 +52,26 @@
       }
     },
     "admin_code": "admin0Pcod",
-    "admin_level_codes": [
-      "admin0Pcod"
-    ],
-    "admin_level_names": [
-      "admin0Name"
-    ],
-    "admin_level_local_names": [
-      "admin0Name"
-    ]
+    "admin_level_codes": ["admin0Pcod"],
+    "admin_level_names": ["admin0Name"],
+    "admin_level_local_names": ["admin0Name"]
   },
-  "rainfall_dekad": {
-    "chart_data": {
-      "url": "https://api.earthobservation.vam.wfp.org/stats/admin",
-      "fields": [
-        {
-          "key": "rfh",
-          "label": "Rainfall",
-          "color": "#233f5f"
-        },
-        {
-          "key": "rfh_avg",
-          "label": "Average",
-          "color": "#bdf2e6"
-        }
-      ],
-      "levels": [
-        {
-          "level": "0",
-          "id": "dv_adm0_id",
-          "name": "admin0Name"
-        },
-        {
-          "level": "1",
-          "id": "dv_adm1_id",
-          "name": "admin1Name"
-        },
-        {
-          "level": "2",
-          "id": "dv_adm2_id",
-          "name": "admin2Name"
-        }
-      ],
-      "type": "bar"
-    }
-  },
+  "rainfall_dekad": {},
   "rain_anomaly_dekad": {
-    "chart_data": {
-      "url": "https://api.earthobservation.vam.wfp.org/stats/admin",
-      "fields": [
-        {
-          "key": "rfq",
-          "label": "Rainfall anomaly",
-          "color": "#375692",
-          "minValue": 0,
-          "maxValue": 300
-        },
-        {
-          "key": "rfq_avg",
-          "label": "Normal",
-          "fallback": 100,
-          "pointRadius": 0,
-          "color": "#eb3223"
-        }
-      ],
-      "levels": [
-        {
-          "level": "0",
-          "id": "dv_adm0_id",
-          "name": "admin0Name"
-        },
-        {
-          "level": "1",
-          "id": "dv_adm1_id",
-          "name": "admin1Name"
-        },
-        {
-          "level": "2",
-          "id": "dv_adm2_id",
-          "name": "admin2Name"
-        }
-      ],
-      "type": "line"
-    },
     "legend": "rain_anomaly_dekad"
   },
   "rainfall_agg_1month": {
     "title": "1-month rainfall aggregate (mm)",
-    "chart_data": {
-      "url": "https://api.earthobservation.vam.wfp.org/stats/admin",
-      "fields": [
-        {
-          "key": "r1h",
-          "label": "Rainfall",
-          "color": "#233f5f"
-        },
-        {
-          "key": "r1h_avg",
-          "label": "Average",
-          "color": "#bdf2e6"
-        }
-      ],
-      "levels": [
-        {
-          "level": "0",
-          "id": "dv_adm0_id",
-          "name": "admin0Name"
-        },
-        {
-          "level": "1",
-          "id": "dv_adm1_id",
-          "name": "admin1Name"
-        },
-        {
-          "level": "2",
-          "id": "dv_adm2_id",
-          "name": "admin2Name"
-        }
-      ],
-      "type": "bar"
-    },
     "legend_text": "Total aggregate precipitation over a 1-month period, rolling every 10 days. Derived from [CHIRPS (UCSB Climate Hazards Group)](https://www.chc.ucsb.edu/data/chirps)."
   },
   "rain_anomaly_1month": {
     "title": "1-month rainfall anomaly",
-    "chart_data": {
-      "url": "https://api.earthobservation.vam.wfp.org/stats/admin",
-      "fields": [
-        {
-          "key": "r1q",
-          "label": "Rainfall anomaly",
-          "minValue": 0,
-          "maxValue": 300,
-          "color": "#375692"
-        },
-        {
-          "key": "rfq_avg",
-          "label": "Normal",
-          "fallback": 100,
-          "pointRadius": 0,
-          "color": "#eb3223"
-        }
-      ],
-      "levels": [
-        {
-          "level": "0",
-          "id": "dv_adm0_id",
-          "name": "admin0Name"
-        },
-        {
-          "level": "1",
-          "id": "dv_adm1_id",
-          "name": "admin1Name"
-        },
-        {
-          "level": "2",
-          "id": "dv_adm2_id",
-          "name": "admin2Name"
-        }
-      ],
-      "type": "line"
-    },
     "legend": "rain_anomaly_dekad"
   },
   "rainfall_agg_3month": {
-    "chart_data": {
-      "url": "https://api.earthobservation.vam.wfp.org/stats/admin",
-      "fields": [
-        {
-          "key": "r3h",
-          "label": "Rainfall",
-          "color": "#233f5f"
-        },
-        {
-          "key": "r3h_avg",
-          "label": "Average",
-          "color": "#bdf2e6"
-        }
-      ],
-      "levels": [
-        {
-          "level": "0",
-          "id": "dv_adm0_id",
-          "name": "admin0Name"
-        },
-        {
-          "level": "1",
-          "id": "dv_adm1_id",
-          "name": "admin1Name"
-        },
-        {
-          "level": "2",
-          "id": "dv_adm2_id",
-          "name": "admin2Name"
-        }
-      ],
-      "type": "bar"
-    },
     "legend_text": "Total aggregate precipitation over a 3-month period, rolling every 10 days. Derived from [CHIRPS (UCSB Climate Hazards Group)](https://www.chc.ucsb.edu/data/chirps)."
   },
   "rain_anomaly_3month": {
-    "chart_data": {
-      "url": "https://api.earthobservation.vam.wfp.org/stats/admin",
-      "fields": [
-        {
-          "key": "r3q",
-          "label": "Rainfall anomaly",
-          "minValue": 0,
-          "maxValue": 300,
-          "color": "#375692"
-        },
-        {
-          "key": "rfq_avg",
-          "label": "Normal",
-          "fallback": 100,
-          "pointRadius": 0,
-          "color": "#eb3223"
-        }
-      ],
-      "levels": [
-        {
-          "level": "0",
-          "id": "dv_adm0_id",
-          "name": "admin0Name"
-        },
-        {
-          "level": "1",
-          "id": "dv_adm1_id",
-          "name": "admin1Name"
-        },
-        {
-          "level": "2",
-          "id": "dv_adm2_id",
-          "name": "admin2Name"
-        }
-      ],
-      "type": "line"
-    },
     "legend": "rain_anomaly_dekad"
   },
   "rainfall_agg_6month": {
@@ -330,11 +92,6 @@
   "rain_anomaly_1year": {
     "legend": "rain_anomaly_6month"
   },
-  "spi_1m": {},
-  "spi_3m": {},
-  "spi_6m": {},
-  "spi_9m": {},
-  "spi_1y": {},
   "days_dry": {},
   "streak_dry_days": {
     "title": "Longest number of consecutive dry days"
@@ -351,79 +108,8 @@
   },
   "streak_intense_rain": {},
   "streak_extreme_rain": {},
-  "ndvi_dekad": {
-    "chart_data": {
-      "url": "https://api.earthobservation.vam.wfp.org/stats/admin",
-      "fields": [
-        {
-          "key": "vim",
-          "label": "NDVI",
-          "color": "#4eac5b"
-        },
-        {
-          "key": "vim_avg",
-          "label": "Average",
-          "color": "#99ff99"
-        }
-      ],
-      "levels": [
-        {
-          "level": "0",
-          "id": "dv_adm0_id",
-          "name": "admin0Name"
-        },
-        {
-          "level": "1",
-          "id": "dv_adm1_id",
-          "name": "admin1Name"
-        },
-        {
-          "level": "2",
-          "id": "dv_adm2_id",
-          "name": "admin2Name"
-        }
-      ],
-      "type": "line"
-    }
-  },
+  "ndvi_dekad": {},
   "ndvi_dekad_anomaly": {
-    "chart_data": {
-      "url": "https://api.earthobservation.vam.wfp.org/stats/admin",
-      "fields": [
-        {
-          "key": "viq",
-          "label": "NDVI anomaly",
-          "minValue": 0,
-          "maxValue": 150,
-          "color": "#5e803f"
-        },
-        {
-          "key": "viq_avg",
-          "label": "Normal",
-          "color": "#eb3223",
-          "pointRadius": 0,
-          "fallback": 100
-        }
-      ],
-      "levels": [
-        {
-          "level": "0",
-          "id": "dv_adm0_id",
-          "name": "admin0Name"
-        },
-        {
-          "level": "1",
-          "id": "dv_adm1_id",
-          "name": "admin1Name"
-        },
-        {
-          "level": "2",
-          "id": "dv_adm2_id",
-          "name": "admin2Name"
-        }
-      ],
-      "type": "line"
-    },
     "legend_text": "Normalized Difference Vegetation Index (NDVI) anomaly when compared to the long-term average"
   },
   "lst_amplitude": {},
@@ -640,9 +326,7 @@
       "start_date_field": "start_date",
       "end_date_field": "end_date"
     },
-    "fallbackLayerKeys": [
-      "ch_phase_admin1"
-    ],
+    "fallbackLayerKeys": ["ch_phase_admin1"],
     "admin_level": 2,
     "data_field": "calc_ph_admin2",
     "display_source": "legend_label",
@@ -762,9 +446,7 @@
       "start_date_field": "start_date",
       "end_date_field": "end_date"
     },
-    "fallbackLayerKeys": [
-      "ch_pop3_5_admin1"
-    ],
+    "fallbackLayerKeys": ["ch_pop3_5_admin1"],
     "admin_level": 2,
     "data_field": "calc_pop_ph3_5_admin2",
     "display_source": "legend_label",
@@ -883,9 +565,7 @@
       "start_date_field": "start_date",
       "end_date_field": "end_date"
     },
-    "fallbackLayerKeys": [
-      "ch_perc3_5_admin1"
-    ],
+    "fallbackLayerKeys": ["ch_perc3_5_admin1"],
     "admin_level": 2,
     "data_field": "calc_perc_ph3_5_admin2",
     "admin_code": "adm2_pcod2",
@@ -984,9 +664,7 @@
       "2022-06-01",
       "2022-10-01",
       "2023-02-01",
-      "2023-06-01",
-      "2024-02-01",
-      "2024-06-01"
+      "2023-06-01"
     ],
     "validityPeriod": {
       "start_date_field": "start_date",
@@ -996,9 +674,7 @@
     "data_field": "phase_class",
     "display_source": "legend_label",
     "admin_code": "adm2_pcod2",
-    "fallbackLayerKeys": [
-      "ch_idps_phase_admin1"
-    ],
+    "fallbackLayerKeys": ["ch_idps_phase_admin1"],
     "opacity": 0.7,
     "feature_info_props": {
       "start_date": {
@@ -1068,9 +744,7 @@
     "admin_level": 2,
     "data_field": "calc_idps_ph_3_5",
     "admin_code": "adm2_pcod2",
-    "fallbackLayerKeys": [
-      "ch_idps_pop3_5_admin1"
-    ],
+    "fallbackLayerKeys": ["ch_idps_pop3_5_admin1"],
     "opacity": 0.7,
     "feature_info_props": {
       "start_date": {
@@ -1133,9 +807,7 @@
       "start_date_field": "start_date",
       "end_date_field": "end_date"
     },
-    "fallbackLayerKeys": [
-      "ch_idps_perc3_5_admin1"
-    ],
+    "fallbackLayerKeys": ["ch_idps_perc3_5_admin1"],
     "admin_level": 2,
     "data_field": "calc_perc_idp_ph3_5",
     "admin_code": "adm2_pcod2",
@@ -1384,13 +1056,8 @@
     "title": "Urban areas - phase classification",
     "type": "admin_level_data",
     "path": "data/rbd/ch/urb_admin2_{YYYY_MM_DD}.json",
-    "fallbackLayerKeys": [
-      "ch_urban_phase_admin1"
-    ],
-    "dates": [
-      "2022-02-01",
-      "2022-06-01"
-    ],
+    "fallbackLayerKeys": ["ch_urban_phase_admin1"],
+    "dates": ["2022-02-01", "2022-06-01"],
     "validityPeriod": {
       "start_date_field": "start_date",
       "end_date_field": "end_date"
@@ -1417,10 +1084,7 @@
     "title": "Urban areas - phase classification",
     "type": "admin_level_data",
     "path": "data/rbd/ch/urb_admin1_{YYYY_MM_DD}.json",
-    "dates": [
-      "2021-02-01",
-      "2021-06-01"
-    ],
+    "dates": ["2021-02-01", "2021-06-01"],
     "validityPeriod": {
       "start_date_field": "start_date",
       "end_date_field": "end_date"
@@ -1447,13 +1111,8 @@
     "title": "Urban areas - population in phase 3 to 5",
     "type": "admin_level_data",
     "path": "data/rbd/ch/urb_admin2_{YYYY_MM_DD}.json",
-    "fallbackLayerKeys": [
-      "ch_urban_pop3_5_admin1"
-    ],
-    "dates": [
-      "2022-02-01",
-      "2022-06-01"
-    ],
+    "fallbackLayerKeys": ["ch_urban_pop3_5_admin1"],
+    "dates": ["2022-02-01", "2022-06-01"],
     "validityPeriod": {
       "start_date_field": "start_date",
       "end_date_field": "end_date"
@@ -1479,10 +1138,7 @@
     "title": "Urban areas - population in phase 3 to 5",
     "type": "admin_level_data",
     "path": "data/rbd/ch/urb_admin1_{YYYY_MM_DD}.json",
-    "dates": [
-      "2021-02-01",
-      "2021-06-01"
-    ],
+    "dates": ["2021-02-01", "2021-06-01"],
     "validityPeriod": {
       "start_date_field": "start_date",
       "end_date_field": "end_date"
@@ -1508,13 +1164,8 @@
     "title": "Percent of urban population in phase 3 to 5",
     "type": "admin_level_data",
     "path": "data/rbd/ch/urb_admin2_{YYYY_MM_DD}.json",
-    "fallbackLayerKeys": [
-      "ch_urban_perc3_5_admin1"
-    ],
-    "dates": [
-      "2022-02-01",
-      "2022-06-01"
-    ],
+    "fallbackLayerKeys": ["ch_urban_perc3_5_admin1"],
+    "dates": ["2022-02-01", "2022-06-01"],
     "validityPeriod": {
       "start_date_field": "start_date",
       "end_date_field": "end_date"
@@ -1564,10 +1215,7 @@
     "title": "Percent of urban population in phase 3 to 5",
     "type": "admin_level_data",
     "path": "data/rbd/ch/urb_admin1_{YYYY_MM_DD}.json",
-    "dates": [
-      "2021-02-01",
-      "2021-06-01"
-    ],
+    "dates": ["2021-02-01", "2021-06-01"],
     "validityPeriod": {
       "start_date_field": "start_date",
       "end_date_field": "end_date"
@@ -1613,8 +1261,6 @@
     "legend": "ch_perc3_5",
     "legend_text": "Percent of urban population in phase 3 to 5"
   },
-  "daily_rainfall_forecast": {},
-  "dekad_rainfall_forecast": {},
   "crop_changes_2023_2022": {
     "title": "Cropland change analysis (2023 vs 2022)",
     "type": "point_data",
@@ -2150,82 +1796,5 @@
     "opacity": 0.9,
     "legend": "integrated_hotspot_2024",
     "legend_text": "Joint Food Security & Nutrition Hotspot Analysis conducted by WFP, UNICEF, and partners based on SMART surveys and Cadre Harmonisé (CH) & Integrated Food Security Phase Classification (IPC) analyses"
-  },
-  "google_flood_status_at_gauges": {
-    "title": "Current Flood Status (Google AI)",
-    "type": "point_data",
-    "loader": "google_flood",
-    "hex_display": false,
-    "data": "https://prism-api.ovio.org/google-floods/gauges/?region_codes=BF&region_codes=CM&region_codes=TD&region_codes=GH&region_codes=ML&region_codes=MR&region_codes=NE&region_codes=SL&region_codes=CI&region_codes=GN&region_codes=SN&region_codes=GM&region_codes=GW&region_codes=LR&region_codes=TG&region_codes=BJ&region_codes=NG&region_codes=CF",
-    "detail_url": "https://prism-api.ovio.org/google-floods/gauges/forecasts",
-    "data_field": "severity",
-    "data_field_type": "text",
-    "date_url": "https://prism-api.ovio.org/google-floods/dates/?region_codes=BF&region_codes=CM&region_codes=TD&region_codes=GH&region_codes=ML&region_codes=MR&region_codes=NE&region_codes=SL&region_codes=CI&region_codes=GN&region_codes=SN&region_codes=GM&region_codes=GW&region_codes=LR&region_codes=TG&region_codes=BJ&region_codes=NG&region_codes=CF",
-    "opacity": 0.9,
-    "legend_text": "Current flood status at verified gauges. Visit [Google Research](https://sites.research.google/floodforecasting/) about Google's AI Forecasting models.",
-    "legend": "forecast_river_discharge_at_gauges",
-    "feature_info_title": {
-      "siteName": {
-        "type": "text",
-        "template": "Site: {{siteName}}",
-        "visibility": "if-defined"
-      },
-      "riverName": {
-        "type": "text",
-        "template": "River: {{riverName}}",
-        "visibility": "if-defined"
-      },
-      "gaugeId": {
-        "type": "text",
-        "template": "Gauge ID: {{gaugeId}}",
-        "visibility": "if-defined"
-      }
-    },
-    "feature_info_props": {
-      "siteName": {
-        "type": "text",
-        "dataTitle": "Site",
-        "visibility": "if-defined"
-      },
-      "river": {
-        "type": "text",
-        "dataTitle": "River",
-        "visibility": "if-defined"
-      },
-      "severity": {
-        "type": "labelMapping",
-        "dataTitle": "Flood Status",
-        "labelMap": {
-          "EXTREME": "Extreme",
-          "SEVERE": "Danger",
-          "ABOVE_NORMAL": "Warning",
-          "NO_FLOODING": "Normal",
-          "UNKNOWN": "No data"
-        }
-      },
-      "gaugeId": {
-        "type": "text",
-        "dataTitle": "Gauge ID"
-      },
-      "source": {
-        "type": "text",
-        "dataTitle": "Data source"
-      },
-      "issuedTime": {
-        "type": "date",
-        "dataTitle": "Status issued"
-      }
-    }
-  },
-  "google_flood_inundation_maps": {
-    "title": "Inundation Probability Map (Google AI)",
-    "type": "geojson_polygon",
-    "hex_display": false,
-    "data": "https://prism-api.ovio.org/google-floods/inundations/?region_codes=BF&region_codes=CM&region_codes=TD&region_codes=GH&region_codes=ML&region_codes=MR&region_codes=NE&region_codes=SL&region_codes=CI&region_codes=GN&region_codes=SN&region_codes=GM&region_codes=GW&region_codes=LR&region_codes=TG&region_codes=BJ&region_codes=NG&region_codes=CF",
-    "data_field": "level",
-    "data_field_type": "text",
-    "opacity": 1,
-    "legend_text": "Current predicted flood maps. Visit [Google Research](https://sites.research.google/floodforecasting/) about Google's AI Forecasting models.",
-    "legend": "google_flood_inundation_maps"
   }
 }

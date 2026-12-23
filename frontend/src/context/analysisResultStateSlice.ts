@@ -41,9 +41,15 @@ import {
   Geometry,
   Position,
 } from 'geojson';
+import i18n from 'i18next';
 import { get, groupBy as _groupBy, uniq } from 'lodash';
 import { createGetCoverageUrl } from 'prism-common';
 import { isLocalhost } from 'serviceWorker';
+import {
+  getActiveAdminNameLanguage,
+  getLocalizedFullLocationName,
+  usesAdminNameSidecar,
+} from 'utils/admin-name-utils';
 import { getAdminLevelLayer, getAdminNameProperty } from 'utils/admin-utils';
 import {
   AnalysisResult,
@@ -72,6 +78,7 @@ import {
   fetchWMSLayerAsGeoJSON,
   getCoverageForLayerAndDate,
 } from 'utils/server-utils';
+import { getIso3FromPathname } from 'utils/universal-utils';
 import { calculate } from 'utils/zonal-utils';
 
 import { DataRecord } from './layers/admin_level_data';
@@ -249,6 +256,12 @@ const getLabeledColumns = (
   return {};
 };
 
+const getAdminNameDictForAnalysis = (getState: () => RootState) => {
+  const language = getActiveAdminNameLanguage(i18n);
+  const entry = getState().adminNameTranslationState.byLanguage[language];
+  return entry?.status === 'ready' ? entry.dict : undefined;
+};
+
 const generateTableFromApiData = (
   statistics: AllAggregationOperations[],
   aggregateData: AsyncReturnType<typeof fetchApiData>, // data from api
@@ -262,6 +275,7 @@ const generateTableFromApiData = (
   extraColumns: string[],
   key?: string,
   isExposureAnalysisTable: boolean = false,
+  adminNameDict?: Record<string, string>,
 ): TableRow[] => {
   // find the key that will let us reference the names of the bounding boxes.
   // We get the one corresponding to the specific level of baseline, or the first if we fail.
@@ -301,10 +315,16 @@ const generateTableFromApiData = (
       adminLevelNames.slice(0, adminIndex + 1),
       featureBoundary,
     );
-    const localName = getFullLocationName(
-      adminLevelLocalNames.slice(0, adminIndex + 1),
-      featureBoundary,
-    );
+    const localName = usesAdminNameSidecar(adminLayer)
+      ? getLocalizedFullLocationName(
+          adminLevelNames.slice(0, adminIndex + 1),
+          featureBoundary,
+          adminNameDict,
+        )
+      : getFullLocationName(
+          adminLevelLocalNames.slice(0, adminIndex + 1),
+          featureBoundary,
+        );
 
     // we are searching the data of baseline layer to find the data associated with this feature
     // adminKey here refers to a specific feature (could be several) where the data is attached to.
@@ -387,6 +407,11 @@ export type PolygonAnalysisDispatchParams = {
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 const MAX_CACHE_SIZE = 4;
 
+function getAnalysisIso3Suffix(): string {
+  const iso3 = getIso3FromPathname();
+  return iso3 ? `_${iso3}` : '';
+}
+
 export function generateRasterCacheKey(params: AnalysisDispatchParams): string {
   const {
     hazardLayer,
@@ -396,14 +421,14 @@ export function generateRasterCacheKey(params: AnalysisDispatchParams): string {
     threshold,
     exposureValue,
   } = params;
-  return `raster_${hazardLayer.id}_${baselineLayer.id}_${date}_${statistic}_${threshold.above ?? ''}_${threshold.below ?? ''}_${exposureValue.operator}_${exposureValue.value}`;
+  return `raster_${hazardLayer.id}_${baselineLayer.id}_${date}_${statistic}_${threshold.above ?? ''}_${threshold.below ?? ''}_${exposureValue.operator}_${exposureValue.value}${getAnalysisIso3Suffix()}`;
 }
 
 export function generatePolygonCacheKey(
   params: PolygonAnalysisDispatchParams,
 ): string {
   const { hazardLayer, adminLevel, startDate, endDate } = params;
-  return `polygon_${hazardLayer.id}_${adminLevel}_${startDate}_${endDate}`;
+  return `polygon_${hazardLayer.id}_${adminLevel}_${startDate}_${endDate}${getAnalysisIso3Suffix()}`;
 }
 
 const isCacheStale = (timestamp: number): boolean =>
@@ -514,6 +539,8 @@ async function createAPIRequestParams(
 
   // we force group_by to be defined with &
 
+  const iso3Filter = getIso3FromPathname();
+
   const apiRequest: ApiData = {
     geotiff_url: geotiffUrl,
     zones_url: zonesUrl,
@@ -527,6 +554,7 @@ async function createAPIRequestParams(
         ? `${exposureValue?.operator}${exposureValue?.value}`
         : undefined,
     simplify_tolerance: simplifyTolerance,
+    ...(iso3Filter ? { iso3_filter: iso3Filter } : {}),
   };
 
   return apiRequest;
@@ -581,10 +609,13 @@ export const requestAndStoreExposedPopulation = createAsyncThunk<
       params;
 
     const adminBoundaries = getBoundaryLayerSingleton();
+    const iso3 = getIso3FromPathname();
 
     const boundaryData = await boundaryCache.getBoundaryData(
       adminBoundaries,
       api.dispatch,
+      undefined,
+      iso3,
     );
     if (!boundaryData) {
       throw new Error('Boundary Layer not loaded!');
@@ -711,6 +742,7 @@ export const requestAndStoreExposedPopulation = createAsyncThunk<
       [], // no extra columns
       key,
       true,
+      getAdminNameDictForAnalysis(api.getState),
     );
 
     // If a key exists, we are likely running an exposure analysis for storms or earthquakes.
@@ -782,10 +814,13 @@ export const requestAndStoreAnalysis = createAsyncThunk<
     (baselineLayer as AdminLevelDataLayerProps)?.adminLevel ||
     (baselineLayer as BoundaryLayerProps)?.adminLevelCodes?.length;
   const adminBoundaries = getBoundaryLayersByAdminLevel(adminLevel);
+  const iso3 = getIso3FromPathname();
 
   const boundaryData = await boundaryCache.getBoundaryData(
     adminBoundaries,
     api.dispatch,
+    undefined,
+    iso3,
   );
   if (!boundaryData && adminBoundaries.format !== 'pmtiles') {
     throw new Error('Boundary Layer not loaded!');
@@ -887,6 +922,9 @@ export const requestAndStoreAnalysis = createAsyncThunk<
     apiRequest.group_by,
     loadedAndCheckedBaselineData.layerData,
     [], // no extra columns
+    undefined,
+    false,
+    getAdminNameDictForAnalysis(api.getState),
   );
 
   const coverage = getCoverageForLayerAndDate(
@@ -1010,6 +1048,9 @@ export const requestAndStorePolygonAnalysis = createAsyncThunk<
     adminLevelName,
     null, // no baseline layer
     classProperties || [], // extra columns
+    undefined,
+    false,
+    getAdminNameDictForAnalysis(api.getState),
   );
 
   const boundaryId = getAdminLevelLayer(adminLevel).id;

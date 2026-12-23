@@ -15,10 +15,11 @@ import {
 } from '@material-ui/core';
 import { ChevronLeft, ChevronRight } from '@material-ui/icons';
 import SimpleDropdown from 'components/Common/SimpleDropdown';
+import { FloodStatusIcon } from 'components/MapView/LeftPanel/AnticipatoryActionPanel/FloodStatusIcon';
 import { AnticipatoryAction } from 'config/types';
 import { setAAFloodSelectedStation } from 'context/anticipatoryAction/AAFloodStateSlice';
 import {
-  getFloodRiskColor,
+  floodStationKey,
   getFloodRiskSeverity,
 } from 'context/anticipatoryAction/AAFloodStateSlice/utils';
 import { dateRangeSelector } from 'context/mapStateSlice/selectors';
@@ -36,19 +37,49 @@ import StationCharts from './StationCharts';
 const useStyles = makeStyles(() =>
   createStyles({
     container: {
+      // Fixed width so long station names wrap instead of widening the
+      // drawer under the station detail pane, which is placed next to it.
+      width: TABLE_WIDTH + 32,
       padding: '1rem',
-      height: 'calc(100% - 40px)',
+      boxSizing: 'border-box',
+      // Fill the drawer (80vh) and lay out title, table and pagination as a
+      // column so the pagination never sits on top of the table.
+      height: '80vh',
+      display: 'flex',
+      flexDirection: 'column',
     },
     title: {
       marginBottom: '1rem',
       fontWeight: 'bold',
     },
     tableContainer: {
-      maxHeight: '68vh',
+      flex: '1 1 auto',
+      minHeight: 0,
       overflow: 'auto',
     },
     table: {
-      minWidth: TABLE_WIDTH,
+      width: '100%',
+      tableLayout: 'fixed',
+      // Tighter than MUI's default 24px right padding so the status column
+      // has room for longer translations (e.g. Portuguese).
+      '& .MuiTableCell-root': {
+        padding: '6px 8px',
+      },
+      '& .MuiTableCell-root:first-child': {
+        paddingLeft: 16,
+      },
+    },
+    stationColumn: {
+      width: '36%',
+    },
+    dateColumn: {
+      width: 96,
+    },
+    statusLabel: {
+      // Break between phase and level, never inside either one.
+      '& > span': {
+        whiteSpace: 'nowrap',
+      },
     },
     headerCell: {
       backgroundColor: '#f1f1f1', // Gray header background
@@ -81,16 +112,15 @@ const useStyles = makeStyles(() =>
     firstCell: {
       color: `${cyanBlue}`,
       fontWeight: 'bold',
+      overflowWrap: 'anywhere',
     },
     pagination: {
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'space-between',
-      marginTop: '1rem',
+      flexShrink: 0,
+      paddingTop: '0.5rem',
       color: '#666',
-      position: 'absolute',
-      width: '90%',
-      bottom: '10px',
     },
     rowsPerPageContainer: {
       display: 'flex',
@@ -170,8 +200,11 @@ function AnticipatoryActionFloodPanel() {
       return stations;
     }
     const selectedDateKey = new Date(startDate).toISOString().split('T')[0];
-    return stations.filter((station: { station_name: string }) => {
-      const avg = stationSummaryData?.[station.station_name];
+    return stations.filter(station => {
+      const avg =
+        stationSummaryData?.[
+          floodStationKey(station.station_id, station.station_name)
+        ];
       const issueDate = avg?.forecast_issue_date
         ? new Date(avg.forecast_issue_date).toISOString().split('T')[0]
         : null;
@@ -181,13 +214,18 @@ function AnticipatoryActionFloodPanel() {
 
   // Get station data for selected date
   const getStationDataForDate = (station: any) => {
-    const avg = stationSummaryData?.[station.station_name];
+    const avg =
+      stationSummaryData?.[
+        floodStationKey(station.station_id, station.station_name)
+      ];
     if (!avg) {
       return null;
     }
     return {
       time: avg.forecast_issue_date,
       risk_level: avg.trigger_status || 'Not exceeded',
+      floodStatus: avg.floodStatus,
+      phase: avg.phase,
     } as any;
   };
 
@@ -202,7 +240,7 @@ function AnticipatoryActionFloodPanel() {
         case 'date':
           return aData?.time || '';
         case 'risk_level':
-          return getFloodRiskSeverity(aData?.risk_level);
+          return getFloodRiskSeverity(aData?.floodStatus || aData?.risk_level);
         default:
           return '';
       }
@@ -215,7 +253,7 @@ function AnticipatoryActionFloodPanel() {
         case 'date':
           return bData?.time || '';
         case 'risk_level':
-          return getFloodRiskSeverity(bData?.risk_level);
+          return getFloodRiskSeverity(bData?.floodStatus || bData?.risk_level);
         default:
           return '';
       }
@@ -246,7 +284,9 @@ function AnticipatoryActionFloodPanel() {
 
   const selectedStationData = selectedStation
     ? stations.find(
-        (s: { station_name: string }) => s.station_name === selectedStation,
+        station =>
+          floodStationKey(station.station_id, station.station_name) ===
+          selectedStation,
       )
     : undefined;
 
@@ -282,7 +322,9 @@ function AnticipatoryActionFloodPanel() {
         <Table className={classes.table} size="small">
           <TableHead>
             <TableRow>
-              <TableCell className={classes.headerCell}>
+              <TableCell
+                className={`${classes.headerCell} ${classes.stationColumn}`}
+              >
                 <TableSortLabel
                   active={sortField === 'station_name'}
                   direction={
@@ -293,7 +335,9 @@ function AnticipatoryActionFloodPanel() {
                   {t('Gauge station')}
                 </TableSortLabel>
               </TableCell>
-              <TableCell className={classes.headerCell}>
+              <TableCell
+                className={`${classes.headerCell} ${classes.dateColumn}`}
+              >
                 <TableSortLabel
                   active={sortField === 'date'}
                   direction={sortField === 'date' ? sortDirection : 'asc'}
@@ -318,13 +362,21 @@ function AnticipatoryActionFloodPanel() {
               const stationData = getStationDataForDate(station);
               return (
                 <TableRow
-                  key={station.station_name}
+                  key={floodStationKey(
+                    station.station_id,
+                    station.station_name,
+                  )}
                   className={`${classes.row} ${
-                    selectedStation === station.station_name
+                    selectedStation ===
+                    floodStationKey(station.station_id, station.station_name)
                       ? classes.selectedRow
                       : ''
                   }`}
-                  onClick={() => handleRowClick(station.station_name)}
+                  onClick={() =>
+                    handleRowClick(
+                      floodStationKey(station.station_id, station.station_name),
+                    )
+                  }
                 >
                   <TableCell className={classes.firstCell}>
                     {station.station_name || '-'}
@@ -341,21 +393,40 @@ function AnticipatoryActionFloodPanel() {
                           gap: 8,
                         }}
                       >
-                        <Typography>{t(stationData.risk_level)}</Typography>
-                        <span
-                          style={{
-                            display: 'inline-block',
-                            width: 10,
-                            height: 10,
-                            borderRadius: '50%',
-                            backgroundColor: getFloodRiskColor(
-                              stationData.risk_level,
-                            ),
-                          }}
+                        <FloodStatusIcon
+                          phase={stationData.phase}
+                          riskLevel={stationData.risk_level}
+                          size={16}
                         />
+                        <Typography className={classes.statusLabel}>
+                          {stationData.phase ? (
+                            <>
+                              <span>
+                                {t(
+                                  stationData.phase === 'activation'
+                                    ? 'Activation'
+                                    : 'Readiness',
+                                )}{' '}
+                                ·
+                              </span>{' '}
+                              <span>{t(stationData.risk_level)}</span>
+                            </>
+                          ) : (
+                            t(stationData.risk_level)
+                          )}
+                        </Typography>
                       </div>
                     ) : (
-                      <Typography>{t('No data')}</Typography>
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 8,
+                        }}
+                      >
+                        <FloodStatusIcon riskLevel="No data" size={16} />
+                        <Typography>{t('No data')}</Typography>
+                      </div>
                     )}
                   </TableCell>
                 </TableRow>

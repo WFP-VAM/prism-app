@@ -20,9 +20,11 @@ import type { RootState } from './store';
 
 type MapGetter = () => MaplibreMap | undefined;
 
+type OpacityPaintProperty = Parameters<MaplibreMap['setPaintProperty']>[1];
+
 interface OpacityEntry {
   mapLayerId: string;
-  opacityType: string;
+  opacityType: OpacityPaintProperty;
   value: number;
 }
 
@@ -96,7 +98,7 @@ export function getDashboardConfigFromList(
 const getMapLayerOpacityConfig = (
   layerId: LayerType['id'],
   layerType: LayerType['type'] | 'analysis',
-): [string, string] => {
+): [string, OpacityPaintProperty] => {
   switch (layerType) {
     case 'wms':
     case 'static_raster':
@@ -106,6 +108,8 @@ const getMapLayerOpacityConfig = (
     case 'impact':
     case 'geojson_polygon':
       return [getLayerMapId(layerId), 'fill-opacity'];
+    case 'pmtiles_vector':
+      return [getLayerMapId(layerId, 'fill'), 'fill-opacity'];
     case 'point_data':
       if (layerId?.includes('_report')) {
         return [getLayerMapId(layerId), 'fill-opacity'];
@@ -169,6 +173,7 @@ const createMapStateFromConfig = (
     layersData: [],
     loadingLayerIds: [],
     boundaryRelationData: {},
+    globeProjectionEnabled: false,
     opacityMap: initialOpacityMap,
     minMapBounds: mapConfig.minMapBounds || [],
     title: mapConfig.title || '',
@@ -526,11 +531,16 @@ export const dashboardStateSlice = createSlice({
         return state;
       }
 
-      const layersToAdd = layer?.group?.activateAll
-        ? Object.values(LayerDefinitions).filter(l =>
-            layer?.group?.layers?.map(subLayer => subLayer.id).includes(l.id),
-          )
-        : [layer];
+      const layersToAdd = (
+        layer?.group?.activateAll
+          ? Object.values(LayerDefinitions).filter(l =>
+              layer?.group?.layers?.map(subLayer => subLayer.id).includes(l.id),
+            )
+          : [layer]
+      ).map(l => ({
+        ...l,
+        ...(layer.group ? { group: layer.group } : {}),
+      }));
       const filteredLayers = mapState.layers.filter(l => keepLayer(l, layer));
 
       const newLayers =
@@ -708,11 +718,6 @@ export const dashboardStateSlice = createSlice({
       // update map
       if (map.getLayer(mapLayerId) !== undefined && value !== undefined) {
         map.setPaintProperty(mapLayerId, opacityType, value);
-        // force a update of the map style to ensure the change is reflected
-        // see https://github.com/maplibre/maplibre-gl-js/issues/3373
-        // TODO - check if the above issue got resolved from time to time.
-
-        map.style._updateLayer(mapLayerId as any);
       }
 
       if (callback !== undefined) {

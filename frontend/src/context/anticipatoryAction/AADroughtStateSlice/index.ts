@@ -1,10 +1,9 @@
 import { createAsyncThunk, createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { isSingleWindowMode } from 'components/MapView/LeftPanel/AnticipatoryActionPanel/AnticipatoryActionDroughtPanel/utils/countryConfig';
-import { appConfig } from 'config';
+import { appConfig, safeCountry } from 'config';
 import { DateItem } from 'config/types';
 import { AAWindowKeys } from 'config/utils';
 import Papa from 'papaparse';
-import { getCurrentDateTimeForUrl } from 'utils/date-utils';
 import { getAADroughtUrl } from 'utils/url-utils';
 
 import type { CreateAsyncThunkTypes, RootState } from '../../store';
@@ -37,9 +36,12 @@ const initialState: AnticipatoryActionState = {
       Normal: true,
       na: true,
       ny: true,
+      // not a user toggle: 'filtered' rows are shown only while a category is unticked
+      filtered: true,
     },
   },
   markers: [],
+  showPhaseLabels: true,
   selectedDistrict: '',
   renderedDistricts: emptyWindows,
   windowRanges: { 'Window 1': undefined, 'Window 2': undefined },
@@ -61,9 +63,13 @@ export const loadAAData = createAsyncThunk<
   undefined,
   CreateAsyncThunkTypes
 >('anticipatoryActionDroughtState/loadAAData', async () => {
-  const url = `${getAADroughtUrl(appConfig)}?date=${getCurrentDateTimeForUrl()}`;
+  const url = getAADroughtUrl(appConfig, safeCountry);
 
   return new Promise<any>((resolve, reject) => {
+    if (!url) {
+      reject(new Error('No anticipatory action drought URL configured'));
+      return;
+    }
     Papa.parse(url, {
       header: true,
       download: true,
@@ -124,6 +130,13 @@ export const anticipatoryActionDroughtStateSlice = createSlice({
     ) => ({
       ...state,
       markers: payload,
+    }),
+    setAAShowPhaseLabels: (
+      state,
+      { payload }: PayloadAction<AnticipatoryActionState['showPhaseLabels']>,
+    ) => ({
+      ...state,
+      showPhaseLabels: payload,
     }),
     setAAView: (
       state,
@@ -199,6 +212,9 @@ export const AASelectedDistrictSelector = (state: RootState) =>
 export const AAMarkersSelector = (state: RootState) =>
   state.anticipatoryActionDroughtState.markers;
 
+export const AAShowPhaseLabelsSelector = (state: RootState) =>
+  state.anticipatoryActionDroughtState.showPhaseLabels;
+
 export const AAViewSelector = (state: RootState) =>
   state.anticipatoryActionDroughtState.view;
 
@@ -206,7 +222,12 @@ export const AAWindowRangesSelector = (state: RootState) =>
   state.anticipatoryActionDroughtState.windowRanges;
 
 // export actions
-export const { setAAFilters, setAASelectedDistrict, setAAMarkers, setAAView } =
-  anticipatoryActionDroughtStateSlice.actions;
+export const {
+  setAAFilters,
+  setAASelectedDistrict,
+  setAAMarkers,
+  setAAShowPhaseLabels,
+  setAAView,
+} = anticipatoryActionDroughtStateSlice.actions;
 
 export default anticipatoryActionDroughtStateSlice.reducer;

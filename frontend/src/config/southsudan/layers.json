@@ -3,18 +3,9 @@
     "type": "boundary",
     "path": "data/southsudan/ssd_admbnda_adm2_imwg_nbs_20180817.json",
     "admin_code": "ADM2_PCODE",
-    "admin_level_codes": [
-      "ADM1_PCODE",
-      "ADM2_PCODE"
-    ],
-    "admin_level_names": [
-      "ADM1_EN",
-      "ADM2_EN"
-    ],
-    "admin_level_local_names": [
-      "ADM1_EN",
-      "ADM2_EN"
-    ],
+    "admin_level_codes": ["ADM1_PCODE", "ADM2_PCODE"],
+    "admin_level_names": ["ADM1_EN", "ADM2_EN"],
+    "admin_level_local_names": ["ADM1_EN", "ADM2_EN"],
     "opacity": 0.8,
     "styles:": {
       "fill": {
@@ -31,15 +22,9 @@
     "type": "boundary",
     "path": "data/southsudan/ssd_admbnda_adm1_imwg_nbs_20210924.json",
     "admin_code": "ADM1_PCODE",
-    "admin_level_codes": [
-      "ADM1_PCODE"
-    ],
-    "admin_level_names": [
-      "ADM1_EN"
-    ],
-    "admin_level_local_names": [
-      "ADM1_EN"
-    ],
+    "admin_level_codes": ["ADM1_PCODE"],
+    "admin_level_names": ["ADM1_EN"],
+    "admin_level_local_names": ["ADM1_EN"],
     "opacity": 0.8,
     "styles:": {
       "fill": {
@@ -52,197 +37,22 @@
       }
     }
   },
-  "rainfall_dekad": {
-    "chart_data": {
-      "fields": [
-        {
-          "key": "rfh",
-          "label": "Rainfall",
-          "color": "#233f5f"
-        },
-        {
-          "key": "rfh_avg",
-          "label": "Average",
-          "color": "#bdf2e6"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dv_adm1_id",
-          "name": "ADM1_EN"
-        },
-        {
-          "level": "2",
-          "id": "dv_adm2_id",
-          "name": "ADM2_EN"
-        }
-      ],
-      "type": "bar"
-    }
-  },
+  "rainfall_dekad": {},
   "rain_anomaly_dekad": {
-    "chart_data": {
-      "fields": [
-        {
-          "key": "rfq",
-          "label": "Rainfall anomaly",
-          "color": "#375692",
-          "minValue": 0,
-          "maxValue": 300
-        },
-        {
-          "key": "rfq_avg",
-          "label": "Normal",
-          "pointRadius": 0,
-          "fallback": 100,
-          "color": "#eb3223"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dv_adm1_id",
-          "name": "ADM1_EN"
-        },
-        {
-          "level": "2",
-          "id": "dv_adm2_id",
-          "name": "ADM2_EN"
-        }
-      ],
-      "type": "line"
-    },
     "legend": "rain_anomaly_dekad"
   },
   "rainfall_agg_1month": {
     "title": "1-month rainfall aggregate (mm)",
-    "chart_data": {
-      "fields": [
-        {
-          "key": "r1h",
-          "label": "Rainfall",
-          "color": "#233f5f"
-        },
-        {
-          "key": "r1h_avg",
-          "label": "Average",
-          "color": "#bdf2e6"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dv_adm1_id",
-          "name": "ADM1_EN"
-        },
-        {
-          "level": "2",
-          "id": "dv_adm2_id",
-          "name": "ADM2_EN"
-        }
-      ],
-      "type": "bar"
-    },
     "legend_text": "Total aggregate precipitation over a 1-month period, rolling every 10 days. Derived from [CHIRPS (UCSB Climate Hazards Group)](https://www.chc.ucsb.edu/data/chirps)."
   },
   "rain_anomaly_1month": {
     "title": "1-month rainfall anomaly",
-    "chart_data": {
-      "fields": [
-        {
-          "key": "r1q",
-          "label": "Rainfall anomaly",
-          "minValue": 0,
-          "maxValue": 300,
-          "color": "#375692"
-        },
-        {
-          "key": "rfq_avg",
-          "label": "Normal",
-          "fallback": 100,
-          "pointRadius": 0,
-          "color": "#eb3223"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dv_adm1_id",
-          "name": "ADM1_EN"
-        },
-        {
-          "level": "2",
-          "id": "dv_adm2_id",
-          "name": "ADM2_EN"
-        }
-      ],
-      "type": "line"
-    },
     "legend": "rain_anomaly_dekad"
   },
   "rainfall_agg_3month": {
-    "chart_data": {
-      "fields": [
-        {
-          "key": "r3h",
-          "label": "Rainfall",
-          "color": "#233f5f"
-        },
-        {
-          "key": "r3h_avg",
-          "label": "Average",
-          "color": "#bdf2e6"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dv_adm1_id",
-          "name": "ADM1_EN"
-        },
-        {
-          "level": "2",
-          "id": "dv_adm2_id",
-          "name": "ADM2_EN"
-        }
-      ],
-      "type": "bar"
-    },
     "legend_text": "Total aggregate precipitation over a 3-month period, rolling every 10 days. Derived from [CHIRPS (UCSB Climate Hazards Group)](https://www.chc.ucsb.edu/data/chirps)."
   },
   "rain_anomaly_3month": {
-    "chart_data": {
-      "fields": [
-        {
-          "key": "r3q",
-          "label": "Rainfall anomaly",
-          "minValue": 0,
-          "maxValue": 300,
-          "color": "#375692"
-        },
-        {
-          "key": "rfq_avg",
-          "label": "Normal",
-          "fallback": 100,
-          "pointRadius": 0,
-          "color": "#eb3223"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dv_adm1_id",
-          "name": "ADM1_EN"
-        },
-        {
-          "level": "2",
-          "id": "dv_adm2_id",
-          "name": "ADM2_EN"
-        }
-      ],
-      "type": "line"
-    },
     "legend": "rain_anomaly_dekad"
   },
   "rainfall_agg_6month": {
@@ -263,11 +73,6 @@
   "rain_anomaly_1year": {
     "legend": "rain_anomaly_6month"
   },
-  "spi_1m": {},
-  "spi_3m": {},
-  "spi_6m": {},
-  "spi_9m": {},
-  "spi_1y": {},
   "days_dry": {},
   "streak_dry_days": {},
   "days_heavy_rain": {},
@@ -282,67 +87,8 @@
   },
   "streak_intense_rain": {},
   "streak_extreme_rain": {},
-  "ndvi_dekad": {
-    "chart_data": {
-      "fields": [
-        {
-          "key": "vim",
-          "label": "NDVI",
-          "color": "#4eac5b"
-        },
-        {
-          "key": "vim_avg",
-          "label": "Average",
-          "color": "#99ff99"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dv_adm1_id",
-          "name": "ADM1_EN"
-        },
-        {
-          "level": "2",
-          "id": "dv_adm2_id",
-          "name": "ADM2_EN"
-        }
-      ],
-      "type": "line"
-    }
-  },
+  "ndvi_dekad": {},
   "ndvi_dekad_anomaly": {
-    "chart_data": {
-      "fields": [
-        {
-          "key": "viq",
-          "label": "NDVI anomaly",
-          "minValue": 0,
-          "maxValue": 150,
-          "color": "#5e803f"
-        },
-        {
-          "key": "viq_avg",
-          "label": "Normal",
-          "color": "#eb3223",
-          "pointRadius": 0,
-          "fallback": 100
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dv_adm1_id",
-          "name": "ADM1_EN"
-        },
-        {
-          "level": "2",
-          "id": "dv_adm2_id",
-          "name": "ADM2_EN"
-        }
-      ],
-      "type": "line"
-    },
     "legend_text": "Normalized Difference Vegetation Index (NDVI) anomaly when compared to the long-term average"
   },
   "lst_amplitude": {},
@@ -367,10 +113,7 @@
     "title": "Flood events over time",
     "type": "static_raster",
     "base_url": "https://prism-raster-tiles.s3.amazonaws.com/ssd-flood-events/test/{YYYY_MM_DD}/{z}/{x}/{y}.png",
-    "dates": [
-      "2022-12-01",
-      "2022-12-11"
-    ],
+    "dates": ["2022-12-01", "2022-12-11"],
     "opacity": 1,
     "legend_text": "Flood events",
     "min_zoom": 0,

@@ -1,4 +1,5 @@
 import json
+import re
 from datetime import date, datetime
 from os import getenv
 from typing import Any, Literal, NewType, Optional, TypedDict
@@ -13,7 +14,10 @@ from pydantic import (
     model_validator,
 )
 
+from .allowed_hosts import is_trusted_frontend_origin, log_untrusted_host
+from .outbound import validate_outbound_url, validate_parquet_zones_path
 from .sample_requests import alert_data, alert_data_zones, stats_data
+from .validation import validate_mask_calc_expr
 
 FilePath = NewType("FilePath", str)
 
@@ -57,6 +61,12 @@ class WfsParamsModel(BaseModel):
     time: str = Field(..., examples=["2022-05-11"])
     url: HttpUrl = Field(..., examples=["https://geonode.wfp.org/geoserver/ows"])
 
+    @field_validator("url")
+    @classmethod
+    def val_url(cls, v: HttpUrl) -> HttpUrl:
+        validate_outbound_url(str(v))
+        return v
+
 
 class FilterProperty(BaseModel):
     key: str = Field(..., examples=["Adm2_Name"])
@@ -78,6 +88,46 @@ class StatsModel(BaseModel):
     mask_calc_expr: Optional[str] = None
     filter_by: Optional[FilterProperty] = None
     simplify_tolerance: Optional[float] = None
+    iso3_filter: Optional[str] = None
+
+    @field_validator("mask_calc_expr")
+    @classmethod
+    def val_mask_calc_expr(cls, v: Optional[str]) -> Optional[str]:
+        if v is None or v == "":
+            return v
+        return validate_mask_calc_expr(v)
+
+    @field_validator("geotiff_url")
+    @classmethod
+    def val_geotiff_url(cls, v: HttpUrl) -> HttpUrl:
+        validate_outbound_url(str(v))
+        return v
+
+    @field_validator("mask_url")
+    @classmethod
+    def val_mask_url(cls, v: Optional[str]) -> Optional[str]:
+        if v:
+            validate_outbound_url(v)
+        return v
+
+    @field_validator("zones_url")
+    @classmethod
+    def val_zones_url(cls, v: Optional[str]) -> Optional[str]:
+        if not v:
+            return v
+        if v.endswith(".parquet"):
+            return validate_parquet_zones_path(v)
+        validate_outbound_url(v)
+        return v
+
+    @field_validator("iso3_filter")
+    @classmethod
+    def val_iso3_filter(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return v
+        if not re.fullmatch(r"[A-Za-z]{3}", v):
+            raise ValueError("iso3_filter must be a 3-letter ISO code.")
+        return v
 
     @model_validator(mode="after")
     def check_zones_or_zones_url(self):
@@ -156,12 +206,40 @@ class AlertsModel(BaseModel):
     @field_validator("alert_name")
     @classmethod
     def val_alert_name(cls, v: str) -> str:
+        if len(v) > 200:
+            raise ValueError("alert_name is too long.")
         return must_not_contain_null_char(v)
+
+    @field_validator("prism_url")
+    @classmethod
+    def val_prism_url(cls, v: HttpUrl) -> HttpUrl:
+        # The link in every alert email: only PRISM frontends.
+        default_port = {"http": 80, "https": 443}.get(v.scheme)
+        origin = f"{v.scheme}://{v.host}"
+        if v.port is not None and v.port != default_port:
+            origin += f":{v.port}"
+        if not is_trusted_frontend_origin(origin):
+            log_untrusted_host("alert-link", v.host)
+            raise ValueError("prism_url must be a PRISM site.")
+        return v
 
     @field_validator("alert_config")
     @classmethod
     def val_alert_config(cls, v: dict) -> dict:
-        return dict_must_not_contain_null_char(v)
+        dict_must_not_contain_null_char(v)
+        for key in ("id", "baseUrl", "serverLayerName"):
+            if not isinstance(v.get(key), str) or not v[key]:
+                raise ValueError(f"alert_config.{key} is required.")
+        # The worker fetches this server: same allow-list as /stats.
+        validate_outbound_url(v["baseUrl"])
+        return v
+
+    @field_validator("zones")
+    @classmethod
+    def val_zones_size(cls, v: "AlertsZonesModel") -> "AlertsZonesModel":
+        if len(json.dumps(v.model_dump())) > 2 * 1024 * 1024:
+            raise ValueError("zones is too large.")
+        return v
 
     @model_validator(mode="after")
     def check_min_max(self):

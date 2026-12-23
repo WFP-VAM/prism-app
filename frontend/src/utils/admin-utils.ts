@@ -1,4 +1,3 @@
-import { appConfig } from 'config';
 import {
   AdminLevelType,
   BoundaryLayerProps,
@@ -6,18 +5,29 @@ import {
   WMSLayerProps,
 } from 'config/types';
 import {
-  getBoundaryLayersByAdminLevel,
   getBoundaryLayerSingleton,
   getDisplayBoundaryLayers,
 } from 'config/utils';
+import type { AdminNameDict } from 'context/adminNameTranslationStateSlice';
 import { AdminBoundaryParams, EWSParams } from 'context/datasetStateSlice';
 import { CHART_API_URL } from 'utils/constants';
 
+import { localizeName, usesAdminNameSidecar } from './admin-name-utils';
 import { GoogleFloodParams } from './google-flood-utils';
+import {
+  getDeepestAnalysisBoundaryLayer,
+  getEffectiveMultiCountry,
+} from './universal-country-admin';
+import {
+  isUniversalDeployment,
+  resolveChartBoundaryProperty,
+} from './universal-utils';
 
-const { multiCountry } = appConfig;
-const MAX_ADMIN_LEVEL = multiCountry ? 3 : 2;
-const boundaryLayer = getBoundaryLayersByAdminLevel(MAX_ADMIN_LEVEL);
+const multiCountry = getEffectiveMultiCountry();
+// Universal deployments use the same boundary layer structure as multiCountry (adm0 included),
+// so name lookups must use the level index directly without subtracting 1.
+const isUniversal = isUniversalDeployment();
+const boundaryLayer = getDeepestAnalysisBoundaryLayer();
 
 export function getAdminLevelLayer(
   adminLevel: AdminLevelType = 1,
@@ -55,6 +65,7 @@ const getLowestLevelBoundaryId = (levels: DatasetLevel[]): string =>
 export const getChartAdminBoundaryParams = (
   layer: WMSLayerProps,
   properties: { [key: string]: any },
+  adminNameDict?: AdminNameDict,
 ): AdminBoundaryParams => {
   const { serverLayerName, chartData } = layer;
   const { adminLevelNames, adminLevelLocalNames } = boundaryLayer;
@@ -64,26 +75,30 @@ export const getChartAdminBoundaryParams = (
   // Take in chart url if provided, otherwise use default CHART_API_URL
   const url = chartUrl || CHART_API_URL;
 
+  // In multiCountry and universal deployments the boundary layer includes adm0,
+  // so the chart level index maps directly (offset = 0). Single-country deployments
+  // start their boundary codes at adm1, so we subtract 1 to align them.
+  const levelOffset = multiCountry || isUniversal ? 0 : 1;
+
   // TODO - why not reduce this by level directly?
-  const boundaryProps = levels.reduce(
-    (obj, item) => ({
+  const boundaryProps = levels.reduce((obj, item) => {
+    const nameIndex = Number(item.level) - levelOffset;
+    const englishName =
+      (item.name && resolveChartBoundaryProperty(properties, item.name)) ||
+      properties[adminLevelNames[nameIndex]];
+
+    return {
       ...obj,
       [item.id]: {
-        code: properties[item.id],
+        code: resolveChartBoundaryProperty(properties, item.id),
         level: item.level,
-        name:
-          properties[item.name] ||
-          properties[
-            adminLevelNames[Number(item.level) - (multiCountry ? 0 : 1)]
-          ],
-        localName:
-          properties[
-            adminLevelLocalNames[Number(item.level) - (multiCountry ? 0 : 1)]
-          ],
+        name: englishName,
+        localName: usesAdminNameSidecar(boundaryLayer)
+          ? localizeName(englishName ?? '', adminNameDict)
+          : properties[adminLevelLocalNames[nameIndex]],
       },
-    }),
-    {},
-  );
+    };
+  }, {});
 
   const adminBoundaryParams: AdminBoundaryParams = {
     boundaryProps,

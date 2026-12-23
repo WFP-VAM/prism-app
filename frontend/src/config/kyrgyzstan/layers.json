@@ -4,18 +4,9 @@
     "path": "data/kyrgyzstan/District_KRYG.json",
     "opacity": 1,
     "admin_code": "Adm2_Code",
-    "admin_level_codes": [
-      "Adm1_Code",
-      "Adm2_Code"
-    ],
-    "admin_level_names": [
-      "Adm1_RU",
-      "Adm2_RU"
-    ],
-    "admin_level_local_names": [
-      "Adm1_KR",
-      "Adm2_KR"
-    ],
+    "admin_level_codes": ["Adm1_Code", "Adm2_Code"],
+    "admin_level_names": ["Adm1_RU", "Adm2_RU"],
+    "admin_level_local_names": ["Adm1_KR", "Adm2_KR"],
     "styles:": {
       "fill": {
         "fill-opacity": 0
@@ -32,15 +23,9 @@
     "path": "data/kyrgyzstan/Province_KYRG.json",
     "opacity": 1,
     "admin_code": "Adm1_Code",
-    "admin_level_codes": [
-      "Adm1_Code"
-    ],
-    "admin_level_names": [
-      "Adm1_RU"
-    ],
-    "admin_level_local_names": [
-      "Adm1_KR"
-    ],
+    "admin_level_codes": ["Adm1_Code"],
+    "admin_level_names": ["Adm1_RU"],
+    "admin_level_local_names": ["Adm1_KR"],
     "styles:": {
       "fill": {
         "fill-opacity": 0
@@ -151,262 +136,14 @@
     "legend": "livestock",
     "legend_text": "Livestock headcount in 2021"
   },
-  "rainfall_dekad": {
-    "chart_data": {
-      "url": "https://api.earthobservation.vam.wfp.org/stats/admin",
-      "fields": [
-        {
-          "key": "rfh",
-          "label": "Rainfall",
-          "color": "#233f5f"
-        },
-        {
-          "key": "rfh_avg",
-          "label": "Average",
-          "color": "#bdf2e6"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dv_adm1_id",
-          "name": "Adm1_RU"
-        },
-        {
-          "level": "2",
-          "id": "dv_adm2_id",
-          "name": "Adm2_RU"
-        }
-      ],
-      "type": "bar"
-    }
-  },
-  "rain_anomaly_dekad": {
-    "chart_data": {
-      "url": "https://api.earthobservation.vam.wfp.org/stats/admin",
-      "fields": [
-        {
-          "key": "rfq",
-          "label": "Rainfall anomaly",
-          "color": "#375692",
-          "minValue": 0,
-          "maxValue": 300
-        },
-        {
-          "key": "rfq_avg",
-          "label": "Normal",
-          "fallback": 100,
-          "pointRadius": 0,
-          "color": "#eb3223"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dv_adm1_id",
-          "name": "Adm1_RU"
-        },
-        {
-          "level": "2",
-          "id": "dv_adm2_id",
-          "name": "Adm2_RU"
-        }
-      ],
-      "type": "line"
-    }
-  },
-  "rainfall_agg_1month": {
-    "chart_data": {
-      "url": "https://api.earthobservation.vam.wfp.org/stats/admin",
-      "fields": [
-        {
-          "key": "r1h",
-          "label": "Rainfall",
-          "color": "#233f5f"
-        },
-        {
-          "key": "r1h_avg",
-          "label": "Average",
-          "color": "#bdf2e6"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dv_adm1_id",
-          "name": "Adm1_RU"
-        },
-        {
-          "level": "2",
-          "id": "dv_adm2_id",
-          "name": "Adm2_RU"
-        }
-      ],
-      "type": "bar"
-    }
-  },
-  "rain_anomaly_1month": {
-    "chart_data": {
-      "url": "https://api.earthobservation.vam.wfp.org/stats/admin",
-      "fields": [
-        {
-          "key": "r1q",
-          "label": "Rainfall anomaly",
-          "minValue": 0,
-          "maxValue": 300,
-          "color": "#375692"
-        },
-        {
-          "key": "rfq_avg",
-          "label": "Normal",
-          "fallback": 100,
-          "pointRadius": 0,
-          "color": "#eb3223"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dv_adm1_id",
-          "name": "Adm1_RU"
-        },
-        {
-          "level": "2",
-          "id": "dv_adm2_id",
-          "name": "Adm2_RU"
-        }
-      ],
-      "type": "line"
-    }
-  },
-  "rainfall_agg_3month": {
-    "chart_data": {
-      "url": "https://api.earthobservation.vam.wfp.org/stats/admin",
-      "fields": [
-        {
-          "key": "r3h",
-          "label": "Rainfall",
-          "color": "#233f5f"
-        },
-        {
-          "key": "r3h_avg",
-          "label": "Average",
-          "color": "#bdf2e6"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dv_adm1_id",
-          "name": "Adm1_RU"
-        },
-        {
-          "level": "2",
-          "id": "dv_adm2_id",
-          "name": "Adm2_RU"
-        }
-      ],
-      "type": "bar"
-    }
-  },
-  "rain_anomaly_3month": {
-    "chart_data": {
-      "url": "https://api.earthobservation.vam.wfp.org/stats/admin",
-      "fields": [
-        {
-          "key": "r3q",
-          "label": "Rainfall anomaly",
-          "minValue": 0,
-          "maxValue": 300,
-          "color": "#375692"
-        },
-        {
-          "key": "rfq_avg",
-          "label": "Normal",
-          "fallback": 100,
-          "pointRadius": 0,
-          "color": "#eb3223"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dv_adm1_id",
-          "name": "Adm1_RU"
-        },
-        {
-          "level": "2",
-          "id": "dv_adm2_id",
-          "name": "Adm2_RU"
-        }
-      ],
-      "type": "line"
-    }
-  },
-  "ndvi_dekad": {
-    "chart_data": {
-      "url": "https://api.earthobservation.vam.wfp.org/stats/admin",
-      "fields": [
-        {
-          "key": "vim",
-          "label": "NDVI",
-          "color": "#4eac5b"
-        },
-        {
-          "key": "vim_avg",
-          "label": "Average",
-          "color": "#99ff99"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dv_adm1_id",
-          "name": "Adm1_RU"
-        },
-        {
-          "level": "2",
-          "id": "dv_adm2_id",
-          "name": "Adm2_RU"
-        }
-      ],
-      "type": "line"
-    }
-  },
-  "ndvi_dekad_anomaly": {
-    "chart_data": {
-      "url": "https://api.earthobservation.vam.wfp.org/stats/admin",
-      "fields": [
-        {
-          "key": "viq",
-          "label": "NDVI anomaly",
-          "minValue": 0,
-          "maxValue": 150,
-          "color": "#5e803f"
-        },
-        {
-          "key": "viq_avg",
-          "label": "Normal",
-          "color": "#eb3223",
-          "pointRadius": 0,
-          "fallback": 100
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dv_adm1_id",
-          "name": "Adm1_RU"
-        },
-        {
-          "level": "2",
-          "id": "dv_adm2_id",
-          "name": "Adm2_RU"
-        }
-      ],
-      "type": "line"
-    }
-  },
+  "rainfall_dekad": {},
+  "rain_anomaly_dekad": {},
+  "rainfall_agg_1month": {},
+  "rain_anomaly_1month": {},
+  "rainfall_agg_3month": {},
+  "rain_anomaly_3month": {},
+  "ndvi_dekad": {},
+  "ndvi_dekad_anomaly": {},
   "snow_ndsi": {
     "title": "Snow index (NDSI)",
     "type": "wms",
@@ -554,6 +291,17 @@
     "legend": "active_fires_7days"
   },
   "dekad_rainfall_anomaly_forecast": {
+    "title": "10-day rainfall forecast anomaly",
+    "type": "wms",
+    "server_layer_name": "rfq_dekad",
+    "additional_query_params": {
+      "styles": "rfq_14_20_400"
+    },
+    "start_date": "today",
+    "base_url": "https://api.earthobservation.vam.wfp.org/ows/",
+    "date_interval": "days",
+    "opacity": 0.7,
+    "legend_text": "10-day forecast anomaly compared to the long term average. Derived from CHIRPS and GEFS",
     "legend": "rain_anomaly_dekad"
   },
   "health_facilities": {

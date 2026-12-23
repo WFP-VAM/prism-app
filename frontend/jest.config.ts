@@ -19,7 +19,11 @@ const config: Config = {
     '^.+\\.mjs$': 'babel-jest', // Add this line to handle .mjs files
     // process `*.tsx` files with `ts-jest`
   },
-  transformIgnorePatterns: ['<rootDir>/node_modules/(?!(quick-lru)/)'],
+  // html-react-parser 6 pulls ESM-only htmlparser2 and dom* packages (some
+  // nested under html-react-parser/node_modules), so Babel must compile them.
+  transformIgnorePatterns: [
+    '/node_modules/(?!(quick-lru|html-react-parser|html-dom-parser|htmlparser2|domutils|domhandler|dom-serializer|domelementtype|entities)/)',
+  ],
   moduleNameMapper: {
     '^react-dom$': '<rootDir>/src/shims/react-dom.ts',
     '^react-dom-vendor$': '<rootDir>/node_modules/react-dom',
@@ -27,6 +31,16 @@ const config: Config = {
       '<rootDir>/test/fileMock.ts',
     '\\.(css|less)$': '<rootDir>/test/fileMock.ts',
     '^test/(.*)$': '<rootDir>/test/$1',
+    '^components/MapView/Layers/COGLayer$':
+      '<rootDir>/test/deckGlComponentMock.tsx',
+    '^components/MapView/DeckGLOverlay$':
+      '<rootDir>/test/deckGlComponentMock.tsx',
+    '^@deck\\.gl/(.*)$': '<rootDir>/test/fileMock.ts',
+    '^@developmentseed/(.*)$': '<rootDir>/test/fileMock.ts',
+    '^@luma\\.gl/(.*)$': '<rootDir>/test/fileMock.ts',
+    '^maplibre-gl$': '<rootDir>/test/maplibreMock.ts',
+    '^maplibre-gl/dist/maplibre-gl-worker\\.mjs\\?worker&url$':
+      '<rootDir>/test/fileMock.ts',
   },
   setupFilesAfterEnv: ['<rootDir>/test/setupTests.ts'],
   moduleDirectories: ['node_modules', 'src'],

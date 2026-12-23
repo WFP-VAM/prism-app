@@ -4,6 +4,7 @@ import { createTheme, ThemeProvider } from '@material-ui/core';
 import { render } from '@testing-library/react';
 import { store } from 'context/store';
 import { Provider } from 'react-redux';
+import timezoneMock from 'timezone-mock';
 
 import MapExportLayout from './MapExportLayout';
 import { AspectRatio, MapExportToggles } from './types';
@@ -24,12 +25,11 @@ jest.mock('components/MapView/Legends/LegendItemsList', () => {
   const React = require('react');
   return {
     __esModule: true,
-    default: () =>
-      React.createElement(
-        'div',
-        { 'data-testid': 'legend-items' },
-        'mock-LegendItemsList',
-      ),
+    default: ({ legendGraphicDpi }: { legendGraphicDpi?: number }) =>
+      React.createElement('div', {
+        'data-testid': 'legend-items',
+        'data-legend-graphic-dpi': legendGraphicDpi,
+      }),
   };
 });
 
@@ -235,38 +235,41 @@ describe('MapExportLayout', () => {
     expect(container.querySelector('.footerOverlay')).not.toBeInTheDocument();
   });
 
-  test('renders country mask when countryMask is true and polygon provided', () => {
-    const toggles = { ...defaultToggles, countryMask: true };
-    const mockPolygon = {
-      type: 'Feature',
-      geometry: {
-        type: 'Polygon',
-        coordinates: [
-          [
-            [0, 0],
-            [1, 0],
-            [1, 1],
-            [0, 1],
-            [0, 0],
-          ],
+  const mockPolygon = {
+    type: 'Feature',
+    geometry: {
+      type: 'Polygon',
+      coordinates: [
+        [
+          [0, 0],
+          [1, 0],
+          [1, 1],
+          [0, 1],
+          [0, 0],
         ],
-      },
-      properties: {},
-    };
+      ],
+    },
+    properties: {},
+  };
 
-    const { container } = render(
+  test('renders a single map (no overlay maps) when countryMask is enabled', () => {
+    const toggles = { ...defaultToggles, countryMask: true };
+
+    const { getAllByTestId } = render(
       <Provider store={store}>
         <ThemeProvider theme={createTheme()}>
           <MapExportLayout
             {...defaultProps}
             toggles={toggles}
-            invertedAdminBoundaryLimitPolygon={mockPolygon as any}
+            adminAreaClipPolygon={mockPolygon as any}
           />
         </ThemeProvider>
       </Provider>,
     );
-    // Source should be rendered for mask
-    expect(container.textContent).toContain('mock-Source');
+
+    // Source-level clipping renders everything on one map rather than the old
+    // base + data + boundaries + labels overlay stack.
+    expect(getAllByTestId('map-gl')).toHaveLength(1);
   });
 
   test('applies logo scale correctly', () => {
@@ -287,18 +290,40 @@ describe('MapExportLayout', () => {
     expect(logoImg?.style.height).toBe('48px');
   });
 
-  test('applies legend scale correctly', () => {
-    const { container } = render(
+  test('applies legend scale via CSS transform in print preview', () => {
+    const { getByTestId } = render(
       <Provider store={store}>
         <ThemeProvider theme={createTheme()}>
           <MapExportLayout {...defaultProps} legendScale={0.7} />
         </ThemeProvider>
       </Provider>,
     );
-    const legendContainer = container.querySelector(
-      '[data-testid="legend-items"]',
-    )?.parentElement;
+    const legendContainer = getByTestId('legend-items').parentElement;
     expect(legendContainer?.style.transform).toBe('scale(0.7)');
+    expect(legendContainer?.style.transformOrigin).toBe('top left');
+    expect(getByTestId('legend-items')).not.toHaveAttribute(
+      'data-legend-graphic-dpi',
+    );
+  });
+
+  test('uses the same CSS transform for server export and requests high-DPI WMS legends', () => {
+    const { getByTestId } = render(
+      <Provider store={store}>
+        <ThemeProvider theme={createTheme()}>
+          <MapExportLayout
+            {...defaultProps}
+            legendScale={0.7}
+            signalExportReady
+          />
+        </ThemeProvider>
+      </Provider>,
+    );
+    const legendContainer = getByTestId('legend-items').parentElement;
+    expect(legendContainer?.style.transform).toBe('scale(0.7)');
+    expect(getByTestId('legend-items')).toHaveAttribute(
+      'data-legend-graphic-dpi',
+      '192',
+    );
   });
 
   test('applies footer text size correctly', () => {
@@ -398,5 +423,52 @@ describe('MapExportLayout', () => {
       </Provider>,
     );
     expect(getByText(/Test Title - 09-30-2024/)).toBeInTheDocument();
+  });
+
+  describe('publication date across timezones', () => {
+    // 21 Dec 2026, 09:00 in New Zealand (UTC+13) is still 20 Dec in UTC.
+    // The publication date is the user's local day.
+    afterEach(() => {
+      timezoneMock.unregister();
+      jest.setSystemTime(new Date('2024-12-01'));
+    });
+
+    test.each([
+      ['UTC', Date.UTC(2026, 11, 21, 12), '12-21-2026'],
+      ['Etc/GMT-13', Date.UTC(2026, 11, 20, 20), '12-21-2026'],
+      ['Etc/GMT-14', Date.UTC(2026, 11, 20, 11), '12-21-2026'],
+      ['US/Pacific', Date.UTC(2026, 11, 22, 7), '12-21-2026'],
+    ] as const)('shows the local day in %s', (timezone, now, expected) => {
+      jest.setSystemTime(now);
+      if (timezone !== 'UTC') {
+        timezoneMock.register(timezone);
+      }
+      const { getByText } = render(
+        <Provider store={store}>
+          <ThemeProvider theme={createTheme()}>
+            <MapExportLayout {...defaultProps} />
+          </ThemeProvider>
+        </Provider>,
+      );
+      expect(
+        getByText(new RegExp(`Publication date: ${expected}`)),
+      ).toBeInTheDocument();
+    });
+
+    test('uses publicationTimeZone when given (server-side batch export)', () => {
+      // Server clock is UTC (20 Dec); the requester is in New Zealand (21 Dec).
+      jest.setSystemTime(Date.UTC(2026, 11, 20, 20));
+      const { getByText } = render(
+        <Provider store={store}>
+          <ThemeProvider theme={createTheme()}>
+            <MapExportLayout
+              {...defaultProps}
+              publicationTimeZone="Pacific/Auckland"
+            />
+          </ThemeProvider>
+        </Provider>,
+      );
+      expect(getByText(/Publication date: 12-21-2026/)).toBeInTheDocument();
+    });
   });
 });

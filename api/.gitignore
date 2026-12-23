@@ -9,9 +9,13 @@ cache/
 *.cache
 
 .venv
+audit_results.json
 
 # Test files
 **.json.*
 **/.hypothesis/**
 app/__pycache__/**
+
+# Deploy health check logs
+logs/
 

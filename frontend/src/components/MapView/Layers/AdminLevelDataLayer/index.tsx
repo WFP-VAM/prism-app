@@ -24,6 +24,7 @@ import {
   useMapCallback,
 } from 'utils/map-utils';
 import { getPossibleDatesForLayer, getRequestDate } from 'utils/server-utils';
+import { useClippedFeatureCollection } from 'utils/useClippedFeatureCollection';
 import { useDefaultDate } from 'utils/useDefaultDate';
 import { useMapState } from 'utils/useMapState';
 
@@ -64,8 +65,12 @@ const AdminLevelDataLayers = memo(
       | undefined;
     const { data } = layerData || {};
 
+    const clippedData = useClippedFeatureCollection(data);
+
     useEffect(() => {
-      addFillPatternImagesInMap(layer, map);
+      void addFillPatternImagesInMap(layer, map).catch(error => {
+        console.error('Failed to add fill pattern images:', error);
+      });
     }, [layer, map]);
 
     useEffect(() => {
@@ -78,7 +83,7 @@ const AdminLevelDataLayers = memo(
       if ('boundary' in layer) {
         if (Object.keys(LayerDefinitions).includes(boundaryId)) {
           boundaryLayers.map(l => removeLayer(l));
-          addLayer({ ...boundaryLayer, isPrimary: true });
+          addLayer(boundaryLayer);
 
           // load unique boundary only once
           // to avoid double loading which proven to be performance issue
@@ -108,7 +113,7 @@ const AdminLevelDataLayers = memo(
       removeLayer,
     ]);
 
-    if (!data) {
+    if (!data || !clippedData) {
       return null;
     }
 
@@ -117,7 +122,7 @@ const AdminLevelDataLayers = memo(
     }
 
     return (
-      <Source type="geojson" data={data}>
+      <Source type="geojson" data={clippedData}>
         <Layer
           id={getLayerMapId(layer.id)}
           type="fill"

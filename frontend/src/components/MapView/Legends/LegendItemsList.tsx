@@ -30,6 +30,8 @@ interface LegendItemsListProps {
   listStyle?: string;
   showDescription?: boolean;
   overrideLayers?: LayerType[];
+  /** WMS GetLegendGraphic DPI for server-side export (e.g. 192 for DPR 2). */
+  legendGraphicDpi?: number;
 }
 
 function LegendItemsList({
@@ -37,6 +39,7 @@ function LegendItemsList({
   forPrinting = false,
   showDescription = true,
   overrideLayers,
+  legendGraphicDpi,
 }: LegendItemsListProps) {
   const { t } = useSafeTranslation();
   const isAnalysisLayerActive = useSelector(isAnalysisLayerActiveSelector);
@@ -80,9 +83,10 @@ function LegendItemsList({
         ? createGetLegendGraphicUrl({
             base: layer.baseUrl,
             layer: layer.serverLayerName,
+            dpi: legendGraphicDpi,
           })
         : undefined,
-    [],
+    [legendGraphicDpi],
   );
 
   // memoized values from selectors
@@ -120,7 +124,8 @@ function LegendItemsList({
 
   // add analysis legend item if layer is active and analysis result exists
   const analysisLegendItem = useMemo(() => {
-    if (!isAnalysisLayerActive || !hasData) {
+    // Hide analysis while an AA module is active (same as hazard layers).
+    if (!isAnalysisLayerActive || !hasData || AALayerInUrl) {
       return [];
     }
     return [
@@ -148,6 +153,7 @@ function LegendItemsList({
   }, [
     isAnalysisLayerActive,
     hasData,
+    AALayerInUrl,
     analysisResult,
     invertedColorsForAnalysis,
     t,
@@ -180,6 +186,9 @@ function LegendItemsList({
             forPrinting={forPrinting}
             showDescription={showDescription}
             dateCoverage={layerCoverageMap[layer.id]}
+            interpolate={
+              layer.type === 'cog' && Boolean(layer.wcsConfig?.interpolate)
+            }
           >
             {t(layer.legendText)}
           </LegendItem>
@@ -216,6 +225,10 @@ function LegendItemsList({
     layersLegendItems,
     showDescription,
   ]);
+
+  if (forPrinting) {
+    return <div className={listStyle}>{legendItems}</div>;
+  }
 
   return (
     <List disablePadding className={listStyle}>

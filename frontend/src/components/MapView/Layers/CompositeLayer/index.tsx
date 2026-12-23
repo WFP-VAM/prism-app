@@ -16,6 +16,7 @@ import { FillLayerSpecification, MapLayerMouseEvent } from 'maplibre-gl';
 import { memo, useEffect, useMemo, useState } from 'react';
 import { Layer, Source } from 'react-map-gl/maplibre';
 import { useDispatch, useSelector } from 'react-redux';
+import { fetchUnifiedCountryBoundaryPolygon } from 'utils/adminAreaClipPolygon';
 import {
   findFeature,
   getEvtCoords,
@@ -23,6 +24,7 @@ import {
   useMapCallback,
 } from 'utils/map-utils';
 import { getRequestDateItem } from 'utils/server-utils';
+import { useClippedFeatureCollection } from 'utils/useClippedFeatureCollection';
 import { useDefaultDate } from 'utils/useDefaultDate';
 
 import { legendToStops } from '../layer-utils';
@@ -72,11 +74,9 @@ const CompositeLayer = memo(({ layer, before }: Props) => {
     ) as LayerData<CompositeLayerProps>) || {};
 
   useEffect(() => {
-    // admin-boundary-unified-polygon.json is generated using "yarn preprocess-layers"
-    // which runs ./src/scripts/preprocess-layers.js
-    fetch(`/data/${safeCountry}/admin-boundary-unified-polygon.json`)
-      .then(response => response.json())
-      .then(polygonData => setAdminBoundaryPolygon(polygonData))
+    // Shared cache with adminAreaClipPolygon / useDeploymentClipPolygon (#1567).
+    fetchUnifiedCountryBoundaryPolygon(safeCountry)
+      .then(polygonData => setAdminBoundaryPolygon(polygonData as any))
       .catch(error => console.error('Error:', error));
   }, []);
 
@@ -176,25 +176,33 @@ const CompositeLayer = memo(({ layer, before }: Props) => {
     onClick,
   );
 
-  if (selectedDate && data && adminBoundaryLimitPolygon) {
-    const filteredData = {
+  const filteredData = useMemo(() => {
+    if (!selectedDate || !data || !adminBoundaryLimitPolygon) {
+      return undefined;
+    }
+    return {
       ...data,
       features: finalFeatures,
     };
-    return (
-      <Source key={requestDate} type="geojson" data={filteredData}>
-        <Layer
-          key={requestDate}
-          id={getLayerMapId(layer.id)}
-          type="fill"
-          paint={paintProps(layer.legend || [], opacityState || layer.opacity)}
-          beforeId={before}
-        />
-      </Source>
-    );
+  }, [adminBoundaryLimitPolygon, data, finalFeatures, selectedDate]);
+
+  const clippedData = useClippedFeatureCollection(filteredData as any);
+
+  if (!selectedDate || !filteredData || !clippedData) {
+    return null;
   }
 
-  return null;
+  return (
+    <Source key={requestDate} type="geojson" data={clippedData}>
+      <Layer
+        key={requestDate}
+        id={getLayerMapId(layer.id)}
+        type="fill"
+        paint={paintProps(layer.legend || [], opacityState || layer.opacity)}
+        beforeId={before}
+      />
+    </Source>
+  );
 });
 
 export default CompositeLayer;

@@ -4,21 +4,9 @@
     "path": "data/cambodia/khm_bnd_admin3_gov_ed2022_w_dataviz.json",
     "opacity": 0.8,
     "admin_code": "Adm3_text",
-    "admin_level_codes": [
-      "Adm1_text",
-      "Adm2_text",
-      "Adm3_text"
-    ],
-    "admin_level_names": [
-      "Adm1_Name",
-      "Adm2_Name",
-      "Adm3_Name"
-    ],
-    "admin_level_local_names": [
-      "Adm1_Name_",
-      "Adm2_Name_",
-      "Adm3_Name_"
-    ],
+    "admin_level_codes": ["Adm1_text", "Adm2_text", "Adm3_text"],
+    "admin_level_names": ["Adm1_Name", "Adm2_Name", "Adm3_Name"],
+    "admin_level_local_names": ["Adm1_Name_", "Adm2_Name_", "Adm3_Name_"],
     "styles:": {
       "fill": {
         "fill-opacity": 0
@@ -35,15 +23,9 @@
     "path": "data/cambodia/khm_bnd_admin1_gov_ed2022.json",
     "opacity": 0.8,
     "admin_code": "Adm1_text",
-    "admin_level_codes": [
-      "Adm1_text"
-    ],
-    "admin_level_names": [
-      "Adm1_Name"
-    ],
-    "admin_level_local_names": [
-      "Adm1_Name_"
-    ],
+    "admin_level_codes": ["Adm1_text"],
+    "admin_level_names": ["Adm1_Name"],
+    "admin_level_local_names": ["Adm1_Name_"],
     "styles:": {
       "fill": {
         "fill-opacity": 0
@@ -60,18 +42,9 @@
     "path": "data/cambodia/khm_bnd_admin2_gov_ed2022.json",
     "opacity": 0.8,
     "admin_code": "Adm2_text",
-    "admin_level_codes": [
-      "Adm1_text",
-      "Adm2_text"
-    ],
-    "admin_level_names": [
-      "Adm1_Name",
-      "Adm2_Name"
-    ],
-    "admin_level_local_names": [
-      "Adm1_Name_",
-      "Adm2_Name_"
-    ],
+    "admin_level_codes": ["Adm1_text", "Adm2_text"],
+    "admin_level_names": ["Adm1_Name", "Adm2_Name"],
+    "admin_level_local_names": ["Adm1_Name_", "Adm2_Name_"],
     "styles:": {
       "fill": {
         "fill-opacity": 0
@@ -145,132 +118,17 @@
     "legend": "flood_hazard",
     "legend_text": "Flood Hazard Index (higher value indicates more frequent floods)"
   },
-  "rainfall_dekad": {
-    "chart_data": {
-      "fields": [
-        {
-          "key": "rfh",
-          "label": "Rainfall",
-          "color": "#233f5f"
-        },
-        {
-          "key": "rfh_avg",
-          "label": "Average",
-          "color": "#bdf2e6"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "Adm1_Name"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "Adm2_Name"
-        }
-      ],
-      "type": "bar"
-    }
-  },
+  "rainfall_dekad": {},
   "rain_anomaly_dekad": {
     "additional_query_params": {
       "styles": "ryq_14_50_200"
     },
-    "chart_data": {
-      "fields": [
-        {
-          "key": "rfq",
-          "label": "Rainfall anomaly",
-          "color": "#375692",
-          "minValue": 0,
-          "maxValue": 300
-        },
-        {
-          "key": "rfq_avg",
-          "label": "Normal",
-          "fallback": 100,
-          "pointRadius": 0,
-          "color": "#eb3223"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "Adm1_Name"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "Adm2_Name"
-        }
-      ],
-      "type": "line"
-    },
     "legend": "rain_anomaly_dekad"
   },
   "rain_anomaly_1month": {
-    "chart_data": {
-      "fields": [
-        {
-          "key": "r1q",
-          "label": "Rainfall anomaly",
-          "color": "#375692"
-        },
-        {
-          "key": "rfq_avg",
-          "label": "Normal",
-          "fallback": 100,
-          "color": "#eb3223"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "Adm1_Name"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "Adm2_Name"
-        }
-      ],
-      "type": "line"
-    },
     "legend": "rain_anomaly_dekad"
   },
   "rain_anomaly_3month": {
-    "chart_data": {
-      "fields": [
-        {
-          "key": "r3q",
-          "label": "Rainfall anomaly",
-          "color": "#375692"
-        },
-        {
-          "key": "rfq_avg",
-          "label": "Normal",
-          "fallback": 100,
-          "color": "#eb3223"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "Adm1_Name"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "Adm2_Name"
-        }
-      ],
-      "type": "line"
-    },
     "legend": "rain_anomaly_dekad"
   },
   "rain_anomaly_6month": {
@@ -283,65 +141,11 @@
     "legend": "rain_anomaly_6month"
   },
   "rainfall_agg_1month": {
-    "chart_data": {
-      "fields": [
-        {
-          "key": "r1h",
-          "label": "Rainfall",
-          "color": "#233f5f"
-        },
-        {
-          "key": "r1h_avg",
-          "label": "Average",
-          "color": "#bdf2e6"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "Adm1_Name"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "Adm2_Name"
-        }
-      ],
-      "type": "bar"
-    },
     "legend_text": "Total aggregate precipitation over a 1-month period, rolling every 10 days. Derived from [CHIRPS (UCSB Climate Hazards Group)](https://www.chc.ucsb.edu/data/chirps)."
   },
   "rainfall_agg_3month": {
     "additional_query_params": {
       "styles": "rfh_16_0_1000"
-    },
-    "chart_data": {
-      "fields": [
-        {
-          "key": "r3h",
-          "label": "Rainfall",
-          "color": "#233f5f"
-        },
-        {
-          "key": "r3h_avg",
-          "label": "Average",
-          "color": "#bdf2e6"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "Adm1_Name"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "Adm2_Name"
-        }
-      ],
-      "type": "bar"
     },
     "legend_text": "CHIRPS 3 month dekadal rainfall aggregations",
     "legend": "rainfall_agg_3month"
@@ -363,11 +167,6 @@
     "legend_text": "CHIRPS 1 year dekadal rainfall aggregations",
     "legend": "rfh_16_0_4000"
   },
-  "spi_1m": {},
-  "spi_3m": {},
-  "spi_6m": {},
-  "spi_9m": {},
-  "spi_1y": {},
   "days_dry": {},
   "streak_dry_days": {
     "title": "Longest number of consecutive dry days"
@@ -380,64 +179,8 @@
   },
   "streak_intense_rain": {},
   "streak_extreme_rain": {},
-  "ndvi_dekad": {
-    "chart_data": {
-      "fields": [
-        {
-          "key": "vim",
-          "label": "NDVI",
-          "color": "#4eac5b"
-        },
-        {
-          "key": "vim_avg",
-          "label": "Average",
-          "color": "#99ff99"
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "Adm1_Name"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "Adm2_Name"
-        }
-      ],
-      "type": "line"
-    }
-  },
+  "ndvi_dekad": {},
   "ndvi_dekad_anomaly": {
-    "chart_data": {
-      "fields": [
-        {
-          "key": "viq",
-          "label": "NDVI anomaly",
-          "color": "#5e803f"
-        },
-        {
-          "key": "viq_avg",
-          "label": "Normal",
-          "color": "#eb3223",
-          "fallback": 100
-        }
-      ],
-      "levels": [
-        {
-          "level": "1",
-          "id": "dataviz_adm1_id",
-          "name": "Adm1_Name"
-        },
-        {
-          "level": "2",
-          "id": "dataviz_adm2_id",
-          "name": "Adm2_Name"
-        }
-      ],
-      "type": "line"
-    },
     "legend_text": "NDVI Anomaly compared to LTA"
   },
   "lst_amplitude": {},
@@ -501,7 +244,7 @@
     "loader": "ews",
     "type": "point_data",
     "icon_shape": "point",
-    "data": "https://sensors.ews1294.com/api/v1",
+    "data": "https://ews1294.com/wp-json/api/v1",
     "date_url": "active",
     "feature_info_props": {
       "status": {
@@ -546,7 +289,7 @@
       "form_id": "aMLBShjyyhYeS5ERuRy8s3",
       "datetime_field": "Date_report",
       "measure_field": "NumPeoAff",
-      "kobo_url": "https://kobo.humanitarianresponse.info/api/v2/assets/",
+      "kobo_url": "https://eu.kobotoolbox.org/api/v2/assets/",
       "filters": {
         "status": "Approved"
       }
@@ -593,7 +336,7 @@
       "form_id": "a9McqLCW7H4Vfpb2Tsij29",
       "datetime_field": "Date_Dis",
       "measure_field": "NumPeoAff",
-      "kobo_url": "https://kobo.humanitarianresponse.info/api/v2/assets/",
+      "kobo_url": "https://eu.kobotoolbox.org/api/v2/assets/",
       "filters": {
         "status": "Approved"
       }
@@ -640,7 +383,7 @@
       "form_id": "amkeQ3jwDf9YpifKBh3sez",
       "datetime_field": "Date_Dis",
       "measure_field": "DisTyp",
-      "kobo_url": "https://kobo.humanitarianresponse.info/api/v2/assets/",
+      "kobo_url": "https://eu.kobotoolbox.org/api/v2/assets/",
       "filters": {
         "status": "Approved"
       }
@@ -697,82 +440,5 @@
     "opacity": 0.9,
     "legend": "vuln_index",
     "legend_text": "Index meausring a household’s social and economic capacities and resilience to cope with, adapt to and recover from the floods and droughts. Aggregated at Commune level"
-  },
-  "forecast_river_discharge_at_gauges": {
-    "title": "River discharge forecast",
-    "loader": "google_flood",
-    "type": "point_data",
-    "hex_display": false,
-    "data": "https://prism-api.ovio.org/google-floods/gauges/?region_codes=KH",
-    "detail_url": "https://prism-api.ovio.org/google-floods/gauges/forecasts",
-    "data_field": "severity",
-    "data_field_type": "text",
-    "date_url": "https://prism-api.ovio.org/google-floods/dates/?region_codes=KH",
-    "opacity": 0.9,
-    "legend_text": "River discharge forecast at verified gauges. Visit [Google Research](https://sites.research.google/floodforecasting/) to learn more about Google's AI forecasting models.",
-    "legend": "forecast_river_discharge_at_gauges",
-    "feature_info_title": {
-      "siteName": {
-        "type": "text",
-        "template": "Site: {{siteName}}",
-        "visibility": "if-defined"
-      },
-      "riverName": {
-        "type": "text",
-        "template": "River: {{riverName}}",
-        "visibility": "if-defined"
-      },
-      "gaugeId": {
-        "type": "text",
-        "template": "Gauge ID: {{gaugeId}}",
-        "visibility": "if-defined"
-      }
-    },
-    "feature_info_props": {
-      "siteName": {
-        "type": "text",
-        "dataTitle": "Site",
-        "visibility": "if-defined"
-      },
-      "river": {
-        "type": "text",
-        "dataTitle": "River",
-        "visibility": "if-defined"
-      },
-      "severity": {
-        "type": "labelMapping",
-        "dataTitle": "Flood Status",
-        "labelMap": {
-          "EXTREME": "Extreme",
-          "SEVERE": "Danger",
-          "ABOVE_NORMAL": "Warning",
-          "NO_FLOODING": "Normal",
-          "UNKNOWN": "No data"
-        }
-      },
-      "gaugeId": {
-        "type": "text",
-        "dataTitle": "Gauge ID"
-      },
-      "source": {
-        "type": "text",
-        "dataTitle": "Data source"
-      },
-      "issuedTime": {
-        "type": "date",
-        "dataTitle": "Status issued"
-      }
-    }
-  },
-  "predicted_flood_inundation_maps": {
-    "title": "Flood Inundation Prediction Map",
-    "type": "geojson_polygon",
-    "hex_display": false,
-    "data": "https://prism-api.ovio.org/google-floods/inundations/?region_codes=KH",
-    "data_field": "level",
-    "data_field_type": "text",
-    "opacity": 1,
-    "legend_text": "Current predicted flood maps. Visit [Google Research](https://sites.research.google/floodforecasting/) about Google's AI Forecasting models.",
-    "legend": "predicted_flood_inundation_maps"
   }
 }

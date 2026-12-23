@@ -2,11 +2,30 @@
 
 const { spawnSync } = require('node:child_process');
 
+// No compatible patched release:
+// - extract-zip symlink traversal. Latest npm is still 2.0.1. Cypress 15 pins
+//   that exact version (Chrome zip unpack, not untrusted user archives).
+//   Cypress 16 drops the dependency; that is a major e2e bump, not done here.
+//   CI audits dependencies only, so this devDependency does not fail the job.
+// sprintf-js GHSA-hp3w-g68c-fv3c was withdrawn (Oct 2026). Yarn no longer reports it.
+const IGNORE_ADVISORIES = new Set([
+  'GHSA-jmr9-qjv8-65gv', // CVE-2026-56876 extract-zip
+]);
+
 function getAuditOptions() {
   return {
     level: 'moderate',
     groups: ['dependencies', 'optionalDependencies'],
   };
+}
+
+function advisoryIgnoreIds(advisory) {
+  return [advisory.github_advisory_id, ...(advisory.cves || [])].filter(Boolean);
+}
+
+function isIgnoredAdvisory(advisoryData) {
+  const advisory = advisoryData.advisory || {};
+  return advisoryIgnoreIds(advisory).some((id) => IGNORE_ADVISORIES.has(id));
 }
 
 function parseAuditLines(lines) {
@@ -25,7 +44,9 @@ function parseAuditLines(lines) {
 }
 
 function formatAuditFailureReport(lines) {
-  const advisories = parseAuditLines(lines);
+  const advisories = parseAuditLines(lines).filter(
+    (entry) => !isIgnoredAdvisory(entry),
+  );
   const grouped = new Map();
 
   for (const advisoryData of advisories) {
@@ -94,7 +115,7 @@ function run() {
 
   let advisories = [];
   try {
-    advisories = parseAuditLines(lines);
+    advisories = parseAuditLines(lines).filter((entry) => !isIgnoredAdvisory(entry));
   } catch (error) {
     if (stdout) process.stdout.write(stdout);
     if (stderr) process.stderr.write(stderr);
@@ -123,6 +144,8 @@ if (require.main === module) {
 }
 
 module.exports = {
+  IGNORE_ADVISORIES,
   formatAuditFailureReport,
   getAuditOptions,
+  isIgnoredAdvisory,
 };

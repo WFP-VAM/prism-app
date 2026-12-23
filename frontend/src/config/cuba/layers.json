@@ -4,15 +4,9 @@
     "path": "data/cuba/cub_admbnda_adm1_2019.json",
     "opacity": 0.8,
     "admin_code": "ADM1_PCODE",
-    "admin_level_codes": [
-      "ADM1_PCODE"
-    ],
-    "admin_level_names": [
-      "ADM1_REF"
-    ],
-    "admin_level_local_names": [
-      "ADM1_ES"
-    ],
+    "admin_level_codes": ["ADM1_PCODE"],
+    "admin_level_names": ["ADM1_REF"],
+    "admin_level_local_names": ["ADM1_ES"],
     "styles:": {
       "fill": {
         "fill-opacity": 0
@@ -29,18 +23,9 @@
     "path": "data/cuba/cub_admbnda_adm2_2019.json",
     "opacity": 0.8,
     "admin_code": "ADM2_PCODE",
-    "admin_level_codes": [
-      "ADM1_PCODE",
-      "ADM2_PCODE"
-    ],
-    "admin_level_names": [
-      "ADM1_REF",
-      "ADM2_REF"
-    ],
-    "admin_level_local_names": [
-      "ADM1_ES",
-      "ADM2_ES"
-    ],
+    "admin_level_codes": ["ADM1_PCODE", "ADM2_PCODE"],
+    "admin_level_names": ["ADM1_REF", "ADM2_REF"],
+    "admin_level_local_names": ["ADM1_ES", "ADM2_ES"],
     "styles:": {
       "fill": {
         "fill-opacity": 0
@@ -52,11 +37,6 @@
       }
     }
   },
-  "spi_1m": {},
-  "spi_3m": {},
-  "spi_6m": {},
-  "spi_9m": {},
-  "spi_1y": {},
   "rain_anomaly_dekad": {
     "legend_text": "10-day precipitation anomaly compared to the long term average. Derived from CHIRPS (UCSB Climate Hazards Group)",
     "legend": "rain_anomaly_dekad"

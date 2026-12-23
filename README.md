@@ -11,6 +11,7 @@ The new PRISM frontend is built as a static website to minimize cross dependenci
 - Load administrative boundaries as GeoJSON (`src/config/admin_boundaries.json`)
 - Load admin level (vector) data as JSON, and link it to administrative boundaries
 - Display WMS layers from Geoserver or Open Data Cube endpoints, with date selection capabilities
+- Display COG (Cloud Optimized GeoTIFF) layers streamed directly from a STAC catalog and rendered client-side with deck.gl
 - Display point layers by applying symbology to numeric values associated with a geographic coordinate
 - Display CSV tables in a left side panel
 
@@ -123,6 +124,20 @@ To find these attributes, we created a help mode that you can activate by settin
       "township_boundaries",
       "district_boundaries",
       "state_boundaries"
+    ]
+    ...
+  }
+  ```
+
+- Chart admin levels
+  Layers with charts (see [Charts](#charts)) need to know which boundary properties hold the admin unit ids used by the chart API. Define them once per country with `chartLevels`:
+
+  ```json
+  {
+    ...
+    "chartLevels": [
+      { "level": "1", "id": "dv_adm1_id" },
+      { "level": "2", "id": "dv_adm2_id" }
     ]
     ...
   }
@@ -244,6 +259,37 @@ These layers are simply processed as raster images from a WMS server and are ref
     ]
 }
 ```
+
+#### cog
+
+These layers are referred to as type `cog` and stream a [Cloud Optimized GeoTIFF](https://www.cogeo.org/) directly from a STAC catalog. They behave like a `wms` raster layer in the UI (date selection, opacity, mutual exclusivity, ordering below admin boundaries) but the pixels are fetched and colorized client-side with deck.gl instead of being rendered into images by a map server. This gives smoother zooming and lets the frontend control the color ramp.
+
+Use a `cog` layer when the data is available as a COG in a STAC catalog and you want client-side rendering; use `wms` when a tile/image server already renders the layer for you.
+
+```json
+"ndvi_dekad": {
+  "title": "10-day NDVI (MODIS)",
+  "type": "cog",
+  "collection": "mxd13a2_vim_dekad",
+  "server_layer_name": "mxd13a2_vim_dekad",
+  "date_interval": "days",
+  "validity": { "forward": 1, "mode": "dekad" },
+  "opacity": 0.7,
+  "wcsConfig": { "scale": 0.0001, "offset": 0 },
+  "legend_text": "Normalized Difference Vegetation Index (NDVI) derived from MODIS TERRA/AQUA",
+  "legend": "ndvi"
+}
+```
+
+Fields specific to `cog` layers:
+
+- `collection` (required): STAC collection ID used to look up COG assets via the `/cog_presigned_url` endpoint.
+- `server_layer_name` (required): the WMS layer name used only to discover available dates for the timeline (via WMS GetCapabilities). Set it to the same value as `collection` unless the WMS name differs from the STAC collection ID.
+- `band` (optional): STAC asset key / band to fetch when an item exposes multiple assets (e.g. `"rfb"`). Defaults to the first asset.
+- `wcsConfig.scale` / `wcsConfig.offset` (optional): linear transform applied to raw pixel values before they are mapped to the legend (e.g. NDVI stored as Int16 uses `scale: 0.0001`).
+- `legend` (required): legend breakpoints (inline or a reference into `shared/legends.json`). The color ramp is built from these values and applied on the GPU.
+
+The `title`, `legend`, `legend_text`, `opacity`, `date_interval`, and `validity` fields work the same as for other layer types. See [docs/cog-layers.md](docs/cog-layers.md) for how COG layers are fetched, proxied, and rendered.
 
 #### admin level
 
@@ -426,6 +472,37 @@ Impact layers are computed by combining a raster layer with a vector layer based
     ]
 }
 ```
+
+### Charts
+
+WMS layers can show a time-series chart for a selected admin unit, in the Charts panel and in the map popup. A chart is set up in two parts:
+
+1. **What to plot**: `chart_data` on the layer, usually in `shared/layers.json` so every country that uses the layer gets it.
+
+   ```json
+   "rainfall_dekad": {
+     ...
+     "chart_data": {
+       "type": "bar",
+       "fields": [
+         { "key": "rfh", "label": "Rainfall", "color": "#233f5f" },
+         { "key": "rfh_avg", "label": "Average", "color": "#bdf2e6" }
+       ]
+     }
+   }
+   ```
+
+   - `type`: `bar` or `line`.
+   - `fields`: one entry per series. `key` is the column in the API response. `minValue` / `maxValue` fix the y-axis range, `pointRadius` sets the point size on line charts, and `fallback` is used when `key` is missing from the response.
+   - `url` (optional): chart API endpoint. Defaults to `https://api.earthobservation.vam.wfp.org/stats/admin`.
+
+2. **Where to plot it**: `chartLevels` in the country's `prism.json` (see [Boundary layers](#boundary-layers)). Each entry maps an admin `level` to the boundary property (`id`) holding the admin unit id the chart API expects. The chart subtitle uses the boundary layer's `admin_level_names`. Add `name` to an entry only if the label should come from a different property.
+
+A country gets charts for every layer that has `chart_data`, as long as it defines `chartLevels`. Countries without `chartLevels` don't show charts.
+
+To override chart settings for one country, set only what differs in the country's `layers.json`. `fields` and `levels` arrays replace the shared ones rather than being merged item by item. A layer can also set its own `chart_data.levels` if it needs different admin levels from the rest of the country.
+
+The order of chart layers in the Charts panel follows the order of keys in the country's `layers.json`. That's why some countries keep empty entries such as `"rainfall_dekad": {}`.
 
 ### Additional layer content
 

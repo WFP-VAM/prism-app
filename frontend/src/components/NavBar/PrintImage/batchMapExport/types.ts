@@ -69,4 +69,6 @@ export type BuildBatchExportUrlsInput = {
   selectedBoundaries: AdminCodeString[];
   /** Active i18n language code (e.g. pt) for server-side /export rendering. */
   language: string;
+  /** Requester's IANA time zone for the publication date. */
+  timeZone?: string;
 };
