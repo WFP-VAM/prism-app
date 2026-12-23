@@ -57,41 +57,30 @@
     "admin_level_local_names": ["admin0Name"]
   },
   "rainfall_dekad": {},
-  "rain_anomaly_dekad": {
-    "legend": "rain_anomaly_dekad"
-  },
+  "rain_anomaly_dekad": {},
   "rainfall_agg_1month": {
     "title": "1-month rainfall aggregate (mm)",
     "legend_text": "Total aggregate precipitation over a 1-month period, rolling every 10 days. Derived from [CHIRPS (UCSB Climate Hazards Group)](https://www.chc.ucsb.edu/data/chirps)."
   },
   "rain_anomaly_1month": {
-    "title": "1-month rainfall anomaly",
-    "legend": "rain_anomaly_dekad"
+    "title": "1-month rainfall anomaly"
   },
   "rainfall_agg_3month": {
     "legend_text": "Total aggregate precipitation over a 3-month period, rolling every 10 days. Derived from [CHIRPS (UCSB Climate Hazards Group)](https://www.chc.ucsb.edu/data/chirps)."
   },
-  "rain_anomaly_3month": {
-    "legend": "rain_anomaly_dekad"
-  },
+  "rain_anomaly_3month": {},
   "rainfall_agg_6month": {
     "legend_text": "Total aggregate precipitation over a 6-month period, rolling every 10 days. Derived from [CHIRPS (UCSB Climate Hazards Group)](https://www.chc.ucsb.edu/data/chirps)."
   },
-  "rain_anomaly_6month": {
-    "legend": "rain_anomaly_6month"
-  },
+  "rain_anomaly_6month": {},
   "rainfall_agg_9month": {
     "legend_text": "Total aggregate precipitation over a 9-month period, rolling every 10 days. Derived from [CHIRPS (UCSB Climate Hazards Group)](https://www.chc.ucsb.edu/data/chirps)."
   },
-  "rain_anomaly_9month": {
-    "legend": "rain_anomaly_6month"
-  },
+  "rain_anomaly_9month": {},
   "rainfall_agg_1year": {
     "legend_text": "Total aggregate precipitation over a 1-year period, rolling every 10 days. Derived from [CHIRPS (UCSB Climate Hazards Group)](https://www.chc.ucsb.edu/data/chirps)."
   },
-  "rain_anomaly_1year": {
-    "legend": "rain_anomaly_6month"
-  },
+  "rain_anomaly_1year": {},
   "days_dry": {},
   "streak_dry_days": {
     "title": "Longest number of consecutive dry days"

@@ -38,25 +38,15 @@
     }
   },
   "rain_anomaly_dekad": {
-    "server_layer_name": "r1q_dekad",
-    "legend": "rain_anomaly_dekad"
+    "server_layer_name": "r1q_dekad"
   },
   "rain_anomaly_1month": {
-    "server_layer_name": "rfq_dekad",
-    "legend": "rain_anomaly_dekad"
+    "server_layer_name": "rfq_dekad"
   },
-  "rain_anomaly_3month": {
-    "legend": "rain_anomaly_dekad"
-  },
-  "rain_anomaly_6month": {
-    "legend": "rain_anomaly_6month"
-  },
-  "rain_anomaly_9month": {
-    "legend": "rain_anomaly_6month"
-  },
-  "rain_anomaly_1year": {
-    "legend": "rain_anomaly_6month"
-  },
+  "rain_anomaly_3month": {},
+  "rain_anomaly_6month": {},
+  "rain_anomaly_9month": {},
+  "rain_anomaly_1year": {},
   "rainfall_dekad": {
     "chart_data": {
       "url": "https://dev.earthobservation.vam.wfp.org/prism/ukr",

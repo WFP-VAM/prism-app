@@ -41,34 +41,23 @@
   "rain_anomaly_dekad": {
     "additional_query_params": {
       "styles": "ryq_14_50_200"
-    },
-    "legend": "rain_anomaly_dekad"
+    }
   },
   "rainfall_agg_1month": {
     "legend_text": "Total aggregate precipitation over a 1-month period, rolling every 10 days. Derived from [CHIRPS (UCSB Climate Hazards Group)](https://www.chc.ucsb.edu/data/chirps)."
   },
-  "rain_anomaly_1month": {
-    "legend": "rain_anomaly_dekad"
-  },
+  "rain_anomaly_1month": {},
   "rainfall_agg_3month": {
     "additional_query_params": {
       "styles": "rfh_16_0_1000"
     },
     "legend_text": "CHIRPS 3 month dekadal rainfall aggregations",
-    "legend": "rainfall_agg_3month"
+    "legend": "rfh_16_0_1000"
   },
-  "rain_anomaly_3month": {
-    "legend": "rain_anomaly_dekad"
-  },
-  "rain_anomaly_6month": {
-    "legend": "rain_anomaly_6month"
-  },
-  "rain_anomaly_9month": {
-    "legend": "rain_anomaly_6month"
-  },
-  "rain_anomaly_1year": {
-    "legend": "rain_anomaly_6month"
-  },
+  "rain_anomaly_3month": {},
+  "rain_anomaly_6month": {},
+  "rain_anomaly_9month": {},
+  "rain_anomaly_1year": {},
   "rainfall_agg_6month": {
     "additional_query_params": {
       "styles": "rfh_16_0_2000"
@@ -180,7 +169,7 @@
     "date_interval": "days",
     "opacity": 0.7,
     "legend_text": "Rainfall anomaly based on long term averaged from local station data blended with CHIRP rainfall estimates",
-    "legend": "rain_anomaly_dekad"
+    "legend": "rfq_14_20_400"
   },
   "precip_blended_anomaly_1m": {
     "title": "Blended rainfall anomaly (1-month)",
@@ -194,7 +183,7 @@
     "date_interval": "days",
     "opacity": 0.7,
     "legend_text": "Rainfall anomaly based on long term averaged from local station data blended with CHIRP rainfall estimates",
-    "legend": "rain_anomaly_dekad"
+    "legend": "rfq_14_20_400"
   },
   "precip_blended_anomaly_3m": {
     "title": "Blended rainfall anomaly (3-month)",
@@ -208,7 +197,7 @@
     "date_interval": "days",
     "opacity": 0.7,
     "legend_text": "Rainfall anomaly based on long term averaged from local station data blended with CHIRP rainfall estimates",
-    "legend": "rain_anomaly_dekad"
+    "legend": "rfq_14_20_400"
   },
   "precip_blended_anomaly_6m": {
     "title": "Blended rainfall anomaly (6-month)",
@@ -222,7 +211,7 @@
     "date_interval": "days",
     "opacity": 0.7,
     "legend_text": "Rainfall anomaly based on long term averaged from local station data blended with CHIRP rainfall estimates",
-    "legend": "rain_anomaly_6month"
+    "legend": "ryq_14_50_200"
   },
   "precip_blended_anomaly_9m": {
     "title": "Blended rainfall anomaly (9-month)",
@@ -236,7 +225,7 @@
     "date_interval": "days",
     "opacity": 0.7,
     "legend_text": "Rainfall anomaly based on long term averaged from local station data blended with CHIRP rainfall estimates",
-    "legend": "rain_anomaly_6month"
+    "legend": "ryq_14_50_200"
   },
   "precip_blended_anomaly_1y": {
     "title": "Blended rainfall anomaly (1-year)",
@@ -250,7 +239,7 @@
     "date_interval": "days",
     "opacity": 0.7,
     "legend_text": "Rainfall anomaly based on long term averaged from local station data blended with CHIRP rainfall estimates",
-    "legend": "rain_anomaly_6month"
+    "legend": "ryq_14_50_200"
   },
   "precip_blended_dekad_agg": {
     "title": "Blended monthly aggregate rainfall",

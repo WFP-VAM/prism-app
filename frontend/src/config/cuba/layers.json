@@ -38,28 +38,22 @@
     }
   },
   "rain_anomaly_dekad": {
-    "legend_text": "10-day precipitation anomaly compared to the long term average. Derived from CHIRPS (UCSB Climate Hazards Group)",
-    "legend": "rain_anomaly_dekad"
+    "legend_text": "10-day precipitation anomaly compared to the long term average. Derived from CHIRPS (UCSB Climate Hazards Group)"
   },
   "rain_anomaly_1month": {
-    "legend_text": "Monthly precipitation anomaly compared to the long term average. Derived from CHIRPS (UCSB Climate Hazards Group)",
-    "legend": "rain_anomaly_dekad"
+    "legend_text": "Monthly precipitation anomaly compared to the long term average. Derived from CHIRPS (UCSB Climate Hazards Group)"
   },
   "rain_anomaly_3month": {
-    "legend_text": "3-month precipitation anomaly compared to the long term average. Derived from CHIRPS (UCSB Climate Hazards Group)",
-    "legend": "rain_anomaly_dekad"
+    "legend_text": "3-month precipitation anomaly compared to the long term average. Derived from CHIRPS (UCSB Climate Hazards Group)"
   },
   "rain_anomaly_6month": {
-    "legend_text": "6-month precipitation anomaly compared to the long term average. Derived from CHIRPS (UCSB Climate Hazards Group)",
-    "legend": "rain_anomaly_6month"
+    "legend_text": "6-month precipitation anomaly compared to the long term average. Derived from CHIRPS (UCSB Climate Hazards Group)"
   },
   "rain_anomaly_9month": {
-    "legend_text": "9-month precipitation anomaly compared to the long term average. Derived from CHIRPS (UCSB Climate Hazards Group)",
-    "legend": "rain_anomaly_6month"
+    "legend_text": "9-month precipitation anomaly compared to the long term average. Derived from CHIRPS (UCSB Climate Hazards Group)"
   },
   "rain_anomaly_1year": {
-    "legend_text": "1-year precipitation anomaly compared to the long term average. Derived from CHIRPS (UCSB Climate Hazards Group)",
-    "legend": "rain_anomaly_6month"
+    "legend_text": "1-year precipitation anomaly compared to the long term average. Derived from CHIRPS (UCSB Climate Hazards Group)"
   },
   "rainfall_dekad": {
     "legend_text": "Estimate of precipitation over a 10-day period derived from CHIRPS (UCSB Climate Hazards Group)"
@@ -169,7 +163,7 @@
     "date_interval": "days",
     "opacity": 0.7,
     "legend_text": "Rainfall anomaly based on long term averaged from local station data from INSMET blended with CHIRP rainfall estimates",
-    "legend": "rain_anomaly_dekad"
+    "legend": "rfq_14_20_400"
   },
   "precip_blended_anomaly_1m": {
     "title": "Blended rainfall anomaly (1-month)",
@@ -182,7 +176,7 @@
     "date_interval": "days",
     "opacity": 0.7,
     "legend_text": "Rainfall anomaly based on long term averaged from local station data from INSMET blended with CHIRP rainfall estimates",
-    "legend": "rain_anomaly_dekad"
+    "legend": "rfq_14_20_400"
   },
   "precip_blended_anomaly_3m": {
     "title": "Blended rainfall anomaly (3-month)",
@@ -195,7 +189,7 @@
     "date_interval": "days",
     "opacity": 0.7,
     "legend_text": "Rainfall anomaly based on long term averaged from local station data from INSMET blended with CHIRP rainfall estimates",
-    "legend": "rain_anomaly_dekad"
+    "legend": "rfq_14_20_400"
   },
   "precip_blended_anomaly_6m": {
     "title": "Blended rainfall anomaly (6-month)",
@@ -208,7 +202,7 @@
     "date_interval": "days",
     "opacity": 0.7,
     "legend_text": "Rainfall anomaly based on long term averaged from local station data from INSMET blended with CHIRP rainfall estimates",
-    "legend": "rain_anomaly_6month"
+    "legend": "ryq_14_50_200"
   },
   "precip_blended_anomaly_9m": {
     "title": "Blended rainfall anomaly (9-month)",
@@ -221,7 +215,7 @@
     "date_interval": "days",
     "opacity": 0.7,
     "legend_text": "Rainfall anomaly based on long term averaged from local station data from INSMET blended with CHIRP rainfall estimates",
-    "legend": "rain_anomaly_6month"
+    "legend": "ryq_14_50_200"
   },
   "precip_blended_anomaly_1y": {
     "title": "Blended rainfall anomaly (1-year)",
@@ -234,7 +228,7 @@
     "date_interval": "days",
     "opacity": 0.7,
     "legend_text": "Rainfall anomaly based on long term averaged from local station data from INSMET blended with CHIRP rainfall estimates",
-    "legend": "rain_anomaly_6month"
+    "legend": "ryq_14_50_200"
   },
   "days_dry": {},
   "streak_dry_days": {

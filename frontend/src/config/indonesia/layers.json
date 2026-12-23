@@ -38,29 +38,23 @@
     }
   },
   "rain_anomaly_dekad": {
-    "title": "CHIRPS 10-day rainfall anomaly",
-    "legend": "rain_anomaly_dekad"
+    "title": "CHIRPS 10-day rainfall anomaly"
   },
   "rain_anomaly_1month": {
     "title": "CHIRPS 1-month rainfall anomaly",
-    "legend_text": "1-month precipitation anomaly compared to the long term average. Derived from [CHIRPS (UCSB Climate Hazards Group)](https://www.chc.ucsb.edu/data/chirps).",
-    "legend": "rain_anomaly_dekad"
+    "legend_text": "1-month precipitation anomaly compared to the long term average. Derived from [CHIRPS (UCSB Climate Hazards Group)](https://www.chc.ucsb.edu/data/chirps)."
   },
   "rain_anomaly_3month": {
-    "title": "CHIRPS 3-month rainfall anomaly",
-    "legend": "rain_anomaly_dekad"
+    "title": "CHIRPS 3-month rainfall anomaly"
   },
   "rain_anomaly_6month": {
-    "title": "CHIRPS 6-month rainfall anomaly",
-    "legend": "rain_anomaly_6month"
+    "title": "CHIRPS 6-month rainfall anomaly"
   },
   "rain_anomaly_9month": {
-    "title": "CHIRPS 9-month rainfall anomaly",
-    "legend": "rain_anomaly_6month"
+    "title": "CHIRPS 9-month rainfall anomaly"
   },
   "rain_anomaly_1year": {
-    "title": "CHIRPS 1-year rainfall anomaly",
-    "legend": "rain_anomaly_6month"
+    "title": "CHIRPS 1-year rainfall anomaly"
   },
   "rainfall_dekad": {
     "title": "CHIRPS 10-day rainfall estimate (mm)"

@@ -250,25 +250,20 @@
   "rain_anomaly_dekad": {
     "additional_query_params": {
       "styles": "ryq_14_50_200"
-    },
-    "legend": "rain_anomaly_dekad"
+    }
   },
   "rainfall_agg_1month": {
     "legend_text": "Total aggregate precipitation over a 1-month period, rolling every 10 days. Derived from [CHIRPS (UCSB Climate Hazards Group)](https://www.chc.ucsb.edu/data/chirps)."
   },
-  "rain_anomaly_1month": {
-    "legend": "rain_anomaly_dekad"
-  },
+  "rain_anomaly_1month": {},
   "rainfall_agg_3month": {
     "additional_query_params": {
       "styles": "rfh_16_0_1000"
     },
     "legend_text": "CHIRPS 3 month dekadal rainfall aggregations",
-    "legend": "rainfall_agg_3month"
+    "legend": "rfh_16_0_1000"
   },
-  "rain_anomaly_3month": {
-    "legend": "rain_anomaly_dekad"
-  },
+  "rain_anomaly_3month": {},
   "rainfall_agg_6month": {
     "additional_query_params": {
       "styles": "rfh_16_0_2000"
@@ -276,15 +271,11 @@
     "legend_text": "CHIRPS 6 month dekadal rainfall aggregations",
     "legend": "rainfall_agg_6month"
   },
-  "rain_anomaly_6month": {
-    "legend": "rain_anomaly_6month"
-  },
+  "rain_anomaly_6month": {},
   "rainfall_agg_9month": {
     "legend_text": "CHIRPS 9 month dekadal rainfall aggregations"
   },
-  "rain_anomaly_9month": {
-    "legend": "rain_anomaly_6month"
-  },
+  "rain_anomaly_9month": {},
   "rainfall_agg_1year": {
     "additional_query_params": {
       "styles": "rfh_16_0_4000"
@@ -292,9 +283,7 @@
     "legend_text": "CHIRPS 1 year dekadal rainfall aggregations",
     "legend": "rfh_16_0_4000"
   },
-  "rain_anomaly_1year": {
-    "legend": "rain_anomaly_6month"
-  },
+  "rain_anomaly_1year": {},
   "days_dry": {},
   "streak_dry_days": {
     "title": "Longest number of consecutive dry days"
