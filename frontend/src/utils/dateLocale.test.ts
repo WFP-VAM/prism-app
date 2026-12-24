@@ -246,3 +246,21 @@ describe('locales Intl lacks but date-fns supports (Chrome: km, mn)', () => {
     expect(getFormattedDate(date, 'localeNumericUTC', 'km')).toBe('21-11-2026');
   });
 });
+
+describe('formatFeatureInfo dates', () => {
+  it('formats DataType.Date values like other display dates', () => {
+    const { formatFeatureInfo } = require('./server-utils');
+
+    const { DataType } = require('../config/types');
+    expect(formatFeatureInfo('1992-11-07T00:00:00+00:00', DataType.Date)).toBe(
+      getFormattedDate(
+        '1992-11-07',
+        DateFormat.DayFirstHyphenMonthName,
+        getCurrentDateLocale(),
+      ),
+    );
+    expect(
+      formatFeatureInfo('1992-11-07T00:00:00+00:00', DataType.Date),
+    ).toContain('07-Nov-1992');
+  });
+});
