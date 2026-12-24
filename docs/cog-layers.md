@@ -27,16 +27,19 @@ COG layers are defined in the shared or per-country `layers.json` with `type: "c
 export class CogLayerProps extends CommonLayerProps {
   type: 'cog' = 'cog';
   collection: string;       // STAC collection ID, used for /cog_presigned_url
-  serverLayerName: string;  // WMS layer name, used only for date discovery
+  serverLayerName?: string; // WMS layer name, used only for date discovery (omit to use STAC)
   band?: string;            // STAC asset key when items have multiple assets
+  publicAssets?: boolean;   // public, CORS-enabled assets: skip the PRISM API entirely
   wcsConfig?: { scale?: number; offset?: number };
   // title, legend, legendText required; chartData, startDate optional
 }
 ```
 
-The split between `collection` and `serverLayerName` is the key design decision: **dates come from WMS GetCapabilities (keyed by `serverLayerName`), pixels come from STAC (keyed by `collection`)**. They are usually identical, but keeping both lets a COG layer reuse the WMS date pipeline unchanged.
+The split between `collection` and `serverLayerName` is the key design decision: **dates come from WMS GetCapabilities (keyed by `serverLayerName`), pixels come from STAC (keyed by `collection`)**. They are usually identical, but keeping both lets a COG layer reuse the WMS date pipeline unchanged. Layers with no WMS equivalent set `stacApiUrl` instead (exactly one of the two is required); dates are then fetched directly from that STAC API (`/search` with only `properties.datetime`, see `fetchStacCollectionDates` in [`server-utils.ts`](../frontend/src/utils/server-utils.ts)) and normalized to noon UTC like WMS dates.
 
 ## End-to-end data flow
+
+Layers with `public_assets: true` (e.g. `dekad_rainfall_forecast_cog`, backed by source.coop) skip the PRISM API: `getPublicCogUrls` searches the layer's `stac_api_url` from the browser, rewrites `s3://<region>.opendata.source.coop/...` hrefs to `https://data.source.coop/...`, and passes those URLs straight to `DeckCOGLayer`. The flow below applies to private assets.
 
 ```mermaid
 sequenceDiagram
@@ -85,6 +88,7 @@ COG source files are frequently **not** in web mercator — for example MODIS pr
 This is what lets PRISM display sinusoidal MODIS COGs (and any other CRS) directly, without a server-side warp step. Two consequences to keep in mind:
 
 - **Network dependency**: resolving a numeric EPSG code hits `epsg.io` at runtime (once per code, then cached). For offline or locked-down deployments, pass a custom `epsgResolver` / preload `PROJECTION_REGISTRY` instead of relying on the default.
+- **Float32 geotransforms**: some COG headers store a float32-rounded pixel size (CHIRPS-GEFS stores `0.0500000007` for `0.05`), which puts a global grid's east edge just past 180°. proj4 wraps that edge to -180°, stretching the last tile column across the whole map. For `public_assets` layers, `getPublicCogUrls` reads the STAC item's `proj:transform`, and `COGLayer` opens the GeoTIFF itself and uses that transform instead when it differs from the header only by rounding (see `getStacTransformOverride` in [`raster-utils.ts`](../frontend/src/components/MapView/Layers/raster-utils.ts)).
 - **STAC bbox units**: `item.bbox` for tiled MODIS collections is in **sinusoidal meters, not WGS84**. That is why we render per-item `DeckCOGLayer`s rather than a `MosaicLayer` (which needs WGS84 bboxes for viewport culling). Server-side `bbox` filtering already limits results to a handful of tiles, so culling is unnecessary. To re-enable `MosaicLayer` later, convert the bbox to WGS84 on the API with pyproj (`Transformer.from_crs("ESRI:54008", "EPSG:4326")`) — see the comment in `COGLayer/index.tsx`.
 
 ## Rendering pipeline
@@ -133,6 +137,6 @@ COG layers reuse WMS plumbing wherever possible:
 ## Adding a new COG layer
 
 1. Confirm the data exists as a COG in the STAC catalog; note its **collection ID** and **band/asset key**.
-2. Add a `type: "cog"` entry to `layers.json` with `collection`, `server_layer_name`, `legend`, `legend_text`, and (if needed) `band` and `wcsConfig`. Set `validity` / `date_interval` as for the equivalent WMS layer.
+2. Add a `type: "cog"` entry to `layers.json` with `collection`, `server_layer_name` (omit if there is no WMS layer), `legend`, `legend_text`, and (if needed) `band` and `wcsConfig`. Set `validity` / `date_interval` as for the equivalent WMS layer.
 3. Reference the layer ID from the relevant category in `prism.json`.
 4. Verify: the timeline appears, the layer renders below boundaries, opacity drags smoothly, and switching to a WMS layer removes the COG (and vice versa).

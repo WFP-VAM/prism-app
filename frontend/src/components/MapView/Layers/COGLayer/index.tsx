@@ -29,8 +29,16 @@ import {
   type DeploymentClipFeature,
   geotiffTileBbox3857,
 } from 'components/MapView/Layers/COGLayer/deploymentClip';
-import type { PresignedCogUrl } from 'components/MapView/Layers/raster-utils';
-import { getPresignedCogUrls } from 'components/MapView/Layers/raster-utils';
+import type {
+  AffineTransform,
+  PresignedCogUrl,
+} from 'components/MapView/Layers/raster-utils';
+import {
+  getPresignedCogUrls,
+  getPublicCogUrls,
+  getStacTransformOverride,
+  overviewsFollowTransform,
+} from 'components/MapView/Layers/raster-utils';
 import { appConfig } from 'config';
 import type { CogLayerProps, LegendDefinition } from 'config/types';
 import {
@@ -47,6 +55,37 @@ import { COG_PROXY_API } from 'utils/constants';
 import { getRequestDate } from 'utils/server-utils';
 import { useDefaultDate } from 'utils/useDefaultDate';
 import { useDeploymentClipPolygon } from 'utils/useDeploymentClipPolygon';
+
+// A COG URL, plus the opened GeoTIFF when its STAC transform was applied.
+type CogSource = PresignedCogUrl & { geotiff?: GeoTIFF };
+
+/**
+ * Open a COG and render it with its STAC item's geotransform when that only
+ * corrects float32 rounding in the header (see getStacTransformOverride).
+ * Overviews derive their transforms from the full-resolution one, so the
+ * override covers every zoom level.
+ */
+async function openCogWithStacTransform(
+  url: string,
+  stacTransform: AffineTransform,
+): Promise<GeoTIFF> {
+  const geotiff = await GeoTIFF.fromUrl(url);
+  const override = getStacTransformOverride(
+    geotiff.transform,
+    stacTransform,
+    geotiff.width,
+    geotiff.height,
+  );
+  if (override) {
+    Object.defineProperty(geotiff, 'transform', { value: override });
+    if (!overviewsFollowTransform(geotiff, override)) {
+      console.warn(
+        `COGLayer: overviews of ${url} ignored the STAC transform override; zoomed-out tiles may be misplaced`,
+      );
+    }
+  }
+  return geotiff;
+}
 
 export interface COGLayerComponentProps {
   layer: CogLayerProps;
@@ -364,6 +403,8 @@ const COGLayerComponent = memo(({ layer, before }: COGLayerComponentProps) => {
     opacity,
     legend,
     wcsConfig,
+    publicAssets,
+    stacApiUrl,
     path,
     maxZoom,
     minZoom,
@@ -402,7 +443,7 @@ const COGLayerComponent = memo(({ layer, before }: COGLayerComponentProps) => {
 
   const [fetchedData, setFetchedData] = useState<{
     dateString: string;
-    urls: PresignedCogUrl[];
+    urls: CogSource[];
   } | null>(null);
   const registeredIdsRef = useRef<string[]>([]);
   const pendingItemsRef = useRef<Set<string>>(new Set());
@@ -554,8 +595,35 @@ const COGLayerComponent = memo(({ layer, before }: COGLayerComponentProps) => {
       | [number, number, number, number]
       | undefined;
 
-    getPresignedCogUrls(collection, dateString, band, deploymentBbox)
-      .then((urls: PresignedCogUrl[]) => {
+    const urlsPromise =
+      publicAssets && stacApiUrl
+        ? getPublicCogUrls(
+            stacApiUrl,
+            collection,
+            dateString,
+            band,
+            deploymentBbox,
+          )
+        : getPresignedCogUrls(collection, dateString, band, deploymentBbox);
+    urlsPromise
+      // Open COGs with a STAC transform here rather than in Effect B, so the
+      // GeoTIFF instance stays stable: DeckCOGLayer re-parses whenever its
+      // `geotiff` prop changes identity. Only public STAC lookups carry a
+      // transform, so `url` is directly fetchable.
+      .then((urls: PresignedCogUrl[]) =>
+        Promise.all(
+          urls.map(
+            async (u): Promise<CogSource> =>
+              u.transform
+                ? {
+                    ...u,
+                    geotiff: await openCogWithStacTransform(u.url, u.transform),
+                  }
+                : u,
+          ),
+        ),
+      )
+      .then((urls: CogSource[]) => {
         if (!cancelled) {
           setFetchedData({ dateString, urls });
           if (urls.length === 0) {
@@ -586,7 +654,17 @@ const COGLayerComponent = memo(({ layer, before }: COGLayerComponentProps) => {
       dispatch(finishLayerLoading(id));
       setFetchedData(null);
     };
-  }, [id, collection, band, dateString, dispatch, layer.title, path]);
+  }, [
+    id,
+    collection,
+    band,
+    publicAssets,
+    stacApiUrl,
+    dateString,
+    dispatch,
+    layer.title,
+    path,
+  ]);
 
   // end the loading bar instead of spinning forever
   useEffect(() => {
@@ -616,41 +694,45 @@ const COGLayerComponent = memo(({ layer, before }: COGLayerComponentProps) => {
       pendingItemsRef.current = new Set(presignedUrls.map(u => u.item_id));
     }
 
-    presignedUrls.forEach(({ item_id, url }) => {
-      const deckLayerId = `cog-${id}-${item_id}`;
-      deckLayerIds.push(deckLayerId);
+    presignedUrls.forEach(
+      ({ item_id, url, public: isPublic, geotiff: stacGeotiff }) => {
+        const deckLayerId = `cog-${id}-${item_id}`;
+        deckLayerIds.push(deckLayerId);
+        // Direct `path` COGs and public STAC assets (e.g. Source Cooperative)
+        // already send CORS; HDC STAC assets still need the API proxy until
+        // bucket CORS is fixed.
+        const geotiff =
+          stacGeotiff ??
+          (path || isPublic
+            ? url
+            : `${COG_PROXY_API}?url=${encodeURIComponent(url)}`);
 
-      // Public path COGs (e.g. Source Cooperative) already send CORS; HDC
-      // STAC assets still need the API proxy until bucket CORS is fixed.
-      const geotiff = path
-        ? url
-        : `${COG_PROXY_API}?url=${encodeURIComponent(url)}`;
-
-      registerRef.current(
-        deckLayerId,
-        new PrismCOGLayer<TileData>({
-          id: deckLayerId,
-          geotiff,
-          getTileData: handlers.getTileData,
-          renderTile: handlers.renderTile,
-          opacity: effectiveOpacity,
-          ...(maxZoom != null ? { visibleMaxZoom: maxZoom } : {}),
-          ...(minZoom != null ? { visibleMinZoom: minZoom } : {}),
-          onGeoTIFFLoad: (geotiffMeta: GeoTIFF) => {
-            // Config wins (set above). Else fall back to GeoTIFF metadata.
-            if (nodataFromConfig.length > 0) {
-              return;
-            }
-            if (geotiffMeta.nodata != null) {
-              nodataRef.current = [geotiffMeta.nodata];
-            }
-          },
-          onViewportTilesLoaded: () => markItemCompleteRef.current(item_id),
-          onTileLoadFailed: () => markItemCompleteRef.current(item_id),
-          beforeId: before,
-        } as DeckCOGLayerProps<TileData> & PrismCOGLayerExtraProps),
-      );
-    });
+        registerRef.current(
+          deckLayerId,
+          new PrismCOGLayer<TileData>({
+            id: deckLayerId,
+            geotiff,
+            getTileData: handlers.getTileData,
+            renderTile: handlers.renderTile,
+            opacity: effectiveOpacity,
+            ...(maxZoom != null ? { visibleMaxZoom: maxZoom } : {}),
+            ...(minZoom != null ? { visibleMinZoom: minZoom } : {}),
+            onGeoTIFFLoad: (geotiffMeta: GeoTIFF) => {
+              // Config wins (set above). Else fall back to GeoTIFF metadata.
+              if (nodataFromConfig.length > 0) {
+                return;
+              }
+              if (geotiffMeta.nodata != null) {
+                nodataRef.current = [geotiffMeta.nodata];
+              }
+            },
+            onViewportTilesLoaded: () => markItemCompleteRef.current(item_id),
+            onTileLoadFailed: () => markItemCompleteRef.current(item_id),
+            beforeId: before,
+          } as DeckCOGLayerProps<TileData> & PrismCOGLayerExtraProps),
+        );
+      },
+    );
 
     registeredIdsRef.current = deckLayerIds;
 
