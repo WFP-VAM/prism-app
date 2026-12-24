@@ -17,6 +17,7 @@ import {
   todayOrLatestPickerDate,
   utcTimestampToPickerDate,
 } from 'utils/date-utils';
+import { useDatePickerLocale } from 'utils/dateLocale';
 
 interface DateSelectorProps {
   selectedDate: number | null;
@@ -35,6 +36,7 @@ function DateSelector({
 }: DateSelectorProps) {
   const classes = useStyles();
   const { t } = useSafeTranslation();
+  const datePickerLocale = useDatePickerLocale();
 
   // Available dates are 12:00 UTC, which is already the next local day at
   // UTC+12 and beyond. The picker shows local days, so give it local dates
@@ -75,7 +77,7 @@ function DateSelector({
       </Typography>
       <DatePicker
         ref={datePickerRef}
-        locale={t('date_locale')}
+        locale={datePickerLocale}
         dateFormat="PP"
         selected={selectedDate ? utcTimestampToPickerDate(selectedDate) : null}
         onChange={handleDateChange}

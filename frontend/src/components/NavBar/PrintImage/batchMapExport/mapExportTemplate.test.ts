@@ -1,5 +1,6 @@
 import type { AspectRatio } from 'components/MapExport/types';
 import type { LngLatBounds } from 'maplibre-gl';
+import { resolveDateLocale } from 'utils/dateLocale';
 import {
   EXPORT_LANGUAGE_PARAM,
   EXPORT_TIME_ZONE_PARAM,
@@ -99,6 +100,17 @@ describe('buildBatchExportUrls', () => {
     expect(params.get(EXPORT_LANGUAGE_PARAM)).toBe('pt');
   });
 
+  test('includes dateLocale resolved from the export language', () => {
+    const urls = buildBatchExportUrls({
+      ...sharedTemplate,
+      formattedDates: ['2024-05-01'],
+      language: 'fr',
+    });
+    expect(new URL(urls[0]).searchParams.get('dateLocale')).toBe(
+      resolveDateLocale('fr'),
+    );
+  });
+
   test('includes the requester time zone on each export URL', () => {
     const urls = buildBatchExportUrls({
       ...sharedTemplate,
@@ -164,6 +176,7 @@ describe('buildScheduleExportUrl', () => {
     expect(parsed.searchParams.get('date')).toBe('{date}');
     expect(parsed.searchParams.get('hazardLayerIds')).toBe('{layer_id}');
     expect(parsed.searchParams.get('language')).toBe('pt');
+    expect(parsed.searchParams.get('dateLocale')).toBe(resolveDateLocale('pt'));
     expect(parsed.searchParams.get('bounds')).toBe('30,-26,41,-10');
   });
 });
