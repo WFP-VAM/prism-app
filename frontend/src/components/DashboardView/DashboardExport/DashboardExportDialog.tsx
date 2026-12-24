@@ -22,8 +22,8 @@ import { useSafeTranslation } from 'i18n';
 import { jsPDF } from 'jspdf';
 import React, { useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
+import { fetchUnifiedCountryBoundaryPolygon } from 'utils/adminAreaClipPolygon';
 import { getFormattedDate } from 'utils/date-utils';
-import { fetchJsonOrNull } from 'utils/fetchJsonOrNull';
 
 import DashboardExportContext, {
   ExportToggles,
@@ -135,18 +135,10 @@ function DashboardExportDialog({
       return;
     }
 
-    // admin-boundary-unified-polygon.json is generated using "yarn preprocess-layers"
+    // Shared cache with adminAreaClipPolygon / useDeploymentClipPolygon (#1567).
     if (selectedBoundaries.length === 0) {
-      fetchJsonOrNull<any>(
-        `data/${safeCountry}/admin-boundary-unified-polygon.json`,
-      )
+      fetchUnifiedCountryBoundaryPolygon(safeCountry)
         .then(polygonData => {
-          if (polygonData === null) {
-            console.warn(
-              `Missing admin-boundary-unified-polygon.json for ${safeCountry}`,
-            );
-            return;
-          }
           const maskedPolygon = mask(polygonData);
           setAdminBoundaryPolygon(maskedPolygon as any);
         })
@@ -174,16 +166,8 @@ function DashboardExportDialog({
 
     if (filteredData.features.length === 0) {
       // Fall back to full country mask if no features match
-      fetchJsonOrNull<any>(
-        `data/${safeCountry}/admin-boundary-unified-polygon.json`,
-      )
+      fetchUnifiedCountryBoundaryPolygon(safeCountry)
         .then(polygonData => {
-          if (polygonData === null) {
-            console.warn(
-              `Missing admin-boundary-unified-polygon.json for ${safeCountry}`,
-            );
-            return;
-          }
           const maskedPolygon = mask(polygonData);
           setAdminBoundaryPolygon(maskedPolygon as any);
         })
