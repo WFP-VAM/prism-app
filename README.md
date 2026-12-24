@@ -748,9 +748,10 @@ Dates must look the same across the app, the dashboards and the printed/exported
 | Display text: titles, footers, legends, subtitles, tooltips, panels | `07-Nov-1992` | `getFormattedDate(date, DateFormat.DayFirstHyphenMonthName, dateLocale)` |
 | Chart axis ticks | `07-Nov` (single-year charts) or `07-Nov-1992` | `formatChartDateLabel` + `chartLabelsShareYear` |
 | Date picker inputs (typed) | Numeric, in locale order (`dd/MM/yyyy`, `MM/dd/yyyy`, …) | `getNumericDateInputFormat` / `getNumericDatePlaceholder` |
+| Date picker display and map timeline labels | Short month in locale order: `Apr 22, 2024` (en-US), `22 Apr 2024` (en-GB) | `dateFormat="PP"` with `useDatePickerLocale()`; timeline: `format(day, 'PP', { locale })` |
 | Data, URLs, API params, filenames | ISO `1992-11-07` | `getFormattedDate(date, 'default')` / `'snake'` |
 
-Avoid numeric display dates (`11/07/1992` is 7 November in en-US but 11 July in en-GB).
+Avoid numeric display dates (`11/07/1992` is 7 November in en-US but 11 July in en-GB). The one exception to the `DD-MMM-YYYY` display rule is date pickers and the map timeline hover label, which show a short month name (`PP`) in the user's locale order. The month name keeps them unambiguous.
 
 - **Locale:** get the date locale from `useDateLocale()` in components or `getCurrentDateLocale()` elsewhere (`frontend/src/utils/dateLocale.ts`). Don't use `t('date_locale')`, the browser default (`'default'`, `undefined`, `navigator.language`) or a hard-coded `'en-US'`. Calling `getFormattedDate` without a locale also uses the shared date locale.
 - **How the locale is chosen:** for English, the browser's English variant (e.g. `en-GB`, `en-US`), or `en-GB` if the browser has none; for other languages, `date_locale` from the translation file.
