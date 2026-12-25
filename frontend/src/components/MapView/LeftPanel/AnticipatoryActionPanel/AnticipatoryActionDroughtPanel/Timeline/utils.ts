@@ -8,6 +8,8 @@ import {
   AnticipatoryActionDataRow,
   AnticipatoryActionState,
 } from 'context/anticipatoryAction/AADroughtStateSlice/types';
+import { shortMonthName } from 'utils/date-utils';
+import { getCurrentDateLocale } from 'utils/dateLocale';
 
 function getColumnKey(val: AnticipatoryActionDataRow): number {
   const { category, phase } = val;
@@ -56,7 +58,7 @@ export function timelineTransform({
 
     const months = [...new Set(filtered.map(x => x.date))].map(x => [
       x,
-      new Date(x).toLocaleString('en-US', { month: 'short' }),
+      shortMonthName(new Date(x), getCurrentDateLocale(), 'UTC'),
     ]);
 
     const categoriesMap = new Map<

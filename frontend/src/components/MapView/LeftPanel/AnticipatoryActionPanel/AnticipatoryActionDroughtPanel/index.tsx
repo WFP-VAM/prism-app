@@ -32,6 +32,7 @@ import React from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { getFormattedDate } from 'utils/date-utils';
 import { useDateLocale } from 'utils/dateLocale';
+import { DateFormat } from 'utils/name-utils';
 
 import HowToReadModal from '../HowToReadModal';
 import { useAnticipatoryAction } from '../useAnticipatoryAction';
@@ -220,7 +221,11 @@ function AnticipatoryActionDroughtPanel() {
         {!selectedDistrict && (
           <Typography>
             {t('Summary data as of ')}
-            {getFormattedDate(selectedDate, 'locale', dateLocale)}
+            {getFormattedDate(
+              selectedDate,
+              DateFormat.DayFirstHyphenMonthName,
+              dateLocale,
+            )}
           </Typography>
         )}
 

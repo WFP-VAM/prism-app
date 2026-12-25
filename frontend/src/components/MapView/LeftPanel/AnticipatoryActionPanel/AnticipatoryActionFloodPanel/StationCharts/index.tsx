@@ -55,6 +55,7 @@ import { Line } from 'react-chartjs-2';
 import { createPortal } from 'react-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { getFormattedDate } from 'utils/date-utils';
+import { useDateLocale } from 'utils/dateLocale';
 
 import {
   AAFloodColors,
@@ -63,27 +64,17 @@ import {
   TABLE_WIDTH,
 } from '../constants';
 
-const MONTHS = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
-
-function dayMon(iso: string): string {
+/** `09-Dec` (month name in the date locale) from an ISO date string. */
+function dayMon(iso: string, dateLocale: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
   if (!match) {
     return iso;
   }
-  return `${Number(match[3])}-${MONTHS[Number(match[2]) - 1]}`;
+  return getFormattedDate(
+    Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])),
+    'dayMonthNameUTC',
+    dateLocale,
+  ) as string;
 }
 
 // ColorBrewer Reds, 5 classes. Equal 20-point bins of the daily exceedance.
@@ -783,6 +774,7 @@ interface StationChartsProps {
 function StationCharts({ station, onClose }: StationChartsProps) {
   const classes = useStyles();
   const { t } = useSafeTranslation();
+  const dateLocale = useDateLocale();
   const dispatch = useDispatch();
   const floodState = useSelector(AAFloodDataSelector);
   const activeTab = floodState.stationDetailActiveTab === 1 ? 1 : 0;
@@ -1366,8 +1358,8 @@ function StationCharts({ station, onClose }: StationChartsProps) {
       {
         percent: highlighted.avgProbability.toFixed(1),
         severity: t(SEVERITY_NAME[highlighted.severity]),
-        start: dayMon(highlighted.windowBegin),
-        end: dayMon(highlighted.windowEnd),
+        start: dayMon(highlighted.windowBegin, dateLocale),
+        end: dayMon(highlighted.windowEnd, dateLocale),
         trigger: highlighted.trigger.toFixed(1),
       },
     );
@@ -1376,15 +1368,15 @@ function StationCharts({ station, onClose }: StationChartsProps) {
     ? ''
     : isLegacySummary
       ? t('Window {{start}} – {{end}}', {
-          start: dayMon(highlighted.windowBegin),
-          end: dayMon(highlighted.windowEnd),
+          start: dayMon(highlighted.windowBegin, dateLocale),
+          end: dayMon(highlighted.windowEnd, dateLocale),
         })
       : t('{{phase}} window {{start}} – {{end}}', {
           phase: t(
             highlighted.phase === 'activation' ? 'Activation' : 'Readiness',
           ),
-          start: dayMon(highlighted.windowBegin),
-          end: dayMon(highlighted.windowEnd),
+          start: dayMon(highlighted.windowBegin, dateLocale),
+          end: dayMon(highlighted.windowEnd, dateLocale),
         });
 
   const combinedOptions = useMemo(() => {
@@ -1397,7 +1389,7 @@ function StationCharts({ station, onClose }: StationChartsProps) {
       selectedSeverity && highlighted
         ? {
             values: dailyValues,
-            dates: forecastSeries.map(point => dayMon(point.time)),
+            dates: forecastSeries.map(point => dayMon(point.time, dateLocale)),
             beginIdx: selectedWindow.beginIdx,
             endIdx: selectedWindow.endIdx,
             met,
@@ -1498,6 +1490,7 @@ function StationCharts({ station, onClose }: StationChartsProps) {
     selectedSeverity,
     highlighted,
     dailyValues,
+    dateLocale,
     forecastSeries,
     probs,
     t,
@@ -1728,7 +1721,7 @@ function StationCharts({ station, onClose }: StationChartsProps) {
         severe: probability?.severePercentage,
       };
       return [
-        dayMon(point.time),
+        dayMon(point.time, dateLocale),
         cell(mean),
         cell(members.length ? Math.min(...members) : null),
         cell(members.length ? Math.max(...members) : null),
@@ -1755,6 +1748,7 @@ function StationCharts({ station, onClose }: StationChartsProps) {
     usesCombinationWindows,
     forecastSeries,
     phaseCombinations,
+    dateLocale,
     probabilityByDay,
     probs,
     t,
@@ -2326,7 +2320,7 @@ function StationCharts({ station, onClose }: StationChartsProps) {
                         </TableCell>
                         <TableCell className={classes.comboCell}>
                           {combo?.windowBegin && combo.windowEnd
-                            ? `${dayMon(combo.windowBegin)} – ${dayMon(combo.windowEnd)}`
+                            ? `${dayMon(combo.windowBegin, dateLocale)} – ${dayMon(combo.windowEnd, dateLocale)}`
                             : '-'}
                         </TableCell>
                         <TableCell className={classes.comboCell}>

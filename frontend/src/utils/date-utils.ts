@@ -562,8 +562,37 @@ export const formatPublicationDateTime = (
   dateLocale: string = 'default',
   // Defaults to the requester's time zone. Only tests should pass this.
   timeZone?: string,
-): string =>
-  date.toLocaleString(dateLocale === 'default' ? undefined : dateLocale, {
+): string => {
+  const locale =
+    dateLocale === 'default' ? resolveDefaultDateLocale() : dateLocale;
+  const fnsLocale = locale ? dateFnsOnlyLocale(locale) : undefined;
+  if (fnsLocale) {
+    // Read the wall-clock time and zone name in `timeZone` with Intl, then
+    // let date-fns write it in a locale Intl lacks.
+    const parts = Object.fromEntries(
+      new Intl.DateTimeFormat('en-US', {
+        year: 'numeric',
+        month: 'numeric',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: 'numeric',
+        hourCycle: 'h23',
+        timeZoneName: 'short',
+        timeZone,
+      })
+        .formatToParts(date)
+        .map(part => [part.type, part.value]),
+    );
+    const wallClock = new Date(
+      Number(parts.year),
+      Number(parts.month) - 1,
+      Number(parts.day),
+      Number(parts.hour),
+      Number(parts.minute),
+    );
+    return `${formatDateFns(wallClock, 'PP p', { locale: fnsLocale })} ${parts.timeZoneName}`;
+  }
+  return date.toLocaleString(locale, {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -572,6 +601,7 @@ export const formatPublicationDateTime = (
     timeZoneName: 'short',
     timeZone,
   });
+};
 
 export const getTimeInMilliseconds = (date: string | number) =>
   new Date(date).getTime();

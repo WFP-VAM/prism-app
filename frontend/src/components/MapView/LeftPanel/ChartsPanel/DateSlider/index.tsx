@@ -5,6 +5,9 @@ import { Box, createStyles, makeStyles, Typography } from '@material-ui/core';
 import { useSafeTranslation } from 'i18n';
 import React from 'react';
 import RangeSlider from 'react-range-slider-input';
+import { getFormattedDate } from 'utils/date-utils';
+import { useDateLocale } from 'utils/dateLocale';
+import { DateFormat } from 'utils/name-utils';
 
 const useStyles = makeStyles(() =>
   createStyles({
@@ -20,6 +23,19 @@ const useStyles = makeStyles(() =>
     },
   }),
 );
+
+/** `21-Dec-2025` for an ISO date label; other labels pass through. */
+function formatSliderDate(label: string, dateLocale: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(label);
+  if (!match) {
+    return label;
+  }
+  return getFormattedDate(
+    Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])),
+    DateFormat.DayFirstHyphenMonthName,
+    dateLocale,
+  ) as string;
+}
 
 interface DateSliderProps {
   chartSelectedDateRange: [string, string];
@@ -39,6 +55,7 @@ function DateSlider({
   const classes = useStyles();
 
   const { t } = useSafeTranslation();
+  const dateLocale = useDateLocale();
 
   return (
     <Box className={classes.sliderContainer}>
@@ -62,7 +79,7 @@ function DateSlider({
           </Typography>
           {': '}
           <Typography className={classes.textLabel}>
-            {chartSelectedDateRange[0]}
+            {formatSliderDate(chartSelectedDateRange[0], dateLocale)}
           </Typography>
         </Box>
 
@@ -78,7 +95,7 @@ function DateSlider({
           </Typography>
           {': '}
           <Typography className={classes.textLabel}>
-            {chartSelectedDateRange[1]}
+            {formatSliderDate(chartSelectedDateRange[1], dateLocale)}
           </Typography>
         </Box>
       </Box>

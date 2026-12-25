@@ -3,6 +3,8 @@ import {
   AnticipatoryActionDataRow,
   AnticipatoryActionState,
 } from 'context/anticipatoryAction/AADroughtStateSlice/types';
+import { shortMonthName } from 'utils/date-utils';
+import { getCurrentDateLocale } from 'utils/dateLocale';
 
 import { TimelineRow } from '../Timeline/utils';
 import { AADataSeverityOrder } from '../utils';
@@ -113,7 +115,7 @@ export function districtViewTransform(
     months: Object.fromEntries(
       [...new Set(topFiltered.map(x => x.date))].map(x => [
         x,
-        new Date(x).toLocaleString('en-US', { month: 'short' }),
+        shortMonthName(new Date(x), getCurrentDateLocale(), 'UTC'),
       ]),
     ),
     transformed,
