@@ -352,6 +352,35 @@ const isUniversal = isUniversalDeployment();
 const MAX_ADMIN_LEVEL = isUniversal ? 4 : multiCountry ? 3 : 2;
 const boundaryLayer = getBoundaryLayersByAdminLevel(MAX_ADMIN_LEVEL);
 
+// The boundary properties by admin code, for each boundary dataset and admin code
+// field, so that repeated lookups (e.g. one per menu item) don't scan every feature.
+const propertiesIndexes = new WeakMap<
+  object,
+  Map<string, Map<string, GeoJsonProperties>>
+>();
+
+const getPropertiesIndex = (
+  { features }: LayerData<BoundaryLayerProps>['data'],
+  adminCode: string,
+) => {
+  const indexes =
+    propertiesIndexes.get(features) ??
+    new Map<string, Map<string, GeoJsonProperties>>();
+  propertiesIndexes.set(features, indexes);
+  if (!indexes.has(adminCode)) {
+    const index = new Map<string, GeoJsonProperties>();
+    features.forEach(({ properties }) => {
+      const code = String(properties?.[adminCode]);
+      // Several features can share a code at higher levels: keep the first one.
+      if (properties && !index.has(code)) {
+        index.set(code, properties);
+      }
+    });
+    indexes.set(adminCode, index);
+  }
+  return indexes.get(adminCode)!;
+};
+
 export const getProperties = (
   layerData: LayerData<BoundaryLayerProps>['data'],
   id?: AdminCodeString,
@@ -362,8 +391,5 @@ export const getProperties = (
   }
   const indexLevel = multiCountry || isUniversal ? adminLevel : adminLevel - 1;
   const adminCode = boundaryLayer.adminLevelCodes[indexLevel];
-  const item = layerData.features.find(
-    elem => elem.properties && String(elem.properties[adminCode]) === id,
-  );
-  return item?.properties ?? {};
+  return getPropertiesIndex(layerData, adminCode).get(id) ?? {};
 };
