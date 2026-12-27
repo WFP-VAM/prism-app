@@ -83,33 +83,33 @@ def test_stats_model_rejects_unsafe_mask_calc_expr():
         _stats(mask_calc_expr="A*(B==1);echo")
 
 
-@patch("prism_app.raster_utils.subprocess.check_call")
+@patch("prism_app.raster_utils.subprocess.run")
 @patch("prism_app.raster_utils.os.path.isfile", return_value=True)
 @patch("prism_app.raster_utils.shutil.which", return_value="/usr/bin/gdal_calc.py")
-def test_gdal_calc_passes_argv_without_shell(_which, _isfile, check_call):
+def test_gdal_calc_passes_argv_without_shell(_which, _isfile, run):
+    run.return_value.returncode = 0
     gdal_calc("/tmp/a.tif", "/tmp/b.tif", "/tmp/out.tif", calc_expr="A*(B>=3)")
 
-    args, kwargs = check_call.call_args
+    args, kwargs = run.call_args
     cmd = args[0]
     assert isinstance(cmd, list)
     assert kwargs["shell"] is False
-    assert kwargs["stdout"] is not None
+    assert kwargs["capture_output"] is True
     assert "--calc=A*(B>=3)" in cmd
     assert "-A" in cmd and "-B" in cmd
     assert all(";" not in part and "`" not in part for part in cmd)
 
 
-@patch("prism_app.raster_utils.subprocess.check_call")
+@patch("prism_app.raster_utils.subprocess.run")
 @patch("prism_app.raster_utils.os.path.isfile", return_value=True)
 @patch("prism_app.raster_utils.shutil.which", return_value="/usr/bin/gdal_calc.py")
-def test_gdal_calc_defaults_expression_and_skips_shell_on_reject(
-    _which, _isfile, check_call
-):
+def test_gdal_calc_defaults_expression_and_skips_shell_on_reject(_which, _isfile, run):
+    run.return_value.returncode = 0
     gdal_calc("/tmp/a.tif", "/tmp/b.tif", "/tmp/out.tif", calc_expr=None)
-    cmd = check_call.call_args.args[0]
+    cmd = run.call_args.args[0]
     assert "--calc=A*(B==1)" in cmd
 
-    check_call.reset_mock()
+    run.reset_mock()
     with pytest.raises(InvalidMaskCalcExpr):
         gdal_calc("/tmp/a.tif", "/tmp/b.tif", "/tmp/out.tif", calc_expr="A;id")
-    check_call.assert_not_called()
+    run.assert_not_called()

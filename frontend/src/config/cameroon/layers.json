@@ -3214,11 +3214,11 @@
         "dataTitle": "Population in phase 3 to 5"
       },
       "start_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period start"
       },
       "end_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period end"
       }
     },
@@ -3285,11 +3285,11 @@
         "dataTitle": "Population in phase 3 to 5"
       },
       "start_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period start"
       },
       "end_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period end"
       }
     },
@@ -3378,11 +3378,11 @@
         "dataTitle": "Population in phase 3 to 5"
       },
       "start_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period start"
       },
       "end_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period end"
       }
     },
@@ -3459,11 +3459,11 @@
         "dataTitle": "Population in phase 3 to 5"
       },
       "start_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period start"
       },
       "end_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period end"
       }
     },
@@ -3515,7 +3515,6 @@
       "2019-10-01",
       "2021-02-01",
       "2021-06-01",
-      "2021-10-01",
       "2022-02-01",
       "2022-06-01",
       "2022-10-01"
@@ -3531,11 +3530,11 @@
     "opacity": 0.9,
     "feature_info_props": {
       "start_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period start"
       },
       "end_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period end"
       }
     },
@@ -3573,12 +3572,9 @@
     "type": "admin_level_data",
     "path": "data/cameroon/ch/idps_admin1_{YYYY_MM_DD}.json",
     "dates": [
-      "2019-10-01",
       "2021-02-01",
       "2021-06-01",
       "2021-10-01",
-      "2022-02-01",
-      "2022-06-01",
       "2022-10-01"
     ],
     "validityPeriod": {
@@ -3591,11 +3587,11 @@
     "opacity": 0.9,
     "feature_info_props": {
       "start_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period start"
       },
       "end_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period end"
       }
     },
@@ -3636,7 +3632,6 @@
       "2019-10-01",
       "2021-02-01",
       "2021-06-01",
-      "2021-10-01",
       "2022-02-01",
       "2022-06-01",
       "2022-10-01"
@@ -3652,11 +3647,11 @@
     "opacity": 0.9,
     "feature_info_props": {
       "start_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period start"
       },
       "end_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period end"
       }
     },
@@ -3704,12 +3699,9 @@
     "type": "admin_level_data",
     "path": "data/cameroon/ch/idps_admin1_{YYYY_MM_DD}.json",
     "dates": [
-      "2019-10-01",
       "2021-02-01",
       "2021-06-01",
       "2021-10-01",
-      "2022-02-01",
-      "2022-06-01",
       "2022-10-01"
     ],
     "validityPeriod": {
@@ -3722,11 +3714,11 @@
     "opacity": 0.9,
     "feature_info_props": {
       "start_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period start"
       },
       "end_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period end"
       }
     },
@@ -3794,11 +3786,11 @@
     "opacity": 0.9,
     "feature_info_props": {
       "start_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period start"
       },
       "end_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period end"
       }
     },
@@ -3856,11 +3848,11 @@
     "opacity": 0.9,
     "feature_info_props": {
       "start_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period start"
       },
       "end_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period end"
       }
     },
@@ -3918,11 +3910,11 @@
     "opacity": 0.9,
     "feature_info_props": {
       "start_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period start"
       },
       "end_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period end"
       }
     },
@@ -3966,11 +3958,11 @@
     "opacity": 0.9,
     "feature_info_props": {
       "start_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period start"
       },
       "end_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period end"
       }
     },

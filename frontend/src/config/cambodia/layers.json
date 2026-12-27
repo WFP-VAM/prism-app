@@ -1175,7 +1175,7 @@
     "opacity": 0.9,
     "feature_info_props": {
       "date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Event date"
       },
       "NumVillAff": {
@@ -1251,7 +1251,7 @@
     "opacity": 0.9,
     "feature_info_props": {
       "date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Event date"
       },
       "NumVillAff": {
@@ -1344,7 +1344,7 @@
         }
       },
       "date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Event date"
       },
       "NumPeoAff": {

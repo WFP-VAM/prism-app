@@ -7,7 +7,7 @@ import {
   MapEventWrapFunctionProps,
   units,
 } from 'config/types';
-import { LayerDefinitions } from 'config/utils';
+import { isAnticipatoryActionLayer, LayerDefinitions } from 'config/utils';
 import {
   analysisResultSelector,
   invertedColorsSelector,
@@ -29,6 +29,7 @@ import {
 } from 'utils/analysis-utils';
 import { getRoundedData } from 'utils/data-utils';
 import { getFormattedDate } from 'utils/date-utils';
+import { getCurrentDateLocale } from 'utils/dateLocale';
 import {
   findFeature,
   getEvtCoords,
@@ -83,7 +84,7 @@ const onClick =
                 data: getFormattedDate(
                   analysisData.analysisDate,
                   'locale',
-                  t('date_locale'),
+                  getCurrentDateLocale(),
                 ) as string,
                 coordinates,
               },
@@ -388,7 +389,17 @@ function AnalysisLayer({
       ? invertLegendColors(analysisData.legend)
       : analysisData?.legend;
 
-  if (!analysisData || !isAnalysisLayerActive || !legend) {
+  // Hide analysis while an AA module is active (same as hazard layers).
+  const hasAnticipatoryActionLayer = layers.some(layer =>
+    isAnticipatoryActionLayer(layer.type),
+  );
+
+  if (
+    !analysisData ||
+    !isAnalysisLayerActive ||
+    !legend ||
+    hasAnticipatoryActionLayer
+  ) {
     return null;
   }
 
