@@ -9,6 +9,7 @@ import {
   pickerDateToUtcNoon,
   utcTimestampToPickerDate,
 } from 'utils/date-utils';
+import { useDatePickerLocale } from 'utils/dateLocale';
 
 import {
   timePeriodDatePickerContainerSx,
@@ -29,6 +30,7 @@ const TimePeriodSelector = memo(
     wrapperStyle,
   }: TimePeriodSelectorProps) => {
     const { t } = useSafeTranslation();
+    const datePickerLocale = useDatePickerLocale();
     const startPickerRef = useRef<DatePicker>(null);
     const endPickerRef = useRef<DatePicker>(null);
     const today = utcTimestampToPickerDate(Date.now());
@@ -62,7 +64,7 @@ const TimePeriodSelector = memo(
               {`${t(startLabel)}: `}
             </Typography>
             <DatePicker
-              locale={t('date_locale')}
+              locale={datePickerLocale}
               dateFormat="PP"
               ref={startPickerRef}
               selected={startDate ? utcTimestampToPickerDate(startDate) : null}
@@ -98,7 +100,7 @@ const TimePeriodSelector = memo(
               {`${t(endLabel)}: `}
             </Typography>
             <DatePicker
-              locale={t('date_locale')}
+              locale={datePickerLocale}
               dateFormat="PP"
               ref={endPickerRef}
               selected={endDate ? utcTimestampToPickerDate(endDate) : null}

@@ -17,6 +17,7 @@ import { useSafeTranslation } from 'i18n';
 import { Scatter } from 'react-chartjs-2';
 import { useDispatch, useSelector } from 'react-redux';
 import { getFormattedDate } from 'utils/date-utils';
+import { useDateLocale } from 'utils/dateLocale';
 
 import { aaCommonSx, aaForecastSx } from '../../aaPanelStyles';
 import { getAAColor } from '../utils';
@@ -32,6 +33,7 @@ interface ForecastProps {
 function Forecast({ dialogs }: ForecastProps) {
   const dispatch = useDispatch();
   const { t } = useSafeTranslation();
+  const dateLocale = useDateLocale();
   const AAData = useSelector(AADataSelector);
   const selectedDistrict = useSelector(AASelectedDistrictSelector);
   const filters = useSelector(AAFiltersSelector);
@@ -72,7 +74,7 @@ function Forecast({ dialogs }: ForecastProps) {
     <>
       <Typography variant="h3" style={{ marginLeft: '1rem' }}>
         {t('Forecast data as of ')}
-        {getFormattedDate(selectedDate, 'locale', t('date_locale'))}
+        {getFormattedDate(selectedDate, 'locale', dateLocale)}
       </Typography>
       <Box sx={aaForecastSx.charts}>
         <Box sx={aaForecastSx.chartsHeader}>

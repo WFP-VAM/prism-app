@@ -17,6 +17,8 @@ import {
   createDataKeyMap,
   downloadChartsToCsv,
 } from 'utils/csv-utils';
+import { chartLabelsShareYear, formatChartDateLabel } from 'utils/date-utils';
+import { useDateLocale } from 'utils/dateLocale';
 
 function downloadChartPng(ref: React.RefObject<Bar | Line>, filename: string) {
   const chart = ref.current;
@@ -88,6 +90,7 @@ const Chart = memo(
       forwardedRef,
     ) => {
       const { t } = useSafeTranslation();
+      const dateLocale = useDateLocale();
       const localChartRef = React.useRef<Bar | Line>(null);
       const chartRef = (forwardedRef || localChartRef) as React.RefObject<
         Bar | Line
@@ -161,6 +164,12 @@ const Chart = memo(
           .slice(chartRange[0], chartRange[1])
           .map(row => row[config.category]);
       }, [chartRange, config.category, header, indices, tableRows, transpose]);
+
+      // Axis ticks drop the year only when it can't be ambiguous.
+      const ticksOmitYear = useMemo(
+        () => chartLabelsShareYear(labels),
+        [labels],
+      );
 
       // The table rows data sets
       const tableRowsDataSet = useMemo(
@@ -372,7 +381,13 @@ const Chart = memo(
                   ticks: {
                     callback: value =>
                       // for EWS charts, we only want to display the time
-                      isEWSChart ? String(value).split(' ')[1] : value,
+                      isEWSChart
+                        ? String(value).split(' ')[1]
+                        : formatChartDateLabel(
+                            value,
+                            dateLocale,
+                            ticksOmitYear,
+                          ),
                     fontColor: '#CCC',
                   },
                   ...(xAxisLabel
@@ -425,6 +440,13 @@ const Chart = memo(
             tooltips: {
               mode: 'index',
               callbacks: {
+                title: tooltipItems => {
+                  const label =
+                    tooltipItems[0]?.label || tooltipItems[0]?.xLabel;
+                  return label === undefined
+                    ? ''
+                    : String(formatChartDateLabel(label, dateLocale));
+                },
                 label: (tooltipItem, labelData) => {
                   const datasetLabel =
                     labelData.datasets?.[tooltipItem.datasetIndex as number]
@@ -519,6 +541,8 @@ const Chart = memo(
           isEWSChart,
           units,
           yAxisLabel,
+          dateLocale,
+          ticksOmitYear,
         ],
       );
 

@@ -9,6 +9,7 @@ import { useSafeTranslation } from 'i18n';
 import React from 'react';
 import { useDispatch } from 'react-redux';
 import { getFormattedDate } from 'utils/date-utils';
+import { useDateLocale } from 'utils/dateLocale';
 import { DateFormat } from 'utils/name-utils';
 import { useUrlHistory } from 'utils/url-utils';
 
@@ -24,6 +25,7 @@ function AnticipatoryActionStormPanel() {
   const dispatch = useDispatch();
   const { updateHistory } = useUrlHistory();
   const { t } = useSafeTranslation();
+  const dateLocale = useDateLocale();
   const { AAData, AAAvailableDates } = useAnticipatoryAction(
     AnticipatoryAction.storm,
   );
@@ -32,7 +34,8 @@ function AnticipatoryActionStormPanel() {
 
   const date = getFormattedDate(
     reportRefTime,
-    DateFormat.MiddleEndian,
+    DateFormat.DayFirstHyphenMonthName,
+    dateLocale,
   ) as string;
   const hour = getFormattedDate(reportRefTime, DateFormat.TimeOnly) as string;
 
@@ -98,7 +101,7 @@ function AnticipatoryActionStormPanel() {
                     dispatch(setSelectedStormName(stormName));
                   }}
                 >
-                  {`${getFormattedDate(stormDate.displayDate, DateFormat.Default)} ${stormName.toUpperCase()}`}
+                  {`${getFormattedDate(stormDate.displayDate, DateFormat.DayFirstHyphenMonthName, dateLocale)} ${stormName.toUpperCase()}`}
                 </MenuItem>
               )),
             )}

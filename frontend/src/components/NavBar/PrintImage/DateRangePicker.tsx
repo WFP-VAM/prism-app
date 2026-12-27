@@ -12,12 +12,23 @@ import {
   pickerDayFilter,
   utcTimestampToPickerDate,
 } from 'utils/date-utils';
+import {
+  getNumericDateInputFormat,
+  getNumericDatePlaceholder,
+  useDateLocale,
+  useDatePickerLocale,
+} from 'utils/dateLocale';
 import { getPossibleDatesForLayer } from 'utils/server-utils';
 
 import PrintConfigContext from './printConfig.context';
 
 function DateRangePicker() {
   const { t } = useTranslation();
+  const datePickerLocale = useDatePickerLocale();
+  const dateLocale = useDateLocale();
+  // Input format and placeholder share one source so they can't disagree.
+  const dateInputFormat = getNumericDateInputFormat(dateLocale);
+  const datePlaceholder = getNumericDatePlaceholder(dateLocale);
   const { printConfig } = useContext(PrintConfigContext);
   const availableDates = useSelector(availableDatesSelector);
 
@@ -110,8 +121,8 @@ function DateRangePicker() {
             {t('Start date')}
           </Typography>
           <DatePicker
-            locale={t('date_locale')}
-            dateFormat="dd/MM/yyyy"
+            locale={datePickerLocale}
+            dateFormat={dateInputFormat}
             selected={startDate ? utcTimestampToPickerDate(startDate) : null}
             onChange={handleStartDateChange}
             maxDate={endDate ? utcTimestampToPickerDate(endDate) : maxDate}
@@ -122,7 +133,7 @@ function DateRangePicker() {
             showMonthDropdown
             showYearDropdown
             dropdownMode="select"
-            placeholderText="dd/mm/yyyy"
+            placeholderText={datePlaceholder}
             showPopperArrow={false}
             {...datePickerPopperProps}
           />
@@ -151,8 +162,8 @@ function DateRangePicker() {
             {t('End date')}
           </Typography>
           <DatePicker
-            locale={t('date_locale')}
-            dateFormat="dd/MM/yyyy"
+            locale={datePickerLocale}
+            dateFormat={dateInputFormat}
             selected={endDate ? utcTimestampToPickerDate(endDate) : null}
             onChange={handleEndDateChange}
             minDate={startDate ? utcTimestampToPickerDate(startDate) : minDate}
@@ -162,7 +173,7 @@ function DateRangePicker() {
             showMonthDropdown
             showYearDropdown
             dropdownMode="select"
-            placeholderText="dd/mm/yyyy"
+            placeholderText={datePlaceholder}
             showPopperArrow={false}
             {...datePickerPopperProps}
           />

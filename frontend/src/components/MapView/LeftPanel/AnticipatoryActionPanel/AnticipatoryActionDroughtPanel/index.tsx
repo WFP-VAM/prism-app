@@ -29,6 +29,7 @@ import { useSafeTranslation } from 'i18n';
 import React from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { getFormattedDate } from 'utils/date-utils';
+import { useDateLocale } from 'utils/dateLocale';
 
 import { aaDroughtPanelSx } from '../aaPanelStyles';
 import HowToReadModal from '../HowToReadModal';
@@ -49,6 +50,7 @@ const { categories } = getAADroughtCountryConfig();
 function AnticipatoryActionDroughtPanel() {
   const dispatch = useDispatch();
   const { t } = useSafeTranslation();
+  const dateLocale = useDateLocale();
   const posthog = usePostHog();
   const { AAData } = useAnticipatoryAction(AnticipatoryAction.drought);
   const monitoredDistricts = useSelector(AAMonitoredDistrictsSelector);
@@ -217,7 +219,7 @@ function AnticipatoryActionDroughtPanel() {
         {!selectedDistrict && (
           <Typography>
             {t('Summary data as of ')}
-            {getFormattedDate(selectedDate, 'locale')}
+            {getFormattedDate(selectedDate, 'locale', dateLocale)}
           </Typography>
         )}
 

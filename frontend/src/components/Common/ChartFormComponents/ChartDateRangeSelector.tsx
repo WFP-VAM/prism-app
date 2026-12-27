@@ -9,6 +9,7 @@ import {
   pickerDateToUtcNoon,
   utcTimestampToPickerDate,
 } from 'utils/date-utils';
+import { useDatePickerLocale } from 'utils/dateLocale';
 
 import {
   chartPanelParamTextSx,
@@ -68,6 +69,7 @@ function ChartDateRangeSelector({
   hideLabel = false,
 }: ChartDateRangeSelectorProps) {
   const { t } = useSafeTranslation();
+  const datePickerLocale = useDatePickerLocale();
   const [dateError, setDateError] = useState<string | null>(null);
 
   // Validate date range whenever dates change
@@ -122,7 +124,7 @@ function ChartDateRangeSelector({
             {t('Start')}
           </Typography>
           <DatePicker
-            locale={t('date_locale')}
+            locale={datePickerLocale}
             dateFormat="PP"
             ref={startPickerRef}
             selected={startDate ? utcTimestampToPickerDate(startDate) : null}
@@ -146,7 +148,7 @@ function ChartDateRangeSelector({
             {t('End')}
           </Typography>
           <DatePicker
-            locale={t('date_locale')}
+            locale={datePickerLocale}
             dateFormat="PP"
             ref={endPickerRef}
             selected={endDate ? utcTimestampToPickerDate(endDate) : null}

@@ -25,6 +25,7 @@ import { useSafeTranslation } from 'i18n';
 import { useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { getFormattedDate } from 'utils/date-utils';
+import { useDateLocale } from 'utils/dateLocale';
 import { DateFormat } from 'utils/name-utils';
 
 import { aaFloodPanelSx } from '../aaPanelStyles';
@@ -44,6 +45,7 @@ const rowsPerPageOptions: [number, string][] = [
 function AnticipatoryActionFloodPanel() {
   const dispatch = useDispatch();
   const { t } = useSafeTranslation();
+  const dateLocale = useDateLocale();
   const { AAData } = useAnticipatoryAction(AnticipatoryAction.flood);
   const { stations, selectedStation, loading, error, stationSummaryData } =
     AAData;
@@ -85,8 +87,7 @@ function AnticipatoryActionFloodPanel() {
     const d = new Date(value);
     // Normalize to 12:00 UTC to avoid local timezone shifting the calendar date
     d.setUTCHours(12, 0, 0, 0);
-    // format as dd-mm-yyyy
-    return getFormattedDate(d, DateFormat.DayFirstHyphen);
+    return getFormattedDate(d, DateFormat.DayFirstHyphenMonthName, dateLocale);
   };
 
   // Filter stations by selected date
