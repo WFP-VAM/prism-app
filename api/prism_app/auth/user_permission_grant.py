@@ -6,6 +6,7 @@ from uuid import UUID
 
 from prism_app.auth.permission_codes import (
     AA_DATA_MANAGE,
+    CONTENT_VIEW,
     DASHBOARD_MANAGE,
     MAP_EXPORTS_MANAGE,
 )
@@ -23,8 +24,12 @@ from sqlalchemy.orm import Session
 
 _DASHBOARD_COUNTRY_CODES = frozenset(c.value for c in DashboardCountry)
 _AA_DROUGHT_COUNTRY_CODES = frozenset(c.value for c in AaDroughtCountry)
+# Frontend deployments (``configMap`` keys) that are not in ``DashboardCountry``
+# but can still be gated with ``prism.content.view``.
+_APP_ACCESS_ONLY_COUNTRY_CODES = frozenset({"mozambique_basins"})
+_CONTENT_VIEW_COUNTRY_CODES = _DASHBOARD_COUNTRY_CODES | _APP_ACCESS_ONLY_COUNTRY_CODES
 _ALL_GRANT_COUNTRY_CODES = (
-    _DASHBOARD_COUNTRY_CODES | schedule_countries() | _AA_DROUGHT_COUNTRY_CODES
+    _CONTENT_VIEW_COUNTRY_CODES | schedule_countries() | _AA_DROUGHT_COUNTRY_CODES
 )
 
 
@@ -68,6 +73,11 @@ def validate_grant_country_for_permission(
     if permission_code == MAP_EXPORTS_MANAGE:
         if country not in schedule_countries():
             return f"Unknown map export country '{country}'."
+        return None
+
+    if permission_code == CONTENT_VIEW:
+        if country not in _CONTENT_VIEW_COUNTRY_CODES:
+            return f"Unknown PRISM country '{country}'."
         return None
 
     if permission_code == AA_DATA_MANAGE:

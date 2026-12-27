@@ -21,6 +21,7 @@ PermissionScopes = dict[str, frozenset[str] | None]
 COUNTRY_SCOPED_PERMISSIONS = frozenset(
     {
         AA_DATA_MANAGE,
+        CONTENT_VIEW,
         DASHBOARD_MANAGE,
         MAP_EXPORTS_MANAGE,
     }
@@ -29,7 +30,6 @@ COUNTRY_SCOPED_PERMISSIONS = frozenset(
 GLOBAL_ONLY_PERMISSIONS = frozenset(
     {
         ADMIN_ACCESS,
-        CONTENT_VIEW,
         DEPLOYMENT_MANAGE,
         USERS_MANAGE,
     }

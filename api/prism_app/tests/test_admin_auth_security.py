@@ -252,6 +252,30 @@ def test_safe_next_allows_firebase_preview_frontend_print_modal_return() -> None
     assert auth_oidc._safe_next(nxt) == nxt
 
 
+def test_safe_next_allows_frontend_app_paths_without_print_modal() -> None:
+    assert auth_oidc._safe_next("https://prism.moz.wfp.org/") == (
+        "https://prism.moz.wfp.org/"
+    )
+    nxt = "https://prism.moz.wfp.org/dashboard?hazardLayerIds=rainfall&date=2026-01-01"
+    assert auth_oidc._safe_next(nxt) == nxt
+    assert auth_oidc._safe_next("http://localhost:3000/") == "http://localhost:3000/"
+
+
+def test_safe_next_rejects_frontend_url_with_traversal_or_bad_query() -> None:
+    assert auth_oidc._safe_next("https://prism.moz.wfp.org/a/../../b") == (
+        "https://prism.moz.wfp.org/b"
+    )
+    assert (
+        auth_oidc._safe_next("https://prism.moz.wfp.org/?next=//evil.example")
+        == "/admin/"
+    )
+
+
+def test_safe_next_rejects_disallowed_frontend_origin_on_any_path() -> None:
+    assert auth_oidc._safe_next("https://evil.example/") == "/admin/"
+    assert auth_oidc._safe_next("https://evil.example/dashboard") == "/admin/"
+
+
 def test_safe_next_rejects_disallowed_frontend_origin() -> None:
     assert (
         auth_oidc._safe_next(
