@@ -422,7 +422,18 @@ describe('MapExportLayout', () => {
         </ThemeProvider>
       </Provider>,
     );
-    expect(getByText(/Test Title - 09-30-2024/)).toBeInTheDocument();
+    // LTR isolates around the date are invisible but break a plain text match.
+    expect(
+      getByText((_, node) => {
+        if (!node || node.children.length > 0) {
+          return false;
+        }
+        return (
+          (node.textContent ?? '').replace(/[\u2066\u2069]/g, '') ===
+          'Test Title - 30-Sep-2024'
+        );
+      }),
+    ).toBeInTheDocument();
   });
 
   describe('publication date across timezones', () => {
@@ -434,10 +445,10 @@ describe('MapExportLayout', () => {
     });
 
     test.each([
-      ['UTC', Date.UTC(2026, 11, 21, 12), '12-21-2026'],
-      ['Etc/GMT-13', Date.UTC(2026, 11, 20, 20), '12-21-2026'],
-      ['Etc/GMT-14', Date.UTC(2026, 11, 20, 11), '12-21-2026'],
-      ['US/Pacific', Date.UTC(2026, 11, 22, 7), '12-21-2026'],
+      ['UTC', Date.UTC(2026, 11, 21, 12), '21-Dec-2026'],
+      ['Etc/GMT-13', Date.UTC(2026, 11, 20, 20), '21-Dec-2026'],
+      ['Etc/GMT-14', Date.UTC(2026, 11, 20, 11), '21-Dec-2026'],
+      ['US/Pacific', Date.UTC(2026, 11, 22, 7), '21-Dec-2026'],
     ] as const)('shows the local day in %s', (timezone, now, expected) => {
       jest.setSystemTime(now);
       if (timezone !== 'UTC') {
@@ -451,7 +462,7 @@ describe('MapExportLayout', () => {
         </Provider>,
       );
       expect(
-        getByText(new RegExp(`Publication date: ${expected}`)),
+        getByText(new RegExp(`Publication date: \u2066?${expected}`)),
       ).toBeInTheDocument();
     });
 
@@ -468,7 +479,9 @@ describe('MapExportLayout', () => {
           </ThemeProvider>
         </Provider>,
       );
-      expect(getByText(/Publication date: 12-21-2026/)).toBeInTheDocument();
+      expect(
+        getByText(/Publication date: \u2066?21-Dec-2026/),
+      ).toBeInTheDocument();
     });
   });
 });
