@@ -18,6 +18,8 @@ import {
 } from 'config/utils';
 import { GeoJsonProperties } from 'geojson';
 import { camelCase, get, map, mapKeys, startCase } from 'lodash';
+import { getFormattedDate } from 'utils/date-utils';
+import { DateFormat } from 'utils/name-utils';
 import { getEffectiveMultiCountry } from 'utils/universal-country-admin';
 import {
   isUniversalDeployment,
@@ -209,30 +211,23 @@ export const formatLocationString = (
  *
  * @param startDate - Start date in milliseconds
  * @param endDate - End date in milliseconds
- * @param t - Translation function
+ * @param dateLocale - Locale used to format dates (see `useDateLocale`)
  * @returns Formatted date range string
  */
 export const formatTimePeriodString = (
   startDate: number | null,
   endDate: number | null,
-  t: (key: string) => string,
+  dateLocale: string,
 ): string => {
   if (startDate === null || endDate === null) {
     return '';
   }
 
-  const options = {
-    weekday: undefined,
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    // Chart requests use the UTC day, so the label must too.
-    timeZone: 'UTC',
-  };
-  const formatDate = (d: number) => {
-    const dd = new Date(d);
-    return dd.toLocaleDateString(t('date_locale'), options as any);
-  };
+  // Same DD-MMM-YYYY style as other display dates, including the LTR isolate.
+  // Picker values are stored at 12:00 UTC on the picked day, and chart
+  // requests use the UTC day, so format in UTC.
+  const formatDate = (d: number) =>
+    getFormattedDate(d, DateFormat.DayFirstHyphenMonthName, dateLocale) ?? '';
 
   return `${formatDate(startDate)} - ${formatDate(endDate)}`;
 };

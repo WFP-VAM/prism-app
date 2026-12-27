@@ -1,9 +1,10 @@
 import { Box, Typography } from '@material-ui/core';
-import { formatInUTC } from 'components/MapView/Layers/AnticipatoryActionStormLayer/utils';
 import { DateRangeType } from 'config/types';
 import { RootState } from 'context/store';
 import { useSelector } from 'react-redux';
-import { datesAreEqualWithoutTime } from 'utils/date-utils';
+import { datesAreEqualWithoutTime, getFormattedDate } from 'utils/date-utils';
+import { useDateLocale } from 'utils/dateLocale';
+import { DateFormat } from 'utils/name-utils';
 
 interface AAFloodTooltipContentProps {
   date: DateRangeType;
@@ -13,6 +14,12 @@ function AAFloodTooltipContent({ date }: AAFloodTooltipContentProps) {
   const { availableDates } = useSelector(
     (state: RootState) => state.anticipatoryActionFloodState,
   );
+  const dateLocale = useDateLocale();
+  const dateString = getFormattedDate(
+    date.value,
+    DateFormat.DayFirstHyphenMonthName,
+    dateLocale,
+  );
 
   // Find the date info for the selected date
   const dateInfo = availableDates.find(d =>
@@ -20,12 +27,9 @@ function AAFloodTooltipContent({ date }: AAFloodTooltipContentProps) {
   );
 
   if (!dateInfo) {
-    return (
-      <Typography>{formatInUTC(new Date(date.value), 'MM/dd/yy')}</Typography>
-    );
+    return <Typography>{dateString}</Typography>;
   }
 
-  const dateString = formatInUTC(new Date(date.value), 'MM/dd/yy');
   const severityColor = dateInfo?.color || '#4CAF50';
 
   return (

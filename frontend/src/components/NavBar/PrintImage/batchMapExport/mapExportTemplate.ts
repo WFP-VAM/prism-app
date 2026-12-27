@@ -6,6 +6,7 @@ import {
   formatAdminAreaRefsForDisplay,
 } from 'utils/adminAreaSelection';
 import { getMapExportPageOrigin } from 'utils/constants';
+import { EXPORT_DATE_LOCALE_PARAM, resolveDateLocale } from 'utils/dateLocale';
 import {
   EXPORT_LANGUAGE_PARAM,
   EXPORT_TIME_ZONE_PARAM,
@@ -159,6 +160,7 @@ export function buildBatchExportUrls(
           toExportLanguageParam(input.language),
         );
       }
+      params.set(EXPORT_DATE_LOCALE_PARAM, resolveDateLocale(input.language));
       if (input.timeZone) {
         params.set(EXPORT_TIME_ZONE_PARAM, input.timeZone);
       }
@@ -201,6 +203,7 @@ function scheduleQueryParamsFromTemplate(
   if (language) {
     queryParams.language = toExportLanguageParam(language);
   }
+  queryParams.dateLocale = resolveDateLocale(language);
 
   if (timeZone) {
     queryParams.timeZone = timeZone;
@@ -244,6 +247,7 @@ export function buildScheduleExportUrl(
   if (input.language) {
     params.set(EXPORT_LANGUAGE_PARAM, toExportLanguageParam(input.language));
   }
+  params.set(EXPORT_DATE_LOCALE_PARAM, resolveDateLocale(input.language));
   if (input.timeZone) {
     params.set(EXPORT_TIME_ZONE_PARAM, input.timeZone);
   }
