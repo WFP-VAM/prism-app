@@ -1,4 +1,6 @@
 import type { Layer } from '@deck.gl/core';
+import { MaskExtension } from '@deck.gl/extensions';
+import { GeoJsonLayer } from '@deck.gl/layers';
 import type { GetTileDataOptions } from '@developmentseed/deck.gl-geotiff';
 import {
   COGLayer as DeckCOGLayer,
@@ -18,6 +20,7 @@ import {
 } from '@developmentseed/deck.gl-raster/gpu-modules';
 import { GeoTIFF, type Overview } from '@developmentseed/geotiff';
 import type { Texture } from '@luma.gl/core';
+import { useClip } from 'components/MapExport/clipContext';
 import { useDeckGLLayers } from 'components/MapView/DeckGLLayersContext';
 import {
   applyConfidenceMask,
@@ -490,6 +493,15 @@ const COGLayerComponent = memo(({ layer, before }: COGLayerComponentProps) => {
   nodataRef.current =
     nodataFromConfig.length > 0 ? nodataFromConfig : nodataRef.current;
   const maskGeotiffRef = useRef<GeoTIFF | null>(null);
+  // Print/export: the selected admin area comes from MapExport's ClipProvider
+  // (null in the live map). COG tiles are drawn by deck.gl, so the MapLibre
+  // `clip://` raster protocol used for WMS layers can't reach them. Clip with a
+  // deck.gl mask layer instead, which is evaluated per screen pixel (masking
+  // the 0.05° source pixels would leave blocky edges).
+  const exportClip = useClip();
+  const exportClipId = exportClip?.clipId ?? '';
+  const exportClipPolygon = exportClip?.clipPolygon ?? null;
+  const clipMaskId = `cog-clip-mask-${id}`;
   const clipFeatureRef = useRef<DeploymentClipFeature | null>(null);
   clipFeatureRef.current = clipToDeployment ? deploymentClipPolygon : null;
   const [maskReady, setMaskReady] = useState(!maskPath);
@@ -673,6 +685,29 @@ const COGLayerComponent = memo(({ layer, before }: COGLayerComponentProps) => {
     }
   }, [clipToDeployment, deploymentClipFailed, dispatch, id]);
 
+  // Mask layer (renders nothing itself) that PrismCOGLayer tiles are clipped to.
+  useEffect(() => {
+    if (!exportClipPolygon) {
+      return undefined;
+    }
+    registerRef.current(
+      clipMaskId,
+      new GeoJsonLayer({
+        id: clipMaskId,
+        data: exportClipPolygon,
+        operation: 'mask',
+        // In interleaved mode deck.gl only draws layers whose beforeId matches
+        // the group being rendered, mask pass included. Without the COG's
+        // beforeId the mask is empty and the COG disappears.
+        beforeId: before,
+        filled: true,
+        stroked: false,
+        pickable: false,
+      } as ConstructorParameters<typeof GeoJsonLayer>[0]),
+    );
+    return () => unregisterRef.current(clipMaskId);
+  }, [clipMaskId, exportClipPolygon, before]);
+
   // Effect B: register/update deck layers when urls, opacity, or z-order change.
   useEffect(() => {
     // Wait for confidence mask + deployment clip (same gate as PMTiles).
@@ -729,6 +764,14 @@ const COGLayerComponent = memo(({ layer, before }: COGLayerComponentProps) => {
             onViewportTilesLoaded: () => markItemCompleteRef.current(item_id),
             onTileLoadFailed: () => markItemCompleteRef.current(item_id),
             beforeId: before,
+            ...(exportClipId
+              ? {
+                  extensions: [new MaskExtension()],
+                  maskId: clipMaskId,
+                  // Single non-instanced mesh per tile.
+                  maskByInstance: false,
+                }
+              : {}),
           } as DeckCOGLayerProps<TileData> & PrismCOGLayerExtraProps),
         );
       },
@@ -749,6 +792,8 @@ const COGLayerComponent = memo(({ layer, before }: COGLayerComponentProps) => {
     currentLegendKey,
     maskReady,
     clipReady,
+    exportClipId,
+    clipMaskId,
     dispatch,
   ]);
 
