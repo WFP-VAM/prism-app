@@ -842,14 +842,27 @@ export async function preloadLayerDatesForWMS(
     ): layer is CogLayerProps & { stacApiUrl: string; collection: string } =>
       layer.type === 'cog' && Boolean(layer.stacApiUrl && layer.collection),
   );
-  const allStacDates = stacCogLayers.map(async layer => {
-    const serverDates = await fetchStacCollectionDates(
-      layer.stacApiUrl,
-      layer.collection,
-      dispatch,
-    );
-    return mapServerDatesToLayerIds(serverDates, [layer]);
+  // Many layers can share one collection (e.g. the CHIRPS v3 aggregates), so
+  // fetch each STAC API + collection once and map it to every layer using it.
+  const stacLayersByCollection = new Map<string, typeof stacCogLayers>();
+  stacCogLayers.forEach(layer => {
+    const key = `${layer.stacApiUrl}|${layer.collection}`;
+    stacLayersByCollection.set(key, [
+      ...(stacLayersByCollection.get(key) ?? []),
+      layer,
+    ]);
   });
+  const allStacDates = Array.from(stacLayersByCollection.values()).map(
+    async layers => {
+      const [{ stacApiUrl, collection }] = layers;
+      const serverDates = await fetchStacCollectionDates(
+        stacApiUrl,
+        collection,
+        dispatch,
+      );
+      return mapServerDatesToLayerIds(serverDates, layers);
+    },
+  );
 
   const r = await Promise.all([
     ...allWMSDates,

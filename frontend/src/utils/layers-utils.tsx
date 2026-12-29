@@ -107,17 +107,21 @@ export function isDateCompatibleLayer(
 }
 
 /**
- * WMS layers eligible for batch print picker. Uses Redux when dates are already
+ * WMS and COG layers eligible for batch print picker. Uses Redux when dates are already
  * loaded (`isDateCompatibleLayer`), otherwise falls back to config (`coverageWindow`
  * / `validity`) so the dropdown is not empty before preload completes or when
  * no hazard is on the map. Building `filteredBatchDates` still needs
  * `getPossibleDatesForLayer` → server dates in Redux after `loadAvailableDatesForLayer`.
  */
-export function isWmsSelectableForBatchPrint(
+export function isSelectableForBatchPrint(
   layer: LayerType,
   serverAvailableDates: AvailableDates,
 ): boolean {
-  if (layer.type !== 'wms') {
+  if (layer.type !== 'wms' && layer.type !== 'cog') {
+    return false;
+  }
+  if (layer.type === 'cog' && layer.path) {
+    // Direct public COG: no timeline, nothing to sequence.
     return false;
   }
   if (layer.id in serverAvailableDates) {
