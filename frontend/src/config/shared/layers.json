@@ -52,6 +52,226 @@
     "legend_text": "CHIRPS3-GEFS global dekadal rainfall forecasts, streamed from Source Cooperative",
     "legend": "rfh_16_0_300"
   },
+  "rainfall_agg_1month_cog": {
+    "title": "1-month rainfall aggregate, CHIRPS v3 (COG)",
+    "type": "cog",
+    "collection": "chirps-rainfall-agg-sum-dekad",
+    "band": "rainfall_01m",
+    "public_assets": true,
+    "stac_api_url": "https://api.earthobservation.vam.wfp.org/stac",
+    "start_date": "1981-01-01",
+    "date_interval": "days",
+    "validity": {
+      "forward": 1,
+      "mode": "dekad"
+    },
+    "coverage_window": {
+      "backward": 2,
+      "forward": 1,
+      "mode": "dekad"
+    },
+    "opacity": 0.7,
+    "legend_text": "Rainfall over a 1-month period derived from [CHIRPS v3 (UCSB Climate Hazards Center)](https://www.chc.ucsb.edu/data/chirps3), streamed from Source Cooperative. Recent dekads use preliminary or forecast inputs and may change.",
+    "legend": "rfh_16_0_400"
+  },
+  "rainfall_agg_2month_cog": {
+    "title": "2-month rainfall aggregate, CHIRPS v3 (COG)",
+    "type": "cog",
+    "collection": "chirps-rainfall-agg-sum-dekad",
+    "band": "rainfall_02m",
+    "public_assets": true,
+    "stac_api_url": "https://api.earthobservation.vam.wfp.org/stac",
+    "start_date": "1981-01-01",
+    "date_interval": "days",
+    "validity": {
+      "forward": 1,
+      "mode": "dekad"
+    },
+    "coverage_window": {
+      "backward": 5,
+      "forward": 1,
+      "mode": "dekad"
+    },
+    "opacity": 0.7,
+    "legend_text": "Rainfall over a 2-month period derived from [CHIRPS v3 (UCSB Climate Hazards Center)](https://www.chc.ucsb.edu/data/chirps3), streamed from Source Cooperative. Recent dekads use preliminary or forecast inputs and may change.",
+    "legend": "rfh_16_0_600"
+  },
+  "rainfall_agg_3month_cog": {
+    "title": "3-month rainfall aggregate, CHIRPS v3 (COG)",
+    "type": "cog",
+    "collection": "chirps-rainfall-agg-sum-dekad",
+    "band": "rainfall_03m",
+    "public_assets": true,
+    "stac_api_url": "https://api.earthobservation.vam.wfp.org/stac",
+    "start_date": "1981-01-01",
+    "date_interval": "days",
+    "validity": {
+      "forward": 1,
+      "mode": "dekad"
+    },
+    "coverage_window": {
+      "backward": 8,
+      "forward": 1,
+      "mode": "dekad"
+    },
+    "opacity": 0.7,
+    "legend_text": "Rainfall over a 3-month period derived from [CHIRPS v3 (UCSB Climate Hazards Center)](https://www.chc.ucsb.edu/data/chirps3), streamed from Source Cooperative. Recent dekads use preliminary or forecast inputs and may change.",
+    "legend": "rfh_16_0_800"
+  },
+  "rainfall_agg_4month_cog": {
+    "title": "4-month rainfall aggregate, CHIRPS v3 (COG)",
+    "type": "cog",
+    "collection": "chirps-rainfall-agg-sum-dekad",
+    "band": "rainfall_04m",
+    "public_assets": true,
+    "stac_api_url": "https://api.earthobservation.vam.wfp.org/stac",
+    "start_date": "1981-01-01",
+    "date_interval": "days",
+    "validity": {
+      "forward": 1,
+      "mode": "dekad"
+    },
+    "coverage_window": {
+      "backward": 11,
+      "forward": 1,
+      "mode": "dekad"
+    },
+    "opacity": 0.7,
+    "legend_text": "Rainfall over a 4-month period derived from [CHIRPS v3 (UCSB Climate Hazards Center)](https://www.chc.ucsb.edu/data/chirps3), streamed from Source Cooperative. Recent dekads use preliminary or forecast inputs and may change.",
+    "legend": "rfh_16_0_1000"
+  },
+  "rainfall_agg_5month_cog": {
+    "title": "5-month rainfall aggregate, CHIRPS v3 (COG)",
+    "type": "cog",
+    "collection": "chirps-rainfall-agg-sum-dekad",
+    "band": "rainfall_05m",
+    "public_assets": true,
+    "stac_api_url": "https://api.earthobservation.vam.wfp.org/stac",
+    "start_date": "1981-01-01",
+    "date_interval": "days",
+    "validity": {
+      "forward": 1,
+      "mode": "dekad"
+    },
+    "coverage_window": {
+      "backward": 14,
+      "forward": 1,
+      "mode": "dekad"
+    },
+    "opacity": 0.7,
+    "legend_text": "Rainfall over a 5-month period derived from [CHIRPS v3 (UCSB Climate Hazards Center)](https://www.chc.ucsb.edu/data/chirps3), streamed from Source Cooperative. Recent dekads use preliminary or forecast inputs and may change.",
+    "legend": "rfh_16_0_1600"
+  },
+  "rainfall_agg_6month_cog": {
+    "title": "6-month rainfall aggregate, CHIRPS v3 (COG)",
+    "type": "cog",
+    "collection": "chirps-rainfall-agg-sum-dekad",
+    "band": "rainfall_06m",
+    "public_assets": true,
+    "stac_api_url": "https://api.earthobservation.vam.wfp.org/stac",
+    "start_date": "1981-01-01",
+    "date_interval": "days",
+    "validity": {
+      "forward": 1,
+      "mode": "dekad"
+    },
+    "coverage_window": {
+      "backward": 17,
+      "forward": 1,
+      "mode": "dekad"
+    },
+    "opacity": 0.7,
+    "legend_text": "Rainfall over a 6-month period derived from [CHIRPS v3 (UCSB Climate Hazards Center)](https://www.chc.ucsb.edu/data/chirps3), streamed from Source Cooperative. Recent dekads use preliminary or forecast inputs and may change.",
+    "legend": "rfh_16_0_1600"
+  },
+  "rainfall_agg_7month_cog": {
+    "title": "7-month rainfall aggregate, CHIRPS v3 (COG)",
+    "type": "cog",
+    "collection": "chirps-rainfall-agg-sum-dekad",
+    "band": "rainfall_07m",
+    "public_assets": true,
+    "stac_api_url": "https://api.earthobservation.vam.wfp.org/stac",
+    "start_date": "1981-01-01",
+    "date_interval": "days",
+    "validity": {
+      "forward": 1,
+      "mode": "dekad"
+    },
+    "coverage_window": {
+      "backward": 20,
+      "forward": 1,
+      "mode": "dekad"
+    },
+    "opacity": 0.7,
+    "legend_text": "Rainfall over a 7-month period derived from [CHIRPS v3 (UCSB Climate Hazards Center)](https://www.chc.ucsb.edu/data/chirps3), streamed from Source Cooperative. Recent dekads use preliminary or forecast inputs and may change.",
+    "legend": "rfh_16_0_2000"
+  },
+  "rainfall_agg_8month_cog": {
+    "title": "8-month rainfall aggregate, CHIRPS v3 (COG)",
+    "type": "cog",
+    "collection": "chirps-rainfall-agg-sum-dekad",
+    "band": "rainfall_08m",
+    "public_assets": true,
+    "stac_api_url": "https://api.earthobservation.vam.wfp.org/stac",
+    "start_date": "1981-01-01",
+    "date_interval": "days",
+    "validity": {
+      "forward": 1,
+      "mode": "dekad"
+    },
+    "coverage_window": {
+      "backward": 23,
+      "forward": 1,
+      "mode": "dekad"
+    },
+    "opacity": 0.7,
+    "legend_text": "Rainfall over a 8-month period derived from [CHIRPS v3 (UCSB Climate Hazards Center)](https://www.chc.ucsb.edu/data/chirps3), streamed from Source Cooperative. Recent dekads use preliminary or forecast inputs and may change.",
+    "legend": "rfh_16_0_2000"
+  },
+  "rainfall_agg_9month_cog": {
+    "title": "9-month rainfall aggregate, CHIRPS v3 (COG)",
+    "type": "cog",
+    "collection": "chirps-rainfall-agg-sum-dekad",
+    "band": "rainfall_09m",
+    "public_assets": true,
+    "stac_api_url": "https://api.earthobservation.vam.wfp.org/stac",
+    "start_date": "1981-01-01",
+    "date_interval": "days",
+    "validity": {
+      "forward": 1,
+      "mode": "dekad"
+    },
+    "coverage_window": {
+      "backward": 26,
+      "forward": 1,
+      "mode": "dekad"
+    },
+    "opacity": 0.7,
+    "legend_text": "Rainfall over a 9-month period derived from [CHIRPS v3 (UCSB Climate Hazards Center)](https://www.chc.ucsb.edu/data/chirps3), streamed from Source Cooperative. Recent dekads use preliminary or forecast inputs and may change.",
+    "legend": "rfh_16_0_2400"
+  },
+  "rainfall_agg_1year_cog": {
+    "title": "12-month rainfall aggregate, CHIRPS v3 (COG)",
+    "type": "cog",
+    "collection": "chirps-rainfall-agg-sum-dekad",
+    "band": "rainfall_12m",
+    "public_assets": true,
+    "stac_api_url": "https://api.earthobservation.vam.wfp.org/stac",
+    "start_date": "1981-01-01",
+    "date_interval": "days",
+    "validity": {
+      "forward": 1,
+      "mode": "dekad"
+    },
+    "coverage_window": {
+      "backward": 35,
+      "forward": 1,
+      "mode": "dekad"
+    },
+    "opacity": 0.7,
+    "legend_text": "Rainfall over a 12-month period derived from [CHIRPS v3 (UCSB Climate Hazards Center)](https://www.chc.ucsb.edu/data/chirps3), streamed from Source Cooperative. Recent dekads use preliminary or forecast inputs and may change.",
+    "legend": "rfh_16_0_2400"
+  },
   "rainfall_daily": {
     "title": "Daily rainfall estimate (mm)",
     "type": "wms",

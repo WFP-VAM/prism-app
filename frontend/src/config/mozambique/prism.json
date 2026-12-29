@@ -228,6 +228,33 @@
           ]
         },
         {
+          "group_title": "Rainfall aggregate, CHIRPS v3 (COG)",
+          "activate_all": false,
+          "layers": [
+            {
+              "id": "rainfall_agg_1month_cog",
+              "label": "1-month",
+              "main": true
+            },
+            {
+              "id": "rainfall_agg_3month_cog",
+              "label": "3-month"
+            },
+            {
+              "id": "rainfall_agg_6month_cog",
+              "label": "6-month"
+            },
+            {
+              "id": "rainfall_agg_9month_cog",
+              "label": "9-month"
+            },
+            {
+              "id": "rainfall_agg_1year_cog",
+              "label": "1-year"
+            }
+          ]
+        },
+        {
           "group_title": "Rainfall anomaly",
           "activate_all": false,
           "layers": [
