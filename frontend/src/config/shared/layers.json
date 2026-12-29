@@ -67,7 +67,22 @@
     },
     "opacity": 0.7,
     "legend_text": "Estimate of precipitation over a 10-day period derived from [CHIRPS v3 (UCSB Climate Hazards Center)](https://www.chc.ucsb.edu/data/chirps3), streamed from Source Cooperative.",
-    "legend": "rfh_16_0_300"
+    "legend": "rfh_16_0_300",
+    "chart_data": {
+      "fields": [
+        {
+          "key": "rfh",
+          "label": "Rainfall",
+          "color": "#233f5f"
+        },
+        {
+          "key": "rfh_avg",
+          "label": "Average",
+          "color": "#bdf2e6"
+        }
+      ],
+      "type": "bar"
+    }
   },
   "rainfall_agg_1month_cog": {
     "title": "1-month rainfall aggregate, CHIRPS v3 (COG)",
@@ -89,7 +104,22 @@
     },
     "opacity": 0.7,
     "legend_text": "Rainfall over a 1-month period derived from [CHIRPS v3 (UCSB Climate Hazards Center)](https://www.chc.ucsb.edu/data/chirps3), streamed from Source Cooperative. Recent dekads use preliminary or forecast inputs and may change.",
-    "legend": "rfh_16_0_400"
+    "legend": "rfh_16_0_400",
+    "chart_data": {
+      "fields": [
+        {
+          "key": "r1h",
+          "label": "Rainfall",
+          "color": "#233f5f"
+        },
+        {
+          "key": "r1h_avg",
+          "label": "Average",
+          "color": "#bdf2e6"
+        }
+      ],
+      "type": "bar"
+    }
   },
   "rainfall_agg_2month_cog": {
     "title": "2-month rainfall aggregate, CHIRPS v3 (COG)",
@@ -133,7 +163,22 @@
     },
     "opacity": 0.7,
     "legend_text": "Rainfall over a 3-month period derived from [CHIRPS v3 (UCSB Climate Hazards Center)](https://www.chc.ucsb.edu/data/chirps3), streamed from Source Cooperative. Recent dekads use preliminary or forecast inputs and may change.",
-    "legend": "rfh_16_0_800"
+    "legend": "rfh_16_0_800",
+    "chart_data": {
+      "fields": [
+        {
+          "key": "r3h",
+          "label": "Rainfall",
+          "color": "#233f5f"
+        },
+        {
+          "key": "r3h_avg",
+          "label": "Average",
+          "color": "#bdf2e6"
+        }
+      ],
+      "type": "bar"
+    }
   },
   "rainfall_agg_4month_cog": {
     "title": "4-month rainfall aggregate, CHIRPS v3 (COG)",
@@ -304,7 +349,26 @@
     },
     "opacity": 0.7,
     "legend_text": "10-day rainfall as a percentage of the 1991-2020 average (100 = normal), derived from [CHIRPS v3 (UCSB Climate Hazards Center)](https://www.chc.ucsb.edu/data/chirps3), streamed from Source Cooperative. Recent dekads use preliminary or forecast inputs and may change.",
-    "legend": "rfq_14_20_400"
+    "legend": "rfq_14_20_400",
+    "chart_data": {
+      "fields": [
+        {
+          "key": "rfq",
+          "label": "Rainfall anomaly",
+          "color": "#375692",
+          "minValue": 0,
+          "maxValue": 300
+        },
+        {
+          "key": "rfq_avg",
+          "label": "Normal",
+          "fallback": 100,
+          "pointRadius": 0,
+          "color": "#eb3223"
+        }
+      ],
+      "type": "line"
+    }
   },
   "rain_anomaly_1month_cog": {
     "title": "1-month rainfall anomaly, CHIRPS v3 (COG)",
@@ -326,7 +390,26 @@
     },
     "opacity": 0.7,
     "legend_text": "1-month rainfall as a percentage of the 1991-2020 average (100 = normal), derived from [CHIRPS v3 (UCSB Climate Hazards Center)](https://www.chc.ucsb.edu/data/chirps3), streamed from Source Cooperative. Recent dekads use preliminary or forecast inputs and may change.",
-    "legend": "rfq_14_20_400"
+    "legend": "rfq_14_20_400",
+    "chart_data": {
+      "fields": [
+        {
+          "key": "r1q",
+          "label": "Rainfall anomaly",
+          "minValue": 0,
+          "maxValue": 300,
+          "color": "#375692"
+        },
+        {
+          "key": "rfq_avg",
+          "label": "Normal",
+          "fallback": 100,
+          "pointRadius": 0,
+          "color": "#eb3223"
+        }
+      ],
+      "type": "line"
+    }
   },
   "rain_anomaly_2month_cog": {
     "title": "2-month rainfall anomaly, CHIRPS v3 (COG)",
@@ -370,7 +453,26 @@
     },
     "opacity": 0.7,
     "legend_text": "3-month rainfall as a percentage of the 1991-2020 average (100 = normal), derived from [CHIRPS v3 (UCSB Climate Hazards Center)](https://www.chc.ucsb.edu/data/chirps3), streamed from Source Cooperative. Recent dekads use preliminary or forecast inputs and may change.",
-    "legend": "rfq_14_20_400"
+    "legend": "rfq_14_20_400",
+    "chart_data": {
+      "fields": [
+        {
+          "key": "r3q",
+          "label": "Rainfall anomaly",
+          "minValue": 0,
+          "maxValue": 300,
+          "color": "#375692"
+        },
+        {
+          "key": "rfq_avg",
+          "label": "Normal",
+          "fallback": 100,
+          "pointRadius": 0,
+          "color": "#eb3223"
+        }
+      ],
+      "type": "line"
+    }
   },
   "rain_anomaly_4month_cog": {
     "title": "4-month rainfall anomaly, CHIRPS v3 (COG)",
