@@ -232,9 +232,13 @@
           "activate_all": false,
           "layers": [
             {
-              "id": "rainfall_agg_1month_cog",
-              "label": "1-month",
+              "id": "rainfall_dekad_cog",
+              "label": "10-day",
               "main": true
+            },
+            {
+              "id": "rainfall_agg_1month_cog",
+              "label": "1-month"
             },
             {
               "id": "rainfall_agg_3month_cog",
