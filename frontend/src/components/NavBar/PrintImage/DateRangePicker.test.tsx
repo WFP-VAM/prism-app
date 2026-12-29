@@ -16,7 +16,10 @@ jest.mock('react-redux', () => ({
 
 jest.mock('config/utils', () => ({
   ...jest.requireActual('config/utils'),
-  LayerDefinitions: { rain: { id: 'rain', type: 'wms' } },
+  LayerDefinitions: {
+    rain: { id: 'rain', type: 'wms' },
+    rain_cog: { id: 'rain_cog', type: 'cog' },
+  },
 }));
 
 jest.mock('utils/server-utils', () => ({
@@ -104,5 +107,28 @@ describe('batch export DateRangePicker across timezones', () => {
     expect(
       screen.getAllByRole('gridcell', { name: /June 3rd, 2024/ }).length,
     ).toBeGreaterThan(0);
+  });
+
+  test('lists dates for COG layers, not only WMS layers', () => {
+    render(
+      <PrintConfigContext.Provider
+        value={
+          {
+            printConfig: {
+              selectedLayerId: 'rain_cog',
+              dateRange: { startDate: june1, endDate: null },
+              setDateRange: jest.fn(),
+            },
+          } as any
+        }
+      >
+        <DateRangePicker />
+      </PrintConfigContext.Provider>,
+    );
+
+    const [, endInput] = screen.getAllByRole('textbox');
+    fireEvent.click(endInput);
+    expect(dayButton('3')).not.toHaveClass('react-datepicker__day--disabled');
+    expect(dayButton('2')).toHaveClass('react-datepicker__day--disabled');
   });
 });
