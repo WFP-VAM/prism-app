@@ -67,7 +67,10 @@ export const getChartAdminBoundaryParams = (
   properties: { [key: string]: any },
   adminNameDict?: AdminNameDict,
 ): AdminBoundaryParams => {
-  const { serverLayerName, chartData } = layer;
+  const { chartData } = layer;
+  // COG layers have no server_layer_name; the chart request only uses it to
+  // pick the HDC `vam` parameter, which defaults to rainfall.
+  const serverLayerName = layer.serverLayerName ?? '';
   const { adminLevelNames, adminLevelLocalNames } = boundaryLayer;
 
   const { levels, url: chartUrl, fields: datasetFields } = chartData!;

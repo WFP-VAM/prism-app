@@ -376,9 +376,11 @@ export function getRelationSourceBoundaryLayer(): BoundaryLayerProps {
   );
 }
 
+// Includes COG layers with `chart_data` (e.g. CHIRPS v3 COG), which chart the
+// same admin-boundary statistics as their WMS equivalents.
 export function getWMSLayersWithChart(): WMSLayerProps[] {
   return Object.values(LayerDefinitions).filter(
-    l => l.type === 'wms' && l.chartData,
+    l => (l.type === 'wms' || l.type === 'cog') && l.chartData,
   ) as WMSLayerProps[];
 }
 
