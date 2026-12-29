@@ -36,7 +36,7 @@ import {
 } from 'utils/adminAreaSelection';
 import { isBoundaryLayer } from 'utils/boundary-layers-utils';
 import { dateWithoutTime, getFormattedDate } from 'utils/date-utils';
-import useLayers, { isWmsSelectableForBatchPrint } from 'utils/layers-utils';
+import useLayers, { isSelectableForBatchPrint } from 'utils/layers-utils';
 import {
   DateCompatibleLayer,
   getPossibleDatesForLayer,
@@ -222,8 +222,7 @@ function DownloadImage({ open, handleClose }: DownloadImageProps) {
   const availableDates = useSelector(availableDatesSelector);
   const selectableLayers = Object.values(LayerDefinitions).filter(
     (l): l is DateCompatibleLayer =>
-      isWmsSelectableForBatchPrint(l, availableDates) &&
-      countryLayerIds.has(l.id),
+      isSelectableForBatchPrint(l, availableDates) && countryLayerIds.has(l.id),
   );
   const [selectedLayerId, setSelectedLayerId] = useState<LayerKey | null>(null);
   const printLayerInitializedRef = useRef(false);
