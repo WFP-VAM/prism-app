@@ -350,6 +350,49 @@
               "label": "1-year"
             }
           ]
+        },
+        {
+          "group_title": "SPI, CHIRPS v3 (COG)",
+          "activate_all": false,
+          "layers": [
+            {
+              "id": "spi_1m_cog",
+              "label": "1-month",
+              "main": true
+            },
+            {
+              "id": "spi_2m_cog",
+              "label": "2-month"
+            },
+            {
+              "id": "spi_3m_cog",
+              "label": "3-month"
+            },
+            {
+              "id": "spi_6m_cog",
+              "label": "6-month"
+            },
+            {
+              "id": "spi_9m_cog",
+              "label": "9-month"
+            },
+            {
+              "id": "spi_1y_cog",
+              "label": "1-year"
+            },
+            {
+              "id": "spi_2y_cog",
+              "label": "2-year"
+            },
+            {
+              "id": "spi_3y_cog",
+              "label": "3-year"
+            },
+            {
+              "id": "spi_5y_cog",
+              "label": "5-year"
+            }
+          ]
         }
       ],
       "dry_periods": ["days_dry", "streak_dry_days"],
