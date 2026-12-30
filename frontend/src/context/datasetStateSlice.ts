@@ -294,7 +294,16 @@ export const fetchHDC = async (
 
 // HDC API expects a parameter which depends on the layer
 // rainfall = rfh; ndvi = vim; blended = rfb; spi = rxs
-const getVamParam = (serverLayerName: string): string => {
+const spi_field_keys = ['rfs', 'r1s', 'r2s', 'r3s', 'r6s', 'r8s', 'r9s', 'rys'];
+
+const getVamParam = (
+  serverLayerName: string,
+  datasetFields: DatasetField[] = [],
+): string => {
+  // COG layers have no server layer name, so infer SPI from the chart fields.
+  if (datasetFields.some(field => spi_field_keys.includes(field.key))) {
+    return 'rxs';
+  }
   if (serverLayerName.includes('vim') || serverLayerName.includes('viq')) {
     return 'vim';
   }
@@ -328,7 +337,7 @@ export const loadAdminBoundaryDataset = async (
     level,
     id_code: adminCode,
     coverage: 'full',
-    vam: getVamParam(serverLayerName),
+    vam: getVamParam(serverLayerName, datasetFields),
     start: startDateStr,
     end: endDateStr,
   };
