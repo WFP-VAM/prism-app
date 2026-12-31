@@ -26,8 +26,10 @@ import { ensureSDFIconsLoaded } from 'components/MapView/Layers/icon-utils';
 import PmtilesVectorLayer from 'components/MapView/Layers/PmtilesVectorLayer';
 import LegendItemsList from 'components/MapView/Legends/LegendItemsList';
 import { mapStyle } from 'components/MapView/Map/utils';
-import { DiscriminateUnion, LayerType, Panel } from 'config/types';
+import { DiscriminateUnion, LayerKey, LayerType, Panel } from 'config/types';
+import { areCogLayersSettled } from 'context/cogLayerLoadingStateSlice';
 import { addNotification } from 'context/notificationStateSlice';
+import type { RootState } from 'context/store';
 import { Map as MaplibreMap, ScaleControl } from 'maplibre-gl';
 import { lightGrey } from 'muiTheme';
 import React, {
@@ -43,7 +45,7 @@ import React, {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import MapGL, { Layer, MapRef, Marker, Source } from 'react-map-gl/maplibre';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useStore } from 'react-redux';
 import {
   isClipDebugEnabled,
   setClipErrorHandler,
@@ -176,6 +178,7 @@ function MapExportLayout({
 }: MapExportLayoutProps) {
   const classes = useStyles();
   const dispatch = useDispatch();
+  const store = useStore<RootState>();
   const northArrowRef = useRef<HTMLImageElement>(null);
   const baseMapRef = React.useRef<MapRef>(null);
 
@@ -237,10 +240,22 @@ function MapExportLayout({
     [firstBoundaryLayerMapId, firstSymbolId, stackLayers],
   );
 
+  // MapLibre's loaded flags don't cover deck.gl-drawn COG tiles, so also wait
+  // for each selected COG layer to start and finish loading. Read through refs
+  // and the store because this runs from long-lived intervals.
+  const expectedCogLayerIdsRef = useRef<LayerKey[]>([]);
+  expectedCogLayerIdsRef.current = stackLayers
+    .filter(l => l.type === 'cog')
+    .map(l => l.id);
+
   const areExportMapsLoaded = useCallback(() => {
     const baseMap = baseMapRef.current?.getMap();
-    return Boolean(baseMap && isMapFullyLoaded(baseMap));
-  }, []);
+    return Boolean(
+      baseMap &&
+      isMapFullyLoaded(baseMap) &&
+      areCogLayersSettled(store.getState(), expectedCogLayerIdsRef.current),
+    );
+  }, [store]);
 
   // Scale percent for AA markers based on map zoom
   const scalePercent = useAAMarkerScalePercent(baseMapRef.current?.getMap());
