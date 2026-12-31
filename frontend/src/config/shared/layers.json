@@ -297,7 +297,7 @@
     "date_interval": "days",
     "opacity": 0.7,
     "legend_text": "CHIRPS 2 month dekadal rainfall aggregations",
-    "legend": "rfh_16_0_600"
+    "legend": "rfh_16_0_800"
   },
   "rain_anomaly_2month": {
     "title": "2-month rainfall anomaly",
