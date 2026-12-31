@@ -108,6 +108,9 @@ export type PrintConfigContextType = {
     setPreviewMapWidth: React.Dispatch<React.SetStateAction<number | null>>;
     previewMapHeight: number | null;
     setPreviewMapHeight: React.Dispatch<React.SetStateAction<number | null>>;
+    /** True while the preview map or its COG layers are still loading. */
+    isPreviewLoading: boolean;
+    setIsPreviewLoading: React.Dispatch<React.SetStateAction<boolean>>;
     selectableLayers: DateCompatibleLayer[];
     selectedLayerId: LayerKey | null;
     setSelectedLayerId: React.Dispatch<React.SetStateAction<LayerKey | null>>;

@@ -1,17 +1,16 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
-import { LayerKey } from 'config/types';
 
 import type { RootState } from './store';
 
 type CogLayerLoadingState = {
   /** COG layers currently fetching tiles. */
-  loadingLayerIds: LayerKey[];
+  loadingLayerIds: string[];
   /**
    * COG layers that started loading and have since finished (loaded or failed).
    * Lets a consumer tell "finished" apart from "not started yet", which both
    * look like absence from `loadingLayerIds`.
    */
-  settledLayerIds: LayerKey[];
+  settledLayerIds: string[];
 };
 
 export const cogLayerLoadingState = createSlice({
@@ -21,7 +20,7 @@ export const cogLayerLoadingState = createSlice({
     settledLayerIds: [],
   } as CogLayerLoadingState,
   reducers: {
-    startLayerLoading: (state, { payload }: PayloadAction<LayerKey>) => {
+    startLayerLoading: (state, { payload }: PayloadAction<string>) => {
       if (!state.loadingLayerIds.includes(payload)) {
         state.loadingLayerIds.push(payload);
       }
@@ -29,7 +28,16 @@ export const cogLayerLoadingState = createSlice({
         id => id !== payload,
       );
     },
-    finishLayerLoading: (state, { payload }: PayloadAction<LayerKey>) => {
+    /** Forget a layer entirely (e.g. when its component unmounts). */
+    resetLayerLoading: (state, { payload }: PayloadAction<string>) => {
+      state.loadingLayerIds = state.loadingLayerIds.filter(
+        id => id !== payload,
+      );
+      state.settledLayerIds = state.settledLayerIds.filter(
+        id => id !== payload,
+      );
+    },
+    finishLayerLoading: (state, { payload }: PayloadAction<string>) => {
       const wasLoading = state.loadingLayerIds.includes(payload);
       state.loadingLayerIds = state.loadingLayerIds.filter(
         id => id !== payload,
@@ -41,7 +49,7 @@ export const cogLayerLoadingState = createSlice({
   },
 });
 
-export const { startLayerLoading, finishLayerLoading } =
+export const { startLayerLoading, finishLayerLoading, resetLayerLoading } =
   cogLayerLoadingState.actions;
 
 export const cogLoadingLayerIdsSelector = (
@@ -58,7 +66,7 @@ export const cogLoadingLayerIdsSelector = (
  */
 export const areCogLayersSettled = (
   state: RootState,
-  expectedLayerIds: LayerKey[],
+  expectedLayerIds: string[],
 ): boolean => {
   const { loadingLayerIds, settledLayerIds } = state.cogLayerLoadingState;
   return expectedLayerIds.every(
