@@ -14,6 +14,7 @@ import { useSafeTranslation } from 'i18n';
 import { memo, useMemo } from 'react';
 import { Column } from 'utils/analysis-utils';
 import { formatPublicationDateTime } from 'utils/date-utils';
+import { useDateLocale } from 'utils/dateLocale';
 
 import ReportDocLegend from './ReportDocLegend';
 import ReportDocTable from './ReportDocTable';
@@ -95,9 +96,10 @@ const ReportDoc = memo(
 
     // Publication date and time in the requester's local time zone, named so
     // that readers elsewhere can tell which zone it is.
+    const dateLocale = useDateLocale();
     const date = useMemo(
-      () => formatPublicationDateTime(new Date(), t('date_locale')),
-      [t],
+      () => formatPublicationDateTime(new Date(), dateLocale),
+      [dateLocale],
     );
 
     const tableName = useMemo(

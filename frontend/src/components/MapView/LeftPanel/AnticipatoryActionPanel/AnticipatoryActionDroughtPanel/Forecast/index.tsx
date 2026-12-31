@@ -24,6 +24,7 @@ import { Scatter } from 'react-chartjs-2';
 import { useDispatch, useSelector } from 'react-redux';
 import { getFormattedDate } from 'utils/date-utils';
 import { useDateLocale } from 'utils/dateLocale';
+import { DateFormat } from 'utils/name-utils';
 
 import { useAACommonStyles } from '../../utils';
 import { getAAColor } from '../utils';
@@ -82,7 +83,11 @@ function Forecast({ dialogs }: ForecastProps) {
     <>
       <Typography variant="h3" style={{ marginLeft: '1rem' }}>
         {t('Forecast data as of ')}
-        {getFormattedDate(selectedDate, 'locale', dateLocale)}
+        {getFormattedDate(
+          selectedDate,
+          DateFormat.DayFirstHyphenMonthName,
+          dateLocale,
+        )}
       </Typography>
       <div className={classes.charts}>
         <div className={classes.chartsHeader}>
