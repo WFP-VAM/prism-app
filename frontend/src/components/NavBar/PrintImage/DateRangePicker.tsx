@@ -6,7 +6,6 @@ import {
   Typography,
 } from '@material-ui/core';
 import DatePickerPopperPortal from 'components/Common/DatePickerPopperPortal';
-import { WMSLayerProps } from 'config/types';
 import { LayerDefinitions } from 'config/utils';
 import { availableDatesSelector } from 'context/serverStateSlice';
 import { useContext, useMemo } from 'react';
@@ -24,7 +23,10 @@ import {
   useDateLocale,
   useDatePickerLocale,
 } from 'utils/dateLocale';
-import { getPossibleDatesForLayer } from 'utils/server-utils';
+import {
+  type DateCompatibleLayer,
+  getPossibleDatesForLayer,
+} from 'utils/server-utils';
 
 import PrintConfigContext from './printConfig.context';
 
@@ -44,7 +46,9 @@ function DateRangePicker() {
       return null;
     }
     const layer = LayerDefinitions[printConfig.selectedLayerId];
-    return layer?.type === 'wms' ? (layer as WMSLayerProps) : null;
+    return layer?.type === 'wms' || layer?.type === 'cog'
+      ? (layer as DateCompatibleLayer)
+      : null;
   }, [printConfig?.selectedLayerId]);
 
   const layerDates = useMemo(() => {

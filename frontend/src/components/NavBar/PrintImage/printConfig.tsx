@@ -383,6 +383,7 @@ function PrintConfig() {
     downloadBatch,
     copyBatchMapUrls,
     isDownloading,
+    isPreviewLoading,
     defaultFooterText,
     selectedBoundaries,
     setSelectedBoundaries,
@@ -466,6 +467,7 @@ function PrintConfig() {
     isPrismAuthenticated,
     batchMapsVisibility: toggles.batchMapsVisibility,
     hasCompleteDateRange: Boolean(dateRange.startDate && dateRange.endDate),
+    isPreviewLoading,
   });
 
   return (

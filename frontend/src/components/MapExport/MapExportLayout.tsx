@@ -28,6 +28,7 @@ import LegendItemsList from 'components/MapView/Legends/LegendItemsList';
 import { mapStyle } from 'components/MapView/Map/utils';
 import { DiscriminateUnion, LayerType, Panel } from 'config/types';
 import { addNotification } from 'context/notificationStateSlice';
+import type { RootState } from 'context/store';
 import { Map as MaplibreMap, ScaleControl } from 'maplibre-gl';
 import { lightGrey } from 'muiTheme';
 import React, {
@@ -43,7 +44,7 @@ import React, {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import MapGL, { Layer, MapRef, Marker, Source } from 'react-map-gl/maplibre';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useStore } from 'react-redux';
 import {
   isClipDebugEnabled,
   setClipErrorHandler,
@@ -68,6 +69,11 @@ import useResizeObserver from 'utils/useOnResizeObserver';
 
 import { getAspectRatioDecimal } from './aspectRatioConstants';
 import { ClipProvider } from './ClipProvider';
+import {
+  CogLoadingScopeContext,
+  EXPORT_COG_LOADING_SCOPE,
+} from './cogLoadingScopeContext';
+import { areExportLayersReady } from './exportReadiness';
 import { MapExportLayoutProps } from './types';
 
 const DeckGLOverlay = lazy(() => import('components/MapView/DeckGLOverlay'));
@@ -176,6 +182,7 @@ function MapExportLayout({
 }: MapExportLayoutProps) {
   const classes = useStyles();
   const dispatch = useDispatch();
+  const store = useStore<RootState>();
   const northArrowRef = useRef<HTMLImageElement>(null);
   const baseMapRef = React.useRef<MapRef>(null);
 
@@ -237,10 +244,20 @@ function MapExportLayout({
     [firstBoundaryLayerMapId, firstSymbolId, stackLayers],
   );
 
+  // MapLibre's loaded flags don't cover deck.gl-drawn COG tiles, or layer data
+  // and dates still being fetched, so also wait for those. Read through a ref
+  // and the store because this runs from long-lived intervals.
+  const stackLayersRef = useRef(stackLayers);
+  stackLayersRef.current = stackLayers;
+
   const areExportMapsLoaded = useCallback(() => {
     const baseMap = baseMapRef.current?.getMap();
-    return Boolean(baseMap && isMapFullyLoaded(baseMap));
-  }, []);
+    return Boolean(
+      baseMap &&
+      isMapFullyLoaded(baseMap) &&
+      areExportLayersReady(store.getState(), stackLayersRef.current),
+    );
+  }, [store]);
 
   // Scale percent for AA markers based on map zoom
   const scalePercent = useAAMarkerScalePercent(baseMapRef.current?.getMap());
@@ -716,75 +733,77 @@ function MapExportLayout({
         </div>
       )}
       <div className={classes.mapContainer}>
-        <DeckGLLayersProvider>
-          <MapGL
-            ref={baseMapRef}
-            dragRotate={false}
-            canvasContextAttributes={{ preserveDrawingBuffer: true }}
-            initialViewState={effectiveInitialViewState}
-            onLoad={handleBaseMapLoad}
-            mapStyle={basemapMapStyle}
-            style={{ width: '100%', height: '100%' }}
-          >
-            {hasDeckLayers && (
-              <Suspense fallback={null}>
-                <DeckGLOverlay />
-              </Suspense>
-            )}
-            <ClipProvider
-              polygon={clipPolygon}
-              clipAdminLevelData={selectedBoundaries.length > 0}
+        <CogLoadingScopeContext.Provider value={EXPORT_COG_LOADING_SCOPE}>
+          <DeckGLLayersProvider>
+            <MapGL
+              ref={baseMapRef}
+              dragRotate={false}
+              canvasContextAttributes={{ preserveDrawingBuffer: true }}
+              initialViewState={effectiveInitialViewState}
+              onLoad={handleBaseMapLoad}
+              mapStyle={basemapMapStyle}
+              style={{ width: '100%', height: '100%' }}
             >
-              {clipPolygon && isClipDebugEnabled() && (
-                <Source
-                  id="clip-debug-outline"
-                  type="geojson"
-                  data={clipPolygon}
-                >
-                  <Layer
-                    id="clip-debug-outline-line"
-                    type="line"
-                    paint={{ 'line-color': '#ff00ff', 'line-width': 2 }}
-                  />
-                </Source>
+              {hasDeckLayers && (
+                <Suspense fallback={null}>
+                  <DeckGLOverlay />
+                </Suspense>
               )}
-              {stackLayers.map((layer, index) => {
-                const { component } = componentTypes[layer.type];
-                return createElement(component as any, {
-                  key: layer.id,
-                  layer,
-                  mapRef: baseMapRef,
-                  before: getBasemapLayerBeforeId(
-                    index,
-                    layerUsesSymbolAnchorOnly(layer),
-                  ),
-                });
-              })}
-              {activePanel === Panel.AnticipatoryActionDrought &&
-                aaMarkers.map(marker => (
-                  <Marker
-                    key={`marker-${marker.district}`}
-                    longitude={marker.longitude}
-                    latitude={marker.latitude}
-                    anchor="center"
+              <ClipProvider
+                polygon={clipPolygon}
+                clipAdminLevelData={selectedBoundaries.length > 0}
+              >
+                {clipPolygon && isClipDebugEnabled() && (
+                  <Source
+                    id="clip-debug-outline"
+                    type="geojson"
+                    data={clipPolygon}
                   >
-                    <div style={{ transform: `scale(${scalePercent})` }}>
-                      {marker.icon}
-                    </div>
-                  </Marker>
-                ))}
-              {activePanel === Panel.AnticipatoryActionFlood &&
-                floodStations.map(station => (
-                  <FloodStationMarker
-                    key={`flood-station-${station.station_id}`}
-                    station={station}
-                    stationSummary={station}
-                    interactive={false}
-                  />
-                ))}
-            </ClipProvider>
-          </MapGL>
-        </DeckGLLayersProvider>
+                    <Layer
+                      id="clip-debug-outline-line"
+                      type="line"
+                      paint={{ 'line-color': '#ff00ff', 'line-width': 2 }}
+                    />
+                  </Source>
+                )}
+                {stackLayers.map((layer, index) => {
+                  const { component } = componentTypes[layer.type];
+                  return createElement(component as any, {
+                    key: layer.id,
+                    layer,
+                    mapRef: baseMapRef,
+                    before: getBasemapLayerBeforeId(
+                      index,
+                      layerUsesSymbolAnchorOnly(layer),
+                    ),
+                  });
+                })}
+                {activePanel === Panel.AnticipatoryActionDrought &&
+                  aaMarkers.map(marker => (
+                    <Marker
+                      key={`marker-${marker.district}`}
+                      longitude={marker.longitude}
+                      latitude={marker.latitude}
+                      anchor="center"
+                    >
+                      <div style={{ transform: `scale(${scalePercent})` }}>
+                        {marker.icon}
+                      </div>
+                    </Marker>
+                  ))}
+                {activePanel === Panel.AnticipatoryActionFlood &&
+                  floodStations.map(station => (
+                    <FloodStationMarker
+                      key={`flood-station-${station.station_id}`}
+                      station={station}
+                      stationSummary={station}
+                      interactive={false}
+                    />
+                  ))}
+              </ClipProvider>
+            </MapGL>
+          </DeckGLLayersProvider>
+        </CogLoadingScopeContext.Provider>
       </div>
     </div>
   );

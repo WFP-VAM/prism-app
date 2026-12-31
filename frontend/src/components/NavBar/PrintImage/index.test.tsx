@@ -57,6 +57,10 @@ test('renders as expected', () => {
     adminNameTranslationState: {
       byLanguage: {},
     },
+    cogLayerLoadingState: {
+      loadingLayerIds: [],
+      settledLayerIds: [],
+    },
   });
 
   const { container } = render(

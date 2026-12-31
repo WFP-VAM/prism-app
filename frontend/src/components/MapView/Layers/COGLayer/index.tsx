@@ -1,4 +1,6 @@
 import type { Layer } from '@deck.gl/core';
+import { MaskExtension } from '@deck.gl/extensions';
+import { GeoJsonLayer } from '@deck.gl/layers';
 import type { GetTileDataOptions } from '@developmentseed/deck.gl-geotiff';
 import {
   COGLayer as DeckCOGLayer,
@@ -18,6 +20,11 @@ import {
 } from '@developmentseed/deck.gl-raster/gpu-modules';
 import { GeoTIFF, type Overview } from '@developmentseed/geotiff';
 import type { Texture } from '@luma.gl/core';
+import { useClip } from 'components/MapExport/clipContext';
+import {
+  cogLoadingKey,
+  CogLoadingScopeContext,
+} from 'components/MapExport/cogLoadingScopeContext';
 import { useDeckGLLayers } from 'components/MapView/DeckGLLayersContext';
 import {
   applyConfidenceMask,
@@ -29,24 +36,64 @@ import {
   type DeploymentClipFeature,
   geotiffTileBbox3857,
 } from 'components/MapView/Layers/COGLayer/deploymentClip';
-import type { PresignedCogUrl } from 'components/MapView/Layers/raster-utils';
-import { getPresignedCogUrls } from 'components/MapView/Layers/raster-utils';
+import type {
+  AffineTransform,
+  PresignedCogUrl,
+} from 'components/MapView/Layers/raster-utils';
+import {
+  getPresignedCogUrls,
+  getPublicCogUrls,
+  getStacTransformOverride,
+  overviewsFollowTransform,
+} from 'components/MapView/Layers/raster-utils';
 import { appConfig } from 'config';
 import type { CogLayerProps, LegendDefinition } from 'config/types';
 import {
   finishLayerLoading,
+  resetLayerLoading,
   startLayerLoading,
 } from 'context/cogLayerLoadingStateSlice';
 import { addNotification } from 'context/notificationStateSlice';
 import { opacitySelector } from 'context/opacityStateSlice';
 import { availableDatesSelector } from 'context/serverStateSlice';
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useDispatch } from 'react-redux';
 import { COG_PROXY_API } from 'utils/constants';
 import { getRequestDate } from 'utils/server-utils';
 import { useDefaultDate } from 'utils/useDefaultDate';
 import { useDeploymentClipPolygon } from 'utils/useDeploymentClipPolygon';
+
+// A COG URL, plus the opened GeoTIFF when its STAC transform was applied.
+type CogSource = PresignedCogUrl & { geotiff?: GeoTIFF };
+
+/**
+ * Open a COG and render it with its STAC item's geotransform when that only
+ * corrects float32 rounding in the header (see getStacTransformOverride).
+ * Overviews derive their transforms from the full-resolution one, so the
+ * override covers every zoom level.
+ */
+async function openCogWithStacTransform(
+  url: string,
+  stacTransform: AffineTransform,
+): Promise<GeoTIFF> {
+  const geotiff = await GeoTIFF.fromUrl(url);
+  const override = getStacTransformOverride(
+    geotiff.transform,
+    stacTransform,
+    geotiff.width,
+    geotiff.height,
+  );
+  if (override) {
+    Object.defineProperty(geotiff, 'transform', { value: override });
+    if (!overviewsFollowTransform(geotiff, override)) {
+      console.warn(
+        `COGLayer: overviews of ${url} ignored the STAC transform override; zoomed-out tiles may be misplaced`,
+      );
+    }
+  }
+  return geotiff;
+}
 
 export interface COGLayerComponentProps {
   layer: CogLayerProps;
@@ -364,6 +411,8 @@ const COGLayerComponent = memo(({ layer, before }: COGLayerComponentProps) => {
     opacity,
     legend,
     wcsConfig,
+    publicAssets,
+    stacApiUrl,
     path,
     maxZoom,
     minZoom,
@@ -371,6 +420,7 @@ const COGLayerComponent = memo(({ layer, before }: COGLayerComponentProps) => {
   } = layer;
 
   const dispatch = useDispatch();
+  const loadingKey = cogLoadingKey(useContext(CogLoadingScopeContext), id);
   const selectedDate = useDefaultDate(id);
   const serverAvailableDates = useSelector(availableDatesSelector);
   // activateAll groups: opacity slider targets the main layer id.
@@ -402,7 +452,7 @@ const COGLayerComponent = memo(({ layer, before }: COGLayerComponentProps) => {
 
   const [fetchedData, setFetchedData] = useState<{
     dateString: string;
-    urls: PresignedCogUrl[];
+    urls: CogSource[];
   } | null>(null);
   const registeredIdsRef = useRef<string[]>([]);
   const pendingItemsRef = useRef<Set<string>>(new Set());
@@ -411,7 +461,7 @@ const COGLayerComponent = memo(({ layer, before }: COGLayerComponentProps) => {
   markItemCompleteRef.current = (itemId: string) => {
     pendingItemsRef.current.delete(itemId);
     if (pendingItemsRef.current.size === 0) {
-      dispatch(finishLayerLoading(id));
+      dispatch(finishLayerLoading(loadingKey));
     }
   };
   const presignedUrls = useMemo(
@@ -449,6 +499,15 @@ const COGLayerComponent = memo(({ layer, before }: COGLayerComponentProps) => {
   nodataRef.current =
     nodataFromConfig.length > 0 ? nodataFromConfig : nodataRef.current;
   const maskGeotiffRef = useRef<GeoTIFF | null>(null);
+  // Print/export: the selected admin area comes from MapExport's ClipProvider
+  // (null in the live map). COG tiles are drawn by deck.gl, so the MapLibre
+  // `clip://` raster protocol used for WMS layers can't reach them. Clip with a
+  // deck.gl mask layer instead, which is evaluated per screen pixel (masking
+  // the 0.05° source pixels would leave blocky edges).
+  const exportClip = useClip();
+  const exportClipId = exportClip?.clipId ?? '';
+  const exportClipPolygon = exportClip?.clipPolygon ?? null;
+  const clipMaskId = `cog-clip-mask-${id}`;
   const clipFeatureRef = useRef<DeploymentClipFeature | null>(null);
   clipFeatureRef.current = clipToDeployment ? deploymentClipPolygon : null;
   const [maskReady, setMaskReady] = useState(!maskPath);
@@ -480,7 +539,7 @@ const COGLayerComponent = memo(({ layer, before }: COGLayerComponentProps) => {
           );
           setMaskReady(false);
           // Effect B never registers tiles without the mask; end the loading bar.
-          dispatch(finishLayerLoading(id));
+          dispatch(finishLayerLoading(loadingKey));
         }
       });
     return () => {
@@ -526,7 +585,7 @@ const COGLayerComponent = memo(({ layer, before }: COGLayerComponentProps) => {
   // Effect A: direct public path, or STAC presigned URLs when date/collection changes.
   useEffect(() => {
     if (path) {
-      dispatch(startLayerLoading(id));
+      dispatch(startLayerLoading(loadingKey));
       setFetchedData({
         dateString: STATIC_PATH_DATE_KEY,
         urls: [{ item_id: 'direct', url: path }],
@@ -536,7 +595,7 @@ const COGLayerComponent = memo(({ layer, before }: COGLayerComponentProps) => {
         registeredIdsRef.current = [];
         pendingItemsRef.current = new Set();
         pendingUrlsKeyRef.current = '';
-        dispatch(finishLayerLoading(id));
+        dispatch(resetLayerLoading(loadingKey));
         setFetchedData(null);
       };
     }
@@ -548,18 +607,45 @@ const COGLayerComponent = memo(({ layer, before }: COGLayerComponentProps) => {
 
     let cancelled = false;
 
-    dispatch(startLayerLoading(id));
+    dispatch(startLayerLoading(loadingKey));
 
     const deploymentBbox = appConfig.map.boundingBox as
       | [number, number, number, number]
       | undefined;
 
-    getPresignedCogUrls(collection, dateString, band, deploymentBbox)
-      .then((urls: PresignedCogUrl[]) => {
+    const urlsPromise =
+      publicAssets && stacApiUrl
+        ? getPublicCogUrls(
+            stacApiUrl,
+            collection,
+            dateString,
+            band,
+            deploymentBbox,
+          )
+        : getPresignedCogUrls(collection, dateString, band, deploymentBbox);
+    urlsPromise
+      // Open COGs with a STAC transform here rather than in Effect B, so the
+      // GeoTIFF instance stays stable: DeckCOGLayer re-parses whenever its
+      // `geotiff` prop changes identity. Only public STAC lookups carry a
+      // transform, so `url` is directly fetchable.
+      .then((urls: PresignedCogUrl[]) =>
+        Promise.all(
+          urls.map(
+            async (u): Promise<CogSource> =>
+              u.transform
+                ? {
+                    ...u,
+                    geotiff: await openCogWithStacTransform(u.url, u.transform),
+                  }
+                : u,
+          ),
+        ),
+      )
+      .then((urls: CogSource[]) => {
         if (!cancelled) {
           setFetchedData({ dateString, urls });
           if (urls.length === 0) {
-            dispatch(finishLayerLoading(id));
+            dispatch(finishLayerLoading(loadingKey));
           }
         }
       })
@@ -567,7 +653,7 @@ const COGLayerComponent = memo(({ layer, before }: COGLayerComponentProps) => {
         if (!cancelled) {
           console.error(`COGLayer [${id}]: failed to load presigned URLs`, err);
           setFetchedData(null);
-          dispatch(finishLayerLoading(id));
+          dispatch(finishLayerLoading(loadingKey));
           dispatch(
             addNotification({
               message: `Failed to load COG layer "${layer.title}": ${err.message}`,
@@ -583,17 +669,51 @@ const COGLayerComponent = memo(({ layer, before }: COGLayerComponentProps) => {
       registeredIdsRef.current = [];
       pendingItemsRef.current = new Set();
       pendingUrlsKeyRef.current = '';
-      dispatch(finishLayerLoading(id));
+      dispatch(resetLayerLoading(loadingKey));
       setFetchedData(null);
     };
-  }, [id, collection, band, dateString, dispatch, layer.title, path]);
+  }, [
+    id,
+    loadingKey,
+    collection,
+    band,
+    publicAssets,
+    stacApiUrl,
+    dateString,
+    dispatch,
+    layer.title,
+    path,
+  ]);
 
   // end the loading bar instead of spinning forever
   useEffect(() => {
     if (clipToDeployment && deploymentClipFailed) {
-      dispatch(finishLayerLoading(id));
+      dispatch(finishLayerLoading(loadingKey));
     }
   }, [clipToDeployment, deploymentClipFailed, dispatch, id]);
+
+  // Mask layer (renders nothing itself) that PrismCOGLayer tiles are clipped to.
+  useEffect(() => {
+    if (!exportClipPolygon) {
+      return undefined;
+    }
+    registerRef.current(
+      clipMaskId,
+      new GeoJsonLayer({
+        id: clipMaskId,
+        data: exportClipPolygon,
+        operation: 'mask',
+        // In interleaved mode deck.gl only draws layers whose beforeId matches
+        // the group being rendered, mask pass included. Without the COG's
+        // beforeId the mask is empty and the COG disappears.
+        beforeId: before,
+        filled: true,
+        stroked: false,
+        pickable: false,
+      } as ConstructorParameters<typeof GeoJsonLayer>[0]),
+    );
+    return () => unregisterRef.current(clipMaskId);
+  }, [clipMaskId, exportClipPolygon, before]);
 
   // Effect B: register/update deck layers when urls, opacity, or z-order change.
   useEffect(() => {
@@ -616,41 +736,53 @@ const COGLayerComponent = memo(({ layer, before }: COGLayerComponentProps) => {
       pendingItemsRef.current = new Set(presignedUrls.map(u => u.item_id));
     }
 
-    presignedUrls.forEach(({ item_id, url }) => {
-      const deckLayerId = `cog-${id}-${item_id}`;
-      deckLayerIds.push(deckLayerId);
+    presignedUrls.forEach(
+      ({ item_id, url, public: isPublic, geotiff: stacGeotiff }) => {
+        const deckLayerId = `cog-${id}-${item_id}`;
+        deckLayerIds.push(deckLayerId);
+        // Direct `path` COGs and public STAC assets (e.g. Source Cooperative)
+        // already send CORS; HDC STAC assets still need the API proxy until
+        // bucket CORS is fixed.
+        const geotiff =
+          stacGeotiff ??
+          (path || isPublic
+            ? url
+            : `${COG_PROXY_API}?url=${encodeURIComponent(url)}`);
 
-      // Public path COGs (e.g. Source Cooperative) already send CORS; HDC
-      // STAC assets still need the API proxy until bucket CORS is fixed.
-      const geotiff = path
-        ? url
-        : `${COG_PROXY_API}?url=${encodeURIComponent(url)}`;
-
-      registerRef.current(
-        deckLayerId,
-        new PrismCOGLayer<TileData>({
-          id: deckLayerId,
-          geotiff,
-          getTileData: handlers.getTileData,
-          renderTile: handlers.renderTile,
-          opacity: effectiveOpacity,
-          ...(maxZoom != null ? { visibleMaxZoom: maxZoom } : {}),
-          ...(minZoom != null ? { visibleMinZoom: minZoom } : {}),
-          onGeoTIFFLoad: (geotiffMeta: GeoTIFF) => {
-            // Config wins (set above). Else fall back to GeoTIFF metadata.
-            if (nodataFromConfig.length > 0) {
-              return;
-            }
-            if (geotiffMeta.nodata != null) {
-              nodataRef.current = [geotiffMeta.nodata];
-            }
-          },
-          onViewportTilesLoaded: () => markItemCompleteRef.current(item_id),
-          onTileLoadFailed: () => markItemCompleteRef.current(item_id),
-          beforeId: before,
-        } as DeckCOGLayerProps<TileData> & PrismCOGLayerExtraProps),
-      );
-    });
+        registerRef.current(
+          deckLayerId,
+          new PrismCOGLayer<TileData>({
+            id: deckLayerId,
+            geotiff,
+            getTileData: handlers.getTileData,
+            renderTile: handlers.renderTile,
+            opacity: effectiveOpacity,
+            ...(maxZoom != null ? { visibleMaxZoom: maxZoom } : {}),
+            ...(minZoom != null ? { visibleMinZoom: minZoom } : {}),
+            onGeoTIFFLoad: (geotiffMeta: GeoTIFF) => {
+              // Config wins (set above). Else fall back to GeoTIFF metadata.
+              if (nodataFromConfig.length > 0) {
+                return;
+              }
+              if (geotiffMeta.nodata != null) {
+                nodataRef.current = [geotiffMeta.nodata];
+              }
+            },
+            onViewportTilesLoaded: () => markItemCompleteRef.current(item_id),
+            onTileLoadFailed: () => markItemCompleteRef.current(item_id),
+            beforeId: before,
+            ...(exportClipId
+              ? {
+                  extensions: [new MaskExtension()],
+                  maskId: clipMaskId,
+                  // Single non-instanced mesh per tile.
+                  maskByInstance: false,
+                }
+              : {}),
+          } as DeckCOGLayerProps<TileData> & PrismCOGLayerExtraProps),
+        );
+      },
+    );
 
     registeredIdsRef.current = deckLayerIds;
 
@@ -667,6 +799,8 @@ const COGLayerComponent = memo(({ layer, before }: COGLayerComponentProps) => {
     currentLegendKey,
     maskReady,
     clipReady,
+    exportClipId,
+    clipMaskId,
     dispatch,
   ]);
 

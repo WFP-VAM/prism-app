@@ -41,8 +41,19 @@ export function isPrintPanelPrimaryDisabled(options: {
   isPrismAuthenticated: boolean;
   batchMapsVisibility: boolean;
   hasCompleteDateRange: boolean;
+  /** Preview map or its COG layers still loading. */
+  isPreviewLoading?: boolean;
 }): boolean {
   if (options.isDownloading) {
+    return true;
+  }
+  // Exporting the preview itself would capture a half-drawn map. Batch and
+  // scheduled maps are rendered server-side, so they don't depend on it.
+  if (
+    options.isPreviewLoading &&
+    !options.batchMapsVisibility &&
+    !options.createScheduledMaps
+  ) {
     return true;
   }
   if (options.schedulePrimaryDisabled) {

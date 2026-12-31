@@ -36,7 +36,7 @@ import {
 } from 'utils/adminAreaSelection';
 import { isBoundaryLayer } from 'utils/boundary-layers-utils';
 import { dateWithoutTime, getFormattedDate } from 'utils/date-utils';
-import useLayers, { isWmsSelectableForBatchPrint } from 'utils/layers-utils';
+import useLayers, { isSelectableForBatchPrint } from 'utils/layers-utils';
 import {
   DateCompatibleLayer,
   getPossibleDatesForLayer,
@@ -160,6 +160,7 @@ function DownloadImage({ open, handleClose }: DownloadImageProps) {
   // Map dimensions captured from the preview (used for 'Auto' aspect ratio in batch exports)
   const [previewMapWidth, setPreviewMapWidth] = useState<number | null>(null);
   const [previewMapHeight, setPreviewMapHeight] = useState<number | null>(null);
+  const [isPreviewLoading, setIsPreviewLoading] = useState(false);
 
   const boundaryLayersVersion = usePreloadBoundaryLayersForClip({
     enabled: open && toggles.countryMask,
@@ -222,8 +223,7 @@ function DownloadImage({ open, handleClose }: DownloadImageProps) {
   const availableDates = useSelector(availableDatesSelector);
   const selectableLayers = Object.values(LayerDefinitions).filter(
     (l): l is DateCompatibleLayer =>
-      isWmsSelectableForBatchPrint(l, availableDates) &&
-      countryLayerIds.has(l.id),
+      isSelectableForBatchPrint(l, availableDates) && countryLayerIds.has(l.id),
   );
   const [selectedLayerId, setSelectedLayerId] = useState<LayerKey | null>(null);
   const printLayerInitializedRef = useRef(false);
@@ -976,6 +976,8 @@ function DownloadImage({ open, handleClose }: DownloadImageProps) {
       setPreviewMapWidth,
       previewMapHeight,
       setPreviewMapHeight,
+      isPreviewLoading,
+      setIsPreviewLoading,
       selectableLayers,
       selectedLayerId,
       setSelectedLayerId,

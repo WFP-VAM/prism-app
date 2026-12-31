@@ -1069,8 +1069,9 @@ exports[`renders as expected 1`] = `
               </div>
             </div>
             <mock-button
-              class="makeStyles-gutter-5 makeStyles-primaryButtonActive-6"
+              class="makeStyles-gutter-5 makeStyles-primaryButtonDisabled-7"
               color="primary"
+              disabled=""
               endicon="[object Object]"
               fullwidth=""
               variant="contained"
