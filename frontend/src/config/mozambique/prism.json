@@ -228,6 +228,37 @@
           ]
         },
         {
+          "group_title": "Rainfall aggregate, CHIRPS v3 (COG)",
+          "activate_all": false,
+          "layers": [
+            {
+              "id": "rainfall_dekad_cog",
+              "label": "10-day",
+              "main": true
+            },
+            {
+              "id": "rainfall_agg_1month_cog",
+              "label": "1-month"
+            },
+            {
+              "id": "rainfall_agg_3month_cog",
+              "label": "3-month"
+            },
+            {
+              "id": "rainfall_agg_6month_cog",
+              "label": "6-month"
+            },
+            {
+              "id": "rainfall_agg_9month_cog",
+              "label": "9-month"
+            },
+            {
+              "id": "rainfall_agg_1year_cog",
+              "label": "1-year"
+            }
+          ]
+        },
+        {
           "group_title": "Rainfall anomaly",
           "activate_all": false,
           "layers": [
@@ -254,6 +285,37 @@
             },
             {
               "id": "rain_anomaly_1year",
+              "label": "1-year"
+            }
+          ]
+        },
+        {
+          "group_title": "Rainfall anomaly, CHIRPS v3 (COG)",
+          "activate_all": false,
+          "layers": [
+            {
+              "id": "rain_anomaly_dekad_cog",
+              "label": "10-day",
+              "main": true
+            },
+            {
+              "id": "rain_anomaly_1month_cog",
+              "label": "1-month"
+            },
+            {
+              "id": "rain_anomaly_3month_cog",
+              "label": "3-month"
+            },
+            {
+              "id": "rain_anomaly_6month_cog",
+              "label": "6-month"
+            },
+            {
+              "id": "rain_anomaly_9month_cog",
+              "label": "9-month"
+            },
+            {
+              "id": "rain_anomaly_1year_cog",
               "label": "1-year"
             }
           ]
@@ -286,6 +348,49 @@
             {
               "id": "spi_1y",
               "label": "1-year"
+            }
+          ]
+        },
+        {
+          "group_title": "SPI, CHIRPS v3 (COG)",
+          "activate_all": false,
+          "layers": [
+            {
+              "id": "spi_1m_cog",
+              "label": "1-month",
+              "main": true
+            },
+            {
+              "id": "spi_2m_cog",
+              "label": "2-month"
+            },
+            {
+              "id": "spi_3m_cog",
+              "label": "3-month"
+            },
+            {
+              "id": "spi_6m_cog",
+              "label": "6-month"
+            },
+            {
+              "id": "spi_9m_cog",
+              "label": "9-month"
+            },
+            {
+              "id": "spi_1y_cog",
+              "label": "1-year"
+            },
+            {
+              "id": "spi_2y_cog",
+              "label": "2-year"
+            },
+            {
+              "id": "spi_3y_cog",
+              "label": "3-year"
+            },
+            {
+              "id": "spi_5y_cog",
+              "label": "5-year"
             }
           ]
         }
