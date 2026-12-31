@@ -3373,33 +3373,6 @@
       "color": "#a50f15"
     }
   ],
-  "forecast_river_discharge_at_gauges": [
-    {
-      "label": "Extreme",
-      "value": "EXTREME",
-      "color": "#a70606"
-    },
-    {
-      "label": "Danger",
-      "value": "SEVERE",
-      "color": "#ea250a"
-    },
-    {
-      "label": "Warning",
-      "value": "ABOVE_NORMAL",
-      "color": "#fba705"
-    },
-    {
-      "label": "Normal",
-      "value": "NO_FLOODING",
-      "color": "#089180"
-    },
-    {
-      "label": "No data",
-      "value": "UNKNOWN",
-      "color": "#858585"
-    }
-  ],
   "fruit": [
     {
       "value": 1,
@@ -3458,23 +3431,6 @@
       "label": "Not analyzed",
       "value": 9,
       "color": "#c9d2cd"
-    }
-  ],
-  "google_flood_inundation_maps": [
-    {
-      "label": "High",
-      "value": "HIGH",
-      "color": "#00408A"
-    },
-    {
-      "label": "Medium",
-      "value": "MEDIUM",
-      "color": "#5296E5"
-    },
-    {
-      "label": "Low",
-      "value": "LOW",
-      "color": "#B5D2F5"
     }
   ],
   "health_facilities": [
@@ -5636,23 +5592,6 @@
       "color": "#df65b0"
     }
   ],
-  "predicted_flood_inundation_maps": [
-    {
-      "label": "High",
-      "value": "HIGH",
-      "color": "#de2d26"
-    },
-    {
-      "label": "Medium",
-      "value": "MEDIUM",
-      "color": "#fc9272"
-    },
-    {
-      "label": "Low",
-      "value": "LOW",
-      "color": "#fee0d2"
-    }
-  ],
   "preg_women": [
     {
       "value": 0,
@@ -5996,52 +5935,6 @@
       "value": 100,
       "label": "100%",
       "color": "#efefef"
-    }
-  ],
-  "spi_6m": [
-    {
-      "label": "< -2",
-      "color": "#730000"
-    },
-    {
-      "label": "-1.5 to -2",
-      "color": "#e70001"
-    },
-    {
-      "label": "-1.2 to -1.5",
-      "color": "#ffaa01"
-    },
-    {
-      "label": "-0.7 to -1.2",
-      "color": "#ffd37b"
-    },
-    {
-      "label": "-0.5 to -0.7",
-      "color": "#ffff02"
-    },
-    {
-      "label": "0.5 to -0.5 ",
-      "color": "#f0f0f0"
-    },
-    {
-      "label": "0.5 to 0.7",
-      "color": "#beebff"
-    },
-    {
-      "label": "0.7 to 1.2",
-      "color": "#73b2ff"
-    },
-    {
-      "label": "1.2 to 1.5",
-      "color": "#0271ff"
-    },
-    {
-      "label": "1.5 to 2.0",
-      "color": "#004dad"
-    },
-    {
-      "label": "> 2.0",
-      "color": "#ad03e6"
     }
   ],
   "streak_heavy_rain": [
