@@ -3,6 +3,7 @@ import {
   cogLayerLoadingState,
   cogLoadingLayerIdsSelector,
   finishLayerLoading,
+  resetLayerLoading,
   startLayerLoading,
 } from './cogLayerLoadingStateSlice';
 import type { RootState } from './store';
@@ -59,6 +60,15 @@ describe('cogLayerLoadingStateSlice settled tracking', () => {
     state = reducer(state, startLayerLoading('ndvi_dekad'));
     expect(state.settledLayerIds).toEqual([]);
     expect(state.loadingLayerIds).toEqual(['ndvi_dekad']);
+  });
+
+  it('resetLayerLoading forgets both loading and settled state', () => {
+    let state = reducer(undefined, startLayerLoading('a'));
+    state = reducer(state, startLayerLoading('b'));
+    state = reducer(state, finishLayerLoading('b'));
+    state = reducer(state, resetLayerLoading('a'));
+    state = reducer(state, resetLayerLoading('b'));
+    expect(state).toEqual({ loadingLayerIds: [], settledLayerIds: [] });
   });
 
   describe('areCogLayersSettled', () => {

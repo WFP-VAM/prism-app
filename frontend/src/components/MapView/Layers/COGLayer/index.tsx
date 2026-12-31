@@ -21,6 +21,10 @@ import {
 import { GeoTIFF, type Overview } from '@developmentseed/geotiff';
 import type { Texture } from '@luma.gl/core';
 import { useClip } from 'components/MapExport/clipContext';
+import {
+  cogLoadingKey,
+  CogLoadingScopeContext,
+} from 'components/MapExport/cogLoadingScopeContext';
 import { useDeckGLLayers } from 'components/MapView/DeckGLLayersContext';
 import {
   applyConfidenceMask,
@@ -46,12 +50,13 @@ import { appConfig } from 'config';
 import type { CogLayerProps, LegendDefinition } from 'config/types';
 import {
   finishLayerLoading,
+  resetLayerLoading,
   startLayerLoading,
 } from 'context/cogLayerLoadingStateSlice';
 import { addNotification } from 'context/notificationStateSlice';
 import { opacitySelector } from 'context/opacityStateSlice';
 import { availableDatesSelector } from 'context/serverStateSlice';
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useDispatch } from 'react-redux';
 import { COG_PROXY_API } from 'utils/constants';
@@ -415,6 +420,7 @@ const COGLayerComponent = memo(({ layer, before }: COGLayerComponentProps) => {
   } = layer;
 
   const dispatch = useDispatch();
+  const loadingKey = cogLoadingKey(useContext(CogLoadingScopeContext), id);
   const selectedDate = useDefaultDate(id);
   const serverAvailableDates = useSelector(availableDatesSelector);
   // activateAll groups: opacity slider targets the main layer id.
@@ -455,7 +461,7 @@ const COGLayerComponent = memo(({ layer, before }: COGLayerComponentProps) => {
   markItemCompleteRef.current = (itemId: string) => {
     pendingItemsRef.current.delete(itemId);
     if (pendingItemsRef.current.size === 0) {
-      dispatch(finishLayerLoading(id));
+      dispatch(finishLayerLoading(loadingKey));
     }
   };
   const presignedUrls = useMemo(
@@ -533,7 +539,7 @@ const COGLayerComponent = memo(({ layer, before }: COGLayerComponentProps) => {
           );
           setMaskReady(false);
           // Effect B never registers tiles without the mask; end the loading bar.
-          dispatch(finishLayerLoading(id));
+          dispatch(finishLayerLoading(loadingKey));
         }
       });
     return () => {
@@ -579,7 +585,7 @@ const COGLayerComponent = memo(({ layer, before }: COGLayerComponentProps) => {
   // Effect A: direct public path, or STAC presigned URLs when date/collection changes.
   useEffect(() => {
     if (path) {
-      dispatch(startLayerLoading(id));
+      dispatch(startLayerLoading(loadingKey));
       setFetchedData({
         dateString: STATIC_PATH_DATE_KEY,
         urls: [{ item_id: 'direct', url: path }],
@@ -589,7 +595,7 @@ const COGLayerComponent = memo(({ layer, before }: COGLayerComponentProps) => {
         registeredIdsRef.current = [];
         pendingItemsRef.current = new Set();
         pendingUrlsKeyRef.current = '';
-        dispatch(finishLayerLoading(id));
+        dispatch(resetLayerLoading(loadingKey));
         setFetchedData(null);
       };
     }
@@ -601,7 +607,7 @@ const COGLayerComponent = memo(({ layer, before }: COGLayerComponentProps) => {
 
     let cancelled = false;
 
-    dispatch(startLayerLoading(id));
+    dispatch(startLayerLoading(loadingKey));
 
     const deploymentBbox = appConfig.map.boundingBox as
       | [number, number, number, number]
@@ -639,7 +645,7 @@ const COGLayerComponent = memo(({ layer, before }: COGLayerComponentProps) => {
         if (!cancelled) {
           setFetchedData({ dateString, urls });
           if (urls.length === 0) {
-            dispatch(finishLayerLoading(id));
+            dispatch(finishLayerLoading(loadingKey));
           }
         }
       })
@@ -647,7 +653,7 @@ const COGLayerComponent = memo(({ layer, before }: COGLayerComponentProps) => {
         if (!cancelled) {
           console.error(`COGLayer [${id}]: failed to load presigned URLs`, err);
           setFetchedData(null);
-          dispatch(finishLayerLoading(id));
+          dispatch(finishLayerLoading(loadingKey));
           dispatch(
             addNotification({
               message: `Failed to load COG layer "${layer.title}": ${err.message}`,
@@ -663,11 +669,12 @@ const COGLayerComponent = memo(({ layer, before }: COGLayerComponentProps) => {
       registeredIdsRef.current = [];
       pendingItemsRef.current = new Set();
       pendingUrlsKeyRef.current = '';
-      dispatch(finishLayerLoading(id));
+      dispatch(resetLayerLoading(loadingKey));
       setFetchedData(null);
     };
   }, [
     id,
+    loadingKey,
     collection,
     band,
     publicAssets,
@@ -681,7 +688,7 @@ const COGLayerComponent = memo(({ layer, before }: COGLayerComponentProps) => {
   // end the loading bar instead of spinning forever
   useEffect(() => {
     if (clipToDeployment && deploymentClipFailed) {
-      dispatch(finishLayerLoading(id));
+      dispatch(finishLayerLoading(loadingKey));
     }
   }, [clipToDeployment, deploymentClipFailed, dispatch, id]);
 

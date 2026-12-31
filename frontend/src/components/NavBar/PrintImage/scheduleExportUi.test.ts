@@ -89,3 +89,41 @@ describe('isPrintPanelPrimaryDisabled', () => {
     ).toBe(true);
   });
 });
+
+describe('isPrintPanelPrimaryDisabled while the preview loads', () => {
+  const base = {
+    isDownloading: false,
+    schedulePrimaryDisabled: false,
+    createScheduledMaps: false,
+    isPrismAuthenticated: true,
+    batchMapsVisibility: false,
+    hasCompleteDateRange: true,
+  };
+
+  test('single-map export waits for the preview', () => {
+    expect(
+      isPrintPanelPrimaryDisabled({ ...base, isPreviewLoading: true }),
+    ).toBe(true);
+    expect(
+      isPrintPanelPrimaryDisabled({ ...base, isPreviewLoading: false }),
+    ).toBe(false);
+  });
+
+  test('batch and scheduled maps do not depend on the preview', () => {
+    expect(
+      isPrintPanelPrimaryDisabled({
+        ...base,
+        batchMapsVisibility: true,
+        isPreviewLoading: true,
+      }),
+    ).toBe(false);
+    expect(
+      isPrintPanelPrimaryDisabled({
+        ...base,
+        createScheduledMaps: true,
+        batchMapsVisibility: true,
+        isPreviewLoading: true,
+      }),
+    ).toBe(false);
+  });
+});

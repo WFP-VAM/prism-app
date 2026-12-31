@@ -160,6 +160,7 @@ function DownloadImage({ open, handleClose }: DownloadImageProps) {
   // Map dimensions captured from the preview (used for 'Auto' aspect ratio in batch exports)
   const [previewMapWidth, setPreviewMapWidth] = useState<number | null>(null);
   const [previewMapHeight, setPreviewMapHeight] = useState<number | null>(null);
+  const [isPreviewLoading, setIsPreviewLoading] = useState(false);
 
   const boundaryLayersVersion = usePreloadBoundaryLayersForClip({
     enabled: open && toggles.countryMask,
@@ -975,6 +976,8 @@ function DownloadImage({ open, handleClose }: DownloadImageProps) {
       setPreviewMapWidth,
       previewMapHeight,
       setPreviewMapHeight,
+      isPreviewLoading,
+      setIsPreviewLoading,
       selectableLayers,
       selectedLayerId,
       setSelectedLayerId,

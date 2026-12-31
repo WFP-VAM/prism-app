@@ -17,6 +17,7 @@ import {
   availableDatesSelector,
   loadAvailableDatesForLayer,
 } from 'context/serverStateSlice';
+import type { RootState } from 'context/store';
 import { cloneDeep } from 'lodash';
 import type { LngLatBounds } from 'maplibre-gl';
 import {
@@ -41,6 +42,7 @@ import {
   mapSelector,
 } from '../../../context/mapStateSlice/selectors';
 import { useSafeTranslation } from '../../../i18n';
+import { areExportLayersReady } from '../../MapExport/exportReadiness';
 import MapExportLayout from '../../MapExport/MapExportLayout';
 import type { ExportMapBounds } from '../../MapExport/types';
 import PrintConfigContext from './printConfig.context';
@@ -248,6 +250,27 @@ function PrintPreview() {
     setPreviewMapReady(true);
   }, []);
 
+  // The preview map fires onMapLoad when MapLibre loads, but COG tiles are
+  // drawn by deck.gl and layer data or dates may still be in flight. Also wait
+  // for those.
+  const previewLayersReady = useSelector((state: RootState) =>
+    areExportLayersReady(state, printSelectedLayers),
+  );
+  const isPreviewLoading =
+    !previewMapReady || previewLayerTransitionPending || !previewLayersReady;
+
+  const setIsPreviewLoading = printConfig?.setIsPreviewLoading;
+  useEffect(() => {
+    setIsPreviewLoading?.(isPreviewLoading);
+  }, [isPreviewLoading, setIsPreviewLoading]);
+  // Don't leave Export disabled once the preview is gone.
+  useEffect(
+    () => () => {
+      setIsPreviewLoading?.(false);
+    },
+    [setIsPreviewLoading],
+  );
+
   if (!printConfig || !selectedMap) {
     return null;
   }
@@ -308,7 +331,7 @@ function PrintPreview() {
         position: 'relative',
       }}
     >
-      {(!previewMapReady || previewLayerTransitionPending) && (
+      {isPreviewLoading && (
         <div
           role="status"
           aria-live="polite"
