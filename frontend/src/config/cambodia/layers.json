@@ -119,12 +119,7 @@
     "legend_text": "Flood Hazard Index (higher value indicates more frequent floods)"
   },
   "rainfall_dekad": {},
-  "rain_anomaly_dekad": {
-    "additional_query_params": {
-      "styles": "ryq_14_50_200"
-    },
-    "legend": "ryq_14_50_200"
-  },
+  "rain_anomaly_dekad": {},
   "rain_anomaly_1month": {},
   "rain_anomaly_3month": {},
   "rain_anomaly_6month": {},
