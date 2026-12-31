@@ -3,6 +3,8 @@ import { useSafeTranslation } from 'i18n';
 import { compact } from 'lodash';
 import React, { FC } from 'react';
 import { datesAreEqualWithoutTime, getFormattedDate } from 'utils/date-utils';
+import { useDateLocale } from 'utils/dateLocale';
+import { DateFormat } from 'utils/name-utils';
 
 import { DateCompatibleLayerWithDateItems } from '../../utils';
 import TooltipItem from '../TooltipItem';
@@ -14,6 +16,9 @@ const StandardTooltipContent: FC<StandardTooltipContentProps> = ({
   dateItemStyling,
 }) => {
   const { t } = useSafeTranslation();
+  const dateLocale = useDateLocale();
+  const formatLayerDate = (value: number) =>
+    getFormattedDate(value, DateFormat.DayFirstHyphenMonthName, dateLocale);
 
   const tooltipTitleArray: React.JSX.Element[] = compact(
     orderedLayers.map((selectedLayer, layerIndex) => {
@@ -29,11 +34,8 @@ const StandardTooltipContent: FC<StandardTooltipContentProps> = ({
       // Display range dates when available
       const formattedDate =
         dateItem.startDate && dateItem.endDate
-          ? `${getFormattedDate(
-              dateItem.startDate,
-              'monthDay',
-            )} - ${getFormattedDate(dateItem.endDate, 'monthDay')}`
-          : getFormattedDate(dateItem.queryDate, 'monthDay');
+          ? `${formatLayerDate(dateItem.startDate)} - ${formatLayerDate(dateItem.endDate)}`
+          : formatLayerDate(dateItem.queryDate);
       return (
         <TooltipItem
           key={`Tootlip-${date.label}-${date.value}-${selectedLayer.title}`}

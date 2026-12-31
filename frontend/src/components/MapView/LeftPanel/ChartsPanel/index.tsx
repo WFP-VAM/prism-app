@@ -45,6 +45,7 @@ import React, {
 } from 'react';
 import { useSelector } from 'react-redux';
 import { localizeName, usesAdminNameSidecar } from 'utils/admin-name-utils';
+import { useDateLocale } from 'utils/dateLocale';
 import {
   getEffectiveMultiCountry,
   useEffectiveBoundaryLayer,
@@ -272,6 +273,7 @@ const ChartsPanel = memo(() => {
 
   const posthog = usePostHog();
   const { t } = useSafeTranslation();
+  const dateLocale = useDateLocale();
 
   const tabValue = useSelector(leftPanelTabValueSelector);
 
@@ -582,8 +584,11 @@ const ChartsPanel = memo(() => {
       }
       if (comparePeriods) {
         return [
-          [formatTimePeriodString(startDate1, endDate1, t), 'main'],
-          [formatTimePeriodString(startDate2, endDate2, t), 'compared'],
+          [formatTimePeriodString(startDate1, endDate1, dateLocale), 'main'],
+          [
+            formatTimePeriodString(startDate2, endDate2, dateLocale),
+            'compared',
+          ],
         ];
       }
       return [];

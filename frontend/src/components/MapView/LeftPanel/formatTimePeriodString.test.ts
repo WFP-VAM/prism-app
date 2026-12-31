@@ -2,6 +2,9 @@ import timezoneMock from 'timezone-mock';
 
 import { formatTimePeriodString } from './utils';
 
+// Display dates are wrapped in an LTR isolate (see getFormattedDate).
+const ltr = (s: string) => `\u2066${s}\u2069`;
+
 afterEach(() => {
   timezoneMock.unregister();
 });
@@ -16,8 +19,8 @@ test.each(['US/Pacific', 'Etc/GMT-12', 'Etc/GMT-13', 'Etc/GMT-14'] as const)(
       formatTimePeriodString(
         Date.UTC(2024, 5, 1, 12),
         Date.UTC(2024, 5, 30, 12),
-        () => 'en-US',
+        'en-US',
       ),
-    ).toBe('Jun 1, 2024 - Jun 30, 2024');
+    ).toBe(`${ltr('01-Jun-2024')} - ${ltr('30-Jun-2024')}`);
   },
 );

@@ -52,10 +52,12 @@ import {
   getSeasonBounds,
   StartEndDate,
 } from './date-utils';
+import { getCurrentDateLocale } from './dateLocale';
 import { LocalError } from './error-utils';
 import { createEWSDatesArray } from './ews-utils';
 import { fetchWithTimeout } from './fetch-with-timeout';
 import { fetchJsonOrNull } from './fetchJsonOrNull';
+import { DateFormat } from './name-utils';
 import { queryParamsToString } from './url-utils';
 
 /**
@@ -981,7 +983,11 @@ export function formatFeatureInfo(
   labelMap?: { [key: string]: string },
 ): string {
   if (type === DataType.Date) {
-    return getFormattedDate(value, 'locale') as string;
+    return getFormattedDate(
+      value,
+      DateFormat.DayFirstHyphenMonthName,
+      getCurrentDateLocale(),
+    ) as string;
   }
 
   if (type === DataType.LabelMapping) {

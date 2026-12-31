@@ -53,6 +53,7 @@ import {
   formatCoverageText,
   getFormattedDate,
 } from 'utils/date-utils';
+import { useDateLocale } from 'utils/dateLocale';
 import {
   getFirstBoundaryLayerMapId,
   getLayerBeforeId,
@@ -60,6 +61,7 @@ import {
   stackLayersForMapPaintOrder,
 } from 'utils/map-layer-before-utils';
 import { isBasemapLabelLayer, useAAMarkerScalePercent } from 'utils/map-utils';
+import { DateFormat } from 'utils/name-utils';
 import { initPmtilesProtocol } from 'utils/pmtiles-utils';
 import { scheduleAfterNextPaint } from 'utils/scheduleAfterNextPaint';
 import useResizeObserver from 'utils/useOnResizeObserver';
@@ -244,6 +246,7 @@ function MapExportLayout({
   const scalePercent = useAAMarkerScalePercent(baseMapRef.current?.getMap());
 
   const { t } = useTranslation();
+  const dateLocale = useDateLocale();
 
   // Surface clip:// tile fetch/CORS failures to the user as a notification.
   useEffect(() => {
@@ -273,39 +276,53 @@ function MapExportLayout({
     if (layerDate && result.includes('{date}')) {
       result = result.replace(
         /\{date\}/g,
-        getFormattedDate(layerDate, 'localeNumericUTC') ?? '',
+        getFormattedDate(
+          layerDate,
+          DateFormat.DayFirstHyphenMonthName,
+          dateLocale,
+        ) ?? '',
       );
     }
 
     // Replace {coverage} with formatted coverage ranges (using localized numeric date)
     if (layersCoverage && result.includes('{date_coverage}')) {
       const coverageText =
-        formatCoverageText(layersCoverage, t, 'localeNumericUTC') ?? '';
+        formatCoverageText(
+          layersCoverage,
+          t,
+          DateFormat.DayFirstHyphenMonthName,
+          dateLocale,
+        ) ?? '';
       result = result.replace(/\{date_coverage\}/g, coverageText);
     }
 
     return result;
-  }, [titleText, layerDate, layersCoverage, t]);
+  }, [titleText, layerDate, layersCoverage, t, dateLocale]);
 
   // Compute footer date text from layerDate
   const footerDateText = useMemo(() => {
     // Publication date is the requester's local day. Batch and scheduled
     // exports render on a server in UTC, so they pass the requester's time
     // zone. The formatter reads UTC, so pass UTC midnight of that day.
-    const pubDate = `${t('Publication date')}: ${getFormattedDate(dayKeyInTimeZone(new Date(), publicationTimeZone), 'localeNumericUTC', t('date_locale'))}`;
+    const pubDate = `${t('Publication date')}: ${getFormattedDate(dayKeyInTimeZone(new Date(), publicationTimeZone), DateFormat.DayFirstHyphenMonthName, dateLocale)}`;
     if (layerDate) {
-      return `${pubDate}. ${t('Layer selection date')}: ${getFormattedDate(layerDate, 'localeNumericUTC', t('date_locale'))}.`;
+      return `${pubDate}. ${t('Layer selection date')}: ${getFormattedDate(layerDate, DateFormat.DayFirstHyphenMonthName, dateLocale)}.`;
     }
     return `${pubDate}.`;
-  }, [layerDate, publicationTimeZone, t]);
+  }, [layerDate, publicationTimeZone, t, dateLocale]);
 
   const footerCoverageText = useMemo(() => {
-    const coverageText = formatCoverageText(layersCoverage, t);
+    const coverageText = formatCoverageText(
+      layersCoverage,
+      t,
+      undefined,
+      dateLocale,
+    );
     if (!coverageText) {
       return null;
     }
     return `${t('Data coverage')}: ${coverageText}`;
-  }, [layersCoverage, t]);
+  }, [layersCoverage, t, dateLocale]);
 
   const updateScaleBarAndNorthArrow = useCallback(() => {
     const elem = document.querySelector(

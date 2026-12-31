@@ -298,11 +298,11 @@
         "dataTitle": "Population in phase 3 to 5"
       },
       "start_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period start"
       },
       "end_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period end"
       }
     },
@@ -343,11 +343,11 @@
         "dataTitle": "Population in phase 3 to 5"
       },
       "start_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period start"
       },
       "end_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period end"
       }
     },
@@ -410,11 +410,11 @@
         "dataTitle": "Population in phase 3 to 5"
       },
       "start_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period start"
       },
       "end_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period end"
       }
     },
@@ -455,11 +455,11 @@
         "dataTitle": "Population in phase 3 to 5"
       },
       "start_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period start"
       },
       "end_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period end"
       }
     },
@@ -491,11 +491,11 @@
     "opacity": 0.7,
     "feature_info_props": {
       "start_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period start"
       },
       "end_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period end"
       }
     },
@@ -512,11 +512,11 @@
     "opacity": 0.7,
     "feature_info_props": {
       "start_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period start"
       },
       "end_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period end"
       }
     },
@@ -546,11 +546,11 @@
     "opacity": 0.7,
     "feature_info_props": {
       "start_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period start"
       },
       "end_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period end"
       }
     },
@@ -567,11 +567,11 @@
     "opacity": 0.7,
     "feature_info_props": {
       "start_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period start"
       },
       "end_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period end"
       }
     },
@@ -594,11 +594,11 @@
     "opacity": 0.7,
     "feature_info_props": {
       "start_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period start"
       },
       "end_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period end"
       }
     },
@@ -621,11 +621,11 @@
     "opacity": 0.7,
     "feature_info_props": {
       "start_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period start"
       },
       "end_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period end"
       }
     },
@@ -648,11 +648,11 @@
     "opacity": 0.7,
     "feature_info_props": {
       "start_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period start"
       },
       "end_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period end"
       }
     },
@@ -675,11 +675,11 @@
     "opacity": 0.7,
     "feature_info_props": {
       "start_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period start"
       },
       "end_date": {
-        "type": "text",
+        "type": "date",
         "dataTitle": "Reference period end"
       }
     },

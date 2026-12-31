@@ -62,7 +62,8 @@ describe('batch export DateRangePicker across timezones', () => {
       );
 
       const [startInput, endInput] = screen.getAllByRole('textbox');
-      expect(startInput).toHaveValue('01/06/2024');
+      // jsdom's browser locale is en-US, so the typed format is MM/dd/yyyy.
+      expect(startInput).toHaveValue('06/01/2024');
 
       fireEvent.click(endInput);
       expect(dayButton('1')).not.toHaveClass('react-datepicker__day--disabled');
