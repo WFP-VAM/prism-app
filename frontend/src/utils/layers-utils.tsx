@@ -619,9 +619,12 @@ const useLayers = () => {
       for (const layer of selectedLayersWithDateSupport) {
         const jsSelectedDate = new Date(providedSelectedDate);
 
+        // AA dates come from the AA slices. They are only copied to
+        // serverAvailableDates when no date is selected, so checking there
+        // would skip this step for links that already include a date.
         const AADatesLoaded =
           !isAnticipatoryActionLayer(layer.type) ||
-          layer.id in serverAvailableDates;
+          AAAvailableDatesCombined.length > 0;
 
         if (
           serverAvailableDatesAreEmpty ||
@@ -676,12 +679,12 @@ const useLayers = () => {
       return null;
     },
     [
+      AAAvailableDatesCombined.length,
       dispatch,
       mapState.actions,
       possibleDatesForLayerIncludeSelectedDate,
       selectedLayerDates,
       selectedLayersWithDateSupport,
-      serverAvailableDates,
       serverAvailableDatesAreEmpty,
       updateHistory,
       t,

@@ -1,4 +1,4 @@
-import { AccessTime, PriorityHigh } from '@material-ui/icons';
+import { AccessTime, PriorityHigh } from '@mui/icons-material';
 import { AAFloodColors } from 'components/MapView/LeftPanel/AnticipatoryActionPanel/AnticipatoryActionFloodPanel/constants';
 import {
   AAFloodPhase,

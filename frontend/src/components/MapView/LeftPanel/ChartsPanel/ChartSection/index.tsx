@@ -1,10 +1,4 @@
-import {
-  Box,
-  CircularProgress,
-  createStyles,
-  makeStyles,
-  Typography,
-} from '@material-ui/core';
+import { Box, CircularProgress, Typography } from '@mui/material';
 import Chart, { ChartProps } from 'components/Common/Chart';
 import { AdminLevelType, WMSLayerProps } from 'config/types';
 import { CHART_DATA_PREFIXES } from 'context/datasetStateSlice';
@@ -17,6 +11,10 @@ import { useChartData } from 'utils/chart-hooks';
 import { createCsvDataFromDataKeyMap, createDataKeyMap } from 'utils/csv-utils';
 import { getFormattedDate } from 'utils/date-utils';
 
+import {
+  chartSectionErrorContainerSx,
+  chartSectionLoadingSx,
+} from '../chartsPanelStyles';
 import { generateDateStrings } from './utils';
 
 /**
@@ -96,7 +94,6 @@ const ChartSection = memo(
     minChartValue,
     chartProps,
   }: ChartSectionProps) => {
-    const classes = useStyles();
     const { t } = useSafeTranslation();
 
     const {
@@ -299,14 +296,14 @@ const ChartSection = memo(
     return useMemo(() => {
       if (isLoading) {
         return (
-          <div className={classes.loading}>
+          <Box sx={chartSectionLoadingSx}>
             <CircularProgress size={50} />
-          </div>
+          </Box>
         );
       }
       if (isUnavailable) {
         return (
-          <Box className={classes.errorContainer}>
+          <Box sx={chartSectionErrorContainerSx}>
             <Typography component="p" variant="h4">
               {`${t(chartLayer.title)}: ${t('Chart data is not available for this area')}`}
             </Typography>
@@ -315,7 +312,7 @@ const ChartSection = memo(
       }
       if (error) {
         return (
-          <Box className={classes.errorContainer}>
+          <Box sx={chartSectionErrorContainerSx}>
             <Typography color="error" component="p" variant="h4">
               {`${t('Error: Impossible to get data for')} ${t(chartLayer.title)}`}
             </Typography>
@@ -344,8 +341,6 @@ const ChartSection = memo(
       isUnavailable,
       extendedChartDataset,
       overriddenConfig,
-      classes.loading,
-      classes.errorContainer,
       t,
       chartTitle,
       chartSubtitle,
@@ -355,25 +350,6 @@ const ChartSection = memo(
       chartProps,
     ]);
   },
-);
-
-const useStyles = makeStyles(() =>
-  createStyles({
-    errorContainer: {
-      display: 'flex',
-      justifyContent: 'center',
-      alignItems: 'center',
-      width: '100%',
-      height: '100%',
-    },
-    loading: {
-      height: 240,
-      width: '100%',
-      display: 'flex',
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-  }),
 );
 
 export interface ChartSectionProps {

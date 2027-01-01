@@ -1,14 +1,13 @@
+import { ArrowBackIos } from '@mui/icons-material';
 import {
-  createStyles,
+  Box,
   FormControl,
   IconButton,
   Input,
-  makeStyles,
   MenuItem,
   RadioGroup,
   Typography,
-} from '@material-ui/core';
-import { ArrowBackIos } from '@material-ui/icons';
+} from '@mui/material';
 import { usePostHog } from '@posthog/react';
 import { AnticipatoryAction, PanelSize } from 'config/types';
 import { AAWindowKeys } from 'config/utils';
@@ -27,12 +26,12 @@ import {
 } from 'context/anticipatoryAction/AADroughtStateSlice/types';
 import { dateRangeSelector } from 'context/mapStateSlice/selectors';
 import { useSafeTranslation } from 'i18n';
-import { black, cyanBlue } from 'muiTheme';
 import React from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { getFormattedDate } from 'utils/date-utils';
 import { useDateLocale } from 'utils/dateLocale';
 
+import { aaDroughtPanelSx } from '../aaPanelStyles';
 import HowToReadModal from '../HowToReadModal';
 import { useAnticipatoryAction } from '../useAnticipatoryAction';
 import { StyledSelect } from '../utils';
@@ -49,7 +48,6 @@ import {
 const { categories } = getAADroughtCountryConfig();
 
 function AnticipatoryActionDroughtPanel() {
-  const classes = useStyles();
   const dispatch = useDispatch();
   const { t } = useSafeTranslation();
   const dateLocale = useDateLocale();
@@ -85,8 +83,8 @@ function AnticipatoryActionDroughtPanel() {
   }, [AAData, selectedDistrict]);
 
   return (
-    <div
-      className={classes.anticipatoryActionPanel}
+    <Box
+      sx={aaDroughtPanelSx.anticipatoryActionPanel}
       style={{
         width: (() => {
           switch (view) {
@@ -110,9 +108,9 @@ function AnticipatoryActionDroughtPanel() {
         open={howToReadModalOpen}
         onClose={() => setHowToReadModalOpen(false)}
       />
-      <div className={classes.headerWrapper}>
-        <div className={classes.titleSelectWrapper}>
-          <div className={classes.titleSelectWrapper}>
+      <Box sx={aaDroughtPanelSx.headerWrapper}>
+        <Box sx={aaDroughtPanelSx.titleSelectWrapper}>
+          <Box sx={aaDroughtPanelSx.titleSelectWrapper}>
             {(view === AAView.District ||
               view === AAView.Timeline ||
               view === AAView.Forecast) && (
@@ -132,6 +130,7 @@ function AnticipatoryActionDroughtPanel() {
                     dispatch(setAAView(AAView.District));
                   }
                 }}
+                size="large"
               >
                 <ArrowBackIos fontSize="small" />
               </IconButton>
@@ -175,15 +174,15 @@ function AnticipatoryActionDroughtPanel() {
                 </MenuItem>
               ))}
             </StyledSelect>
-          </div>
-        </div>
+          </Box>
+        </Box>
 
         {!isSingleWindowMode() && (
           <div>
             <FormControl component="fieldset">
               <RadioGroup
                 defaultValue={allWindowsKey}
-                className={classes.radioButtonGroup}
+                sx={aaDroughtPanelSx.radioButtonGroup}
                 onChange={(_e, val) =>
                   dispatch(setAAFilters({ selectedWindow: val as any }))
                 }
@@ -266,62 +265,13 @@ function AnticipatoryActionDroughtPanel() {
             </StyledSelect>
           </div>
         )}
-      </div>
+      </Box>
       {view === AAView.Home && <HomeTable dialogs={dialogs} />}
       {view === AAView.District && <DistrictView dialogs={dialogs} />}
       {view === AAView.Timeline && <Timeline dialogs={dialogs} />}
       {view === AAView.Forecast && <Forecast dialogs={dialogs} />}
-    </div>
+    </Box>
   );
 }
-
-const useStyles = makeStyles(() =>
-  createStyles({
-    anticipatoryActionPanel: {
-      display: 'flex',
-      flexDirection: 'column',
-      gap: '1rem',
-      height: '100%',
-      justifyContent: 'space-between',
-    },
-    headerWrapper: {
-      padding: '1rem 1rem 0 1rem',
-      display: 'flex',
-      flexDirection: 'column',
-      gap: '0.50rem',
-    },
-    radioButtonGroup: {
-      display: 'flex',
-      flexDirection: 'row',
-      justifyContent: 'flex-end',
-    },
-    footerWrapper: { display: 'flex', flexDirection: 'column' },
-    footerActionsWrapper: {
-      display: 'flex',
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      padding: '0.5rem',
-      gap: '1rem',
-    },
-    footerLinksWrapper: {
-      display: 'flex',
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      padding: '0.5rem',
-    },
-    footerButton: { borderColor: cyanBlue, color: black },
-    footerLink: {
-      textDecoration: 'underline',
-      backgroundColor: 'transparent',
-      border: 'none',
-      cursor: 'pointer',
-    },
-    titleSelectWrapper: {
-      display: 'flex',
-      alignItems: 'center',
-      width: '100%',
-    },
-  }),
-);
 
 export default AnticipatoryActionDroughtPanel;

@@ -1,10 +1,7 @@
-import {
-  Input,
-  InputAdornment,
-  makeStyles,
-  Typography,
-} from '@material-ui/core';
-import { DateRangeRounded } from '@material-ui/icons';
+import { DateRangeRounded } from '@mui/icons-material';
+import { Box, Input, InputAdornment, Typography } from '@mui/material';
+import type { SxProps, Theme } from '@mui/material/styles';
+import { datePickerPopperProps } from 'components/Common/datePickerPopperProps';
 import DatePickerTodayButton from 'components/Common/DatePickerTodayButton';
 import { useSafeTranslation } from 'i18n';
 import { useMemo, useRef } from 'react';
@@ -18,6 +15,18 @@ import {
   utcTimestampToPickerDate,
 } from 'utils/date-utils';
 import { useDatePickerLocale } from 'utils/dateLocale';
+
+import { analysisPanelParamTextSx, colorBlackSx } from '../formComponentStyles';
+
+const datePickerContainerSx = {
+  marginLeft: '10px',
+  marginBottom: '30px',
+  width: 'auto',
+  color: 'black',
+  display: 'flex',
+  flexDirection: 'row',
+  alignItems: 'center',
+} satisfies SxProps<Theme>;
 
 interface DateSelectorProps {
   selectedDate: number | null;
@@ -34,7 +43,6 @@ function DateSelector({
   label,
   disabled = false,
 }: DateSelectorProps) {
-  const classes = useStyles();
   const { t } = useSafeTranslation();
   const datePickerLocale = useDatePickerLocale();
 
@@ -71,8 +79,8 @@ function DateSelector({
   };
 
   return (
-    <div className={classes.datePickerContainer}>
-      <Typography className={classes.colorBlack} variant="body2">
+    <Box sx={datePickerContainerSx}>
+      <Typography sx={colorBlackSx} variant="body2">
         {`${label || t('Date')}: `}
       </Typography>
       <DatePicker
@@ -90,7 +98,7 @@ function DateSelector({
         disabled={disabled}
         customInput={
           <Input
-            className={classes.analysisPanelParamText}
+            sx={analysisPanelParamTextSx}
             disableUnderline
             disabled={disabled}
             endAdornment={
@@ -100,35 +108,13 @@ function DateSelector({
             }
           />
         }
-        popperClassName={classes.calendarPopper}
+        {...datePickerPopperProps}
         filterDate={filterDate}
       >
         <DatePickerTodayButton onClick={handleTodayClick} />
       </DatePicker>
-    </div>
+    </Box>
   );
 }
-
-const useStyles = makeStyles(() => ({
-  datePickerContainer: {
-    marginLeft: 10,
-    marginBottom: 30,
-    width: 'auto',
-    color: 'black',
-    display: 'flex',
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  colorBlack: {
-    color: 'black',
-  },
-  analysisPanelParamText: {
-    width: '100%',
-    color: 'black',
-  },
-  calendarPopper: {
-    zIndex: 3,
-  },
-}));
 
 export default DateSelector;

@@ -1,4 +1,6 @@
-import { Input, makeStyles, Typography } from '@material-ui/core';
+import { Box, Input, Typography } from '@mui/material';
+import type { SxProps, Theme } from '@mui/material/styles';
+import { datePickerPopperProps } from 'components/Common/datePickerPopperProps';
 import DatePickerTodayButton from 'components/Common/DatePickerTodayButton';
 import { useSafeTranslation } from 'i18n';
 import { RefObject, useMemo, useRef } from 'react';
@@ -11,6 +13,20 @@ import {
   todayOrLatestPickerDate,
   utcTimestampToPickerDate,
 } from 'utils/date-utils';
+
+import {
+  analysisPanelParamTextSx,
+  colorBlackSx,
+  formContainerSx,
+} from '../formComponentStyles';
+
+const dateRangePickerSx = {
+  display: 'inline-block',
+  marginRight: '15px',
+  marginTop: '15px',
+  minWidth: '125px',
+  width: '100px',
+} satisfies SxProps<Theme>;
 
 interface DateRangeSelectorProps {
   startDate: number | null;
@@ -29,7 +45,6 @@ function DateRangeSelector({
   availableDates = [],
   disabled = false,
 }: DateRangeSelectorProps) {
-  const classes = useStyles();
   const { t } = useSafeTranslation();
 
   // Available dates are 12:00 UTC, which is already the next local day at
@@ -77,12 +92,12 @@ function DateRangeSelector({
   );
 
   return (
-    <div className={classes.container}>
-      <Typography className={classes.colorBlack} variant="body2">
+    <Box sx={formContainerSx()}>
+      <Typography sx={colorBlackSx} variant="body2">
         {t('Date Range')}
       </Typography>
-      <div className={classes.dateRangePicker}>
-        <Typography className={classes.colorBlack} variant="body2">
+      <Box sx={dateRangePickerSx}>
+        <Typography sx={colorBlackSx} variant="body2">
           {t('Start')}
         </Typography>
         <DatePicker
@@ -96,15 +111,15 @@ function DateRangeSelector({
           showYearDropdown
           dropdownMode="select"
           disabled={disabled}
-          customInput={<Input className={classes.analysisPanelParamText} />}
-          popperClassName={classes.calendarPopper}
+          customInput={<Input sx={analysisPanelParamTextSx} />}
+          {...datePickerPopperProps}
           filterDate={filterDate}
         >
           {todayButton(handleStartDateChange, startPickerRef)}
         </DatePicker>
-      </div>
-      <div className={classes.dateRangePicker}>
-        <Typography className={classes.colorBlack} variant="body2">
+      </Box>
+      <Box sx={dateRangePickerSx}>
+        <Typography sx={colorBlackSx} variant="body2">
           {t('End')}
         </Typography>
         <DatePicker
@@ -118,43 +133,15 @@ function DateRangeSelector({
           showYearDropdown
           dropdownMode="select"
           disabled={disabled}
-          customInput={<Input className={classes.analysisPanelParamText} />}
-          popperClassName={classes.calendarPopper}
+          customInput={<Input sx={analysisPanelParamTextSx} />}
+          {...datePickerPopperProps}
           filterDate={filterDate}
         >
           {todayButton(handleEndDateChange, endPickerRef)}
         </DatePicker>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }
-
-const useStyles = makeStyles(() => ({
-  container: {
-    display: 'flex',
-    flexDirection: 'column',
-    marginBottom: 30,
-    marginLeft: 10,
-    width: '90%',
-    color: 'black',
-  },
-  colorBlack: {
-    color: 'black',
-  },
-  analysisPanelParamText: {
-    width: '100%',
-    color: 'black',
-  },
-  calendarPopper: {
-    zIndex: 3,
-  },
-  dateRangePicker: {
-    display: 'inline-block',
-    marginRight: '15px',
-    marginTop: '15px',
-    minWidth: '125px',
-    width: '100px',
-  },
-}));
 
 export default DateRangeSelector;
